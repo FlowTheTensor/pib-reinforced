@@ -1,0 +1,73 @@
+# CLAUDE.md – Projektkontext pib-reinforced
+
+Sprache: Deutsch (Code-Bezeichner, Kommentare, Doku, Antworten). Zielgruppe der
+Inhalte: ältere Berufsschüler mit Programmiererfahrung.
+
+## Ziel
+
+Humanoider Open-Source-Roboter pib (isento, pib.rocks) als Lernplattform für
+Agentensysteme und Reinforcement Learning – transparent statt Blackbox
+(die mitgelieferte KI-Anbindung „Tryb“ wird bewusst nicht genutzt).
+
+Langfristig: lokales LLM (DGX Spark, geplant ab Januar) steuert pib über Tools
+(MCP-Server), Sprache per Audio-Streaming, Agent-Schritte für Schüler sichtbar.
+Bewegungen werden in Webots per RL gelernt und dann auf den echten pib übertragen.
+
+## Architekturentscheidungen
+
+- **Kein Port des pib-SDK** (ROS 1). Steuerung direkt über ROS-2-Topics.
+- **Befehlsformat echter pib und Zwilling:** Topic `/joint_trajectory`,
+  `trajectory_msgs/JointTrajectory`, pro Motor genau ein Punkt,
+  `positions[0]` in Radiant, 0 = Startpose. Motornamen siehe
+  `MOTOR_TO_DEVICES_MAP` in pib-backend `pibsim_webots/pib_driver.py`.
+- **RL nicht über ROS**, sondern direkt mit Webots-Supervisor (fester Takt).
+  ROS erst für die Übertragung auf den echten pib.
+- **Echten pib aus WSL** über rosbridge (WebSocket 9090) + roslibpy ansprechen,
+  kein Multicast nötig.
+- Raspberry Pi 4 am pib macht nur Motoren, Kamera, Audio. Rechenlast auf Server.
+
+## Rechner
+
+- **Test-PC (Windows):** Webots R2025a, WSL Ubuntu 24.04, ROS 2 Jazzy,
+  pib-Simulation läuft (`ros2 launch pibsim_webots pib_launch.py`).
+  Wenig Plattenplatz – sparsam installieren.
+- **Workstation (Windows, muss Windows bleiben):** i9 (2017), 16 GB RAM, NVMe,
+  Quadro P1000. Hostet Open WebUI mit nginx-Proxy in Docker fürs Intranet –
+  **keine globalen WSL-Netzwerkänderungen** (kein `networkingMode=mirrored`,
+  `dnsTunneling` nicht abschalten; stattdessen `webots_ros2_driver/utils.py` patchen).
+- **DGX Spark (ab Januar):** ARM64 → Webots läuft dort NICHT (nur x86-64).
+  Für LLM, Sprache, ggf. ARM-fähigen Simulator.
+
+## Stand (30.11.2026)
+
+- Zwilling mit ROS 2 läuft auf dem Test-PC, Demos und `ros/pib_bewegen.py` funktionieren.
+- RL-Projekt (Greifen: rechte Hand erreicht Ball, SAC) geschrieben und gegen
+  nachgebautes Webots getestet, **noch nicht im echten Webots ausgeführt**.
+  Erster Schritt: `test_umgebung.py`. Unsicher: Hand-Erkennung in
+  `_finde_hand()` (Fingermotor → `getFromDevice` → Elternknoten bis `Solid`).
+- Galerie: pro Checkpoint HTML-Animation mit festem Testziel (Seed 123) + CSV.
+
+## Bekannte Stolpersteine (Details in docs/02)
+
+- pib-backend `pibsim_webots`: Mesh-Pfade `/app/ros2_ws/…` → `resources/`;
+  `setup.py` `protos/meshes` → `protos/resources`; Dockerfile-Tippfehler `twget`.
+- `webots_ros2` liest Windows-IP aus `/etc/resolv.conf` → bei DNS-Tunneling falsch.
+- Firewall-Regel Port 1234 nur für `172.16.0.0/12`.
+- Gelenk-Limits rechter Arm (rad): shoulder_vertical/horizontal ±1.57,
+  upper_arm ±1.57, elbow −0.785…1.57, wrist ±0.52.
+
+## Nächste Schritte
+
+1. `test_umgebung.py` im echten Webots, ggf. `_finde_hand()` korrigieren
+2. Erstes Training (100k Schritte), Galerie prüfen
+3. Gelernte Bewegung über `/joint_trajectory` auf echten pib (langsam, Grenzen)
+4. pib-Tools als MCP-Server (arm_heben, kopf_drehen, geste_lesen, sagen),
+   Schalter echt/Zwilling, Trace-Ansicht für Schüler
+5. Eigene Gestenerkennung (Kamera OAK-D Lite, läuft bereits in eigenem Python-Code) als Tool
+
+## Konventionen
+
+- Webots-Controller unter Windows starten mit
+  `webots-controller.exe --robot-name=pib <skript>.py`
+- `checkpoints/`, `galerie/`, `logs/` nicht committen
+- Belohnung bleibt in `_belohnung()` kurz und lesbar (Unterrichtsmaterial)
