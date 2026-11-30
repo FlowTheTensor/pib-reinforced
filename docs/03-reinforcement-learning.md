@@ -37,6 +37,11 @@ ohne WSL und ohne ROS.
 Immer zuerst in Webots `worlds/pib_greifen.wbt` öffnen (Datei > Welt öffnen).
 Webots wartet dann auf den Controller. Danach im Repo-Ordner:
 
+> **Nur eine Webots-Instanz:** Vorher alle anderen Webots-Fenster schließen.
+> Läuft schon ein Webots, bekommt die neue Instanz Port 1235 statt 1234, und der
+> Controller meldet „Cannot connect…“ bzw. „not in the list of robots with
+> `<extern>` controllers“. Notlösung: `%WC% --port=1235 --robot-name=pib …`
+
 **1. Testen** – der Ball springt dreimal, der Arm bewegt sich zufällig:
 ```
 %WC% --robot-name=pib test_umgebung.py
