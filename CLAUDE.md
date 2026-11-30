@@ -30,7 +30,11 @@ Bewegungen werden in Webots per RL gelernt und dann auf den echten pib übertrag
 
 - **Test-PC (Windows):** Webots R2025a, WSL Ubuntu 24.04, ROS 2 Jazzy,
   pib-Simulation läuft (`ros2 launch pibsim_webots pib_launch.py`).
-  Wenig Plattenplatz – sparsam installieren.
+  Wenig Plattenplatz – sparsam installieren:
+  - **Vor jeder Installation den Nutzer fragen.**
+  - Vorher prüfen, ob Pakete schon da sind (`python -m pip show <paket>`).
+  - Nur mit `python -m pip install --no-cache-dir …` installieren.
+  - Keine venv anlegen (sonst liegt PyTorch doppelt auf der Platte).
 - **Workstation (Windows, muss Windows bleiben):** i9 (2017), 16 GB RAM, NVMe,
   Quadro P1000. Hostet Open WebUI mit nginx-Proxy in Docker fürs Intranet –
   **keine globalen WSL-Netzwerkänderungen** (kein `networkingMode=mirrored`,

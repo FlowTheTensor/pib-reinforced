@@ -22,7 +22,7 @@ ohne WSL und ohne ROS.
 1. Repo klonen, z. B. nach `C:\Users\<Name>\pib-reinforced`.
 2. In der Eingabeaufforderung im Repo-Ordner:
    ```
-   python -m pip install -r requirements.txt
+   python -m pip install --no-cache-dir -r requirements.txt
    ```
    Lädt auch PyTorch (CPU-Version), das dauert eine Weile.
 3. Den Controller-Starter von Webots suchen:
