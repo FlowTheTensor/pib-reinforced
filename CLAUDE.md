@@ -42,9 +42,10 @@ Bewegungen werden in Webots per RL gelernt und dann auf den echten pib übertrag
 
 - Zwilling mit ROS 2 läuft auf dem Test-PC, Demos und `ros/pib_bewegen.py` funktionieren.
 - RL-Projekt (Greifen: rechte Hand erreicht Ball, SAC) geschrieben und gegen
-  nachgebautes Webots getestet, **noch nicht im echten Webots ausgeführt**.
-  Erster Schritt: `test_umgebung.py`. Unsicher: Hand-Erkennung in
-  `_finde_hand()` (Fingermotor → `getFromDevice` → Elternknoten bis `Solid`).
+  nachgebautes Webots getestet. `test_umgebung.py` läuft im echten Webots
+  (30.11.2026): `_finde_hand()` liefert `urdf_palm_right` (Ursprung am
+  Handgelenk, Handmitte ca. 7 cm weiter), Reset fährt exakt in Startpose zurück.
+  Noch kein Training gelaufen.
 - Galerie: pro Checkpoint HTML-Animation mit festem Testziel (Seed 123) + CSV.
 
 ## Bekannte Stolpersteine (Details in docs/02)
@@ -58,7 +59,7 @@ Bewegungen werden in Webots per RL gelernt und dann auf den echten pib übertrag
 
 ## Nächste Schritte
 
-1. `test_umgebung.py` im echten Webots, ggf. `_finde_hand()` korrigieren
+1. ~~`test_umgebung.py` im echten Webots~~ erledigt
 2. Erstes Training (100k Schritte), Galerie prüfen
 3. Gelernte Bewegung über `/joint_trajectory` auf echten pib (langsam, Grenzen)
 4. pib-Tools als MCP-Server (arm_heben, kopf_drehen, geste_lesen, sagen),
@@ -67,6 +68,7 @@ Bewegungen werden in Webots per RL gelernt und dann auf den echten pib übertrag
 
 ## Konventionen
 
+- Vorher andere Webots-Instanzen schließen (sonst Port 1235 → `--port=1235`)
 - Webots-Controller unter Windows starten mit
   `webots-controller.exe --robot-name=pib <skript>.py`
 - `checkpoints/`, `galerie/`, `logs/` nicht committen
