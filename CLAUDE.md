@@ -111,6 +111,9 @@ Bewegungen werden in Webots per RL gelernt und dann auf den echten pib übertrag
    isento hat dafür in pib-backend `ros_packages/imitation` (hand_teleop_node) und
    `ros_packages/camera/oak_d_lite` (Imitations-Pipeline) – auf Fehler prüfen wie bei
    `pibsim_webots`, sonst eigene Lösung (depthai + Pose-/Handmodell).
+   Bekanntes Hindernis: Container `ros-camera` (pib-backend docker-compose, privileged,
+   `restart: always`) belegt die OAK-D; sie kann nur von einem Prozess gleichzeitig
+   genutzt werden. Für eigenen Code: `docker stop` bzw. `docker update --restart=no`.
 1. Stufe 1 trainieren (300k Schritte), Galerie und Erfolgsquote prüfen
 2. Stufe 2: Greifen und Anheben als RL-Aufgabe (Finger in die Aktion)
 3. Gelernte Bewegung über `/joint_trajectory` auf echten pib (langsam, Grenzen)
