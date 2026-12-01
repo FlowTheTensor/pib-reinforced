@@ -62,6 +62,20 @@ Bewegungen werden in Webots per RL gelernt und dann auf den echten pib übertrag
   z = oben, Ursprung = Standfläche. Rechtes Schultergelenk ca. z = 0,84,
   Podest-Oberkante 0,66. Handfläche: Normale = +x des Hand-Solids, Finger = −y.
 - Echte Würfel: Kantenlänge unbekannt (geschätzt 6–10 cm), Nutzer misst nach.
+- Nutzer hat **pib 4 Edu** (Druckdaten pib-rocks/pib-stls V4.0.2), komplett mit Sockel.
+  Servogrenzen Edu laut pib-backend: alle Armgelenke ±90° (auch Ellbogen).
+  Simulationsmodell passt zu pib 4 (Kopf, Schulterbreite 320 mm, Unterarm, Schulter
+  identisch; Handfläche ca. 0,5–1 cm kleiner). Abweichung: Block unter dem Rumpf im
+  Modell ca. 30 cm hoch, Flat stand in den Druckdaten 13,7 cm → Schulterhöhe über
+  Standfläche unsicher. Höhen daher relativ zum Schultergelenk angeben.
+- Greifstudie (Simulation, 01.12.2026): nur Griff von oben funktioniert (Handfläche
+  nach unten, Finger nach vorn, Handflächenmitte 3–4,5 cm hinter der Würfelmitte,
+  1,2 cm über der Oberseite, dann Finger schließen). 6-cm-Würfel an 3 von 4 Stellen
+  gehoben (7–11 cm). 8 cm: nirgends erreichbar. Seitengriff: nie erreichbar.
+  Erreichbar nur, wenn die Würfeloberseite etwa auf Höhe des Schultergelenks liegt,
+  Würfelmitte ca. 30 cm vor und 15–23 cm rechts neben dem rechten Schultergelenk.
+  Die IK der Studie (Jacobi, Start aus Arbeitsraum-Stichprobe) bleibt manchmal hängen.
+- Tischplatte/Podest baut der Nutzer passend zur Simulation – Maße aus der Simulation ableiten.
 
 ## Bekannte Stolpersteine (Details in docs/02)
 
