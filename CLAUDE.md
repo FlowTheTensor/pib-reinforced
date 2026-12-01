@@ -107,6 +107,10 @@ Bewegungen werden in Webots per RL gelernt und dann auf den echten pib übertrag
    laut Nutzer aber weiter drehen als ein Mensch.
    Ideen danach: Übergabe aus der Hand (Kamera erkennt Würfel), Nachahmen per
    OAK-D-Armerkennung + Lernen aus Demonstrationen – vorher Kollisionswächter bauen.
+   Posenerkennung mit der OAK-D: Nutzer hat es bisher nicht zum Laufen gebracht.
+   isento hat dafür in pib-backend `ros_packages/imitation` (hand_teleop_node) und
+   `ros_packages/camera/oak_d_lite` (Imitations-Pipeline) – auf Fehler prüfen wie bei
+   `pibsim_webots`, sonst eigene Lösung (depthai + Pose-/Handmodell).
 1. Stufe 1 trainieren (300k Schritte), Galerie und Erfolgsquote prüfen
 2. Stufe 2: Greifen und Anheben als RL-Aufgabe (Finger in die Aktion)
 3. Gelernte Bewegung über `/joint_trajectory` auf echten pib (langsam, Grenzen)
