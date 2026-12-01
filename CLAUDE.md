@@ -51,6 +51,10 @@ Bewegungen werden in Webots per RL gelernt und dann auf den echten pib übertrag
   (6–10 cm, zufällig) auf einem Podest bringen. Selbstkollision über einfache
   Kollisionsquader (`werkzeuge/kollisionskoerper_erzeugen.py`, Original in
   `protos/pib_original.proto`). Gegen echtes Webots (headless) getestet.
+  Probeläufe: (1) Abstandsterm zu flach → Handfläche irgendwo nach unten gedreht;
+  (2) Podest/Würfel beendeten Episode → pib hielt Abstand; (3) nur Selbstkollision
+  terminal: nach 60k Schritten Hand im Median ~7 cm vom Griffpunkt, Handfläche unten,
+  0 Selbstkollisionen in 12 Testläufen. Für 2,5 cm Genauigkeit 200–300k Schritte nötig.
 - Stufe 2 offen: Finger schließen und anheben. Ein festes Greifprogramm hat in der
   Simulation nicht funktioniert (Finger stoßen auf die Würfeloberseite, Würfel wird
   verschoben) – daher als eigene RL-Stufe planen.
@@ -81,7 +85,7 @@ Bewegungen werden in Webots per RL gelernt und dann auf den echten pib übertrag
 
 ## Nächste Schritte
 
-1. Stufe 1 trainieren (200k Schritte), Galerie und Erfolgsquote prüfen
+1. Stufe 1 trainieren (300k Schritte), Galerie und Erfolgsquote prüfen
 2. Stufe 2: Greifen und Anheben als RL-Aufgabe (Finger in die Aktion)
 3. Gelernte Bewegung über `/joint_trajectory` auf echten pib (langsam, Grenzen)
 4. pib-Tools als MCP-Server (arm_heben, kopf_drehen, geste_lesen, sagen),

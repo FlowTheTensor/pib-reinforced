@@ -74,10 +74,16 @@ Zuerst alle anderen Webots-Fenster schließen, dann in Webots `worlds\pib_greife
 
 **2. Trainieren:**
 ```powershell
-& $WC --robot-name=pib trainieren.py --schritte 200000 --alle 10000
+& $WC --robot-name=pib trainieren.py --schritte 300000 --alle 20000
 ```
 Rendering in Webots ausschalten (Strg+4) macht es deutlich schneller. Richtwert: ca.
 35 Schritte pro Sekunde auf einer CPU, also gut eine Stunde für 100.000 Schritte.
+
+Was zu erwarten ist (Probelauf 01.12.2026, 60.000 Schritte): pib führt die Hand
+zuverlässig mit der Handfläche nach unten in Richtung Würfel, im Mittel bis auf ca.
+7 cm, ohne Selbstkollision und fast ohne den Würfel zu verschieben. Für die geforderte
+Genauigkeit (2,5 cm) braucht es deutlich länger – 200.000 bis 300.000 Schritte
+einplanen. Die Lernkurve schwankt zwischendurch, das ist bei SAC normal.
 Fortsetzen: `trainieren.py --weiter checkpoints\greifen_100000.zip`
 
 **3. Lernkurve** in einer zweiten PowerShell:
