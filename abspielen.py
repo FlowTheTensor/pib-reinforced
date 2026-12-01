@@ -1,8 +1,8 @@
 """
 abspielen.py – zeigt einen gespeicherten Trainingsstand in Echtzeit.
 
-Start (Webots mit worlds/pib_greifen.wbt muss offen sein):
-  "C:\\Program Files\\Webots\\msys64\\mingw64\\bin\\webots-controller.exe" --robot-name=pib abspielen.py checkpoints/greifen_50000.zip
+Start (Webots mit worlds/pib_greifen.wbt muss offen sein), PowerShell:
+  & $WC --robot-name=pib abspielen.py checkpoints\\greifen_50000.zip
 
 Optionen hinter dem Modellpfad:
   --laeufe 5          Anzahl Versuche (Standard 5)
@@ -16,6 +16,7 @@ import os
 from stable_baselines3 import SAC
 
 from pib_greifen_env import PibGreifenEnv
+from test_umgebung import ergebnis
 
 TEST_ZIEL_SEED = 123
 
@@ -40,16 +41,18 @@ def main():
         if args.aufnehmen:
             os.makedirs("galerie", exist_ok=True)
             sup.animationStartRecording(os.path.abspath(f"galerie/{name}_lauf{lauf}.html"))
+        erreicht = False
         while True:
             aktion, _ = modell.predict(obs, deterministic=True)
             obs, _, fertig, abgeschnitten, info = env.step(aktion)
+            erreicht = erreicht or info["is_success"]
             if fertig or abgeschnitten:
                 break
+        info["is_success"] = erreicht and not fertig
         if args.aufnehmen:
             sup.animationStopRecording()
-        ergebnis = "erreicht" if info["is_success"] else "verfehlt"
-        print(f"Lauf {lauf}: Ziel {ergebnis}, Abstand {info['abstand'] * 100:.1f} cm")
-        env._sim_schritt(30)  # kurze Pause zum Anschauen
+        print(f"Lauf {lauf}: {ergebnis(info)}, Abstand {info['abstand'] * 100:.1f} cm")
+        env._sim(60)  # kurze Pause zum Anschauen
 
 
 if __name__ == "__main__":

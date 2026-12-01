@@ -2,6 +2,7 @@
 # license: Apache License 2.0
 # license url: http://www.apache.org/licenses/LICENSE-2.0
 # This is a proto file for Webots for the pib
+# Kollisionsformen: einfache Quader, erzeugt von werkzeuge/kollisionskoerper_erzeugen.py
 # Extracted from: /app/onshape-to-robot_config_files/robot.urdf
 
 PROTO pib [
@@ -13,7 +14,7 @@ PROTO pib [
   field  SFString    customData      ""     # Is `Robot.customData`.
   field  SFBool      supervisor      FALSE  # Is `Robot.supervisor`.
   field  SFBool      synchronization TRUE   # Is `Robot.synchronization`.
-  field  SFBool      selfCollision   FALSE  # Is `Robot.selfCollision`.
+  field  SFBool      selfCollision   TRUE  # Is `Robot.selfCollision`.
 ]
 {
   Robot {
@@ -139,13 +140,7 @@ PROTO pib [
                           }
                         ]
                         name "urdf_camera_link"
-                        boundingObject Transform {
-                          translation -0.000250 0.108232 0.095400
-                          rotation 1.000000 0.000000 -0.000000 1.570796
-                          children [
-                            USE urdf_camera_link
-                          ]
-                        }
+                        boundingObject Pose { translation 0.000000 0.000202 -0.001500 rotation 1.000000 0.000000 -0.000000 1.570796 children [ Box { size 0.106997 0.023000 0.041263 } ] }  # Kollisionsquader urdf_camera_link
                         physics Physics {
                           density -1
                           mass 0.011584
@@ -158,13 +153,7 @@ PROTO pib [
                       }
                     ]
                     name "urdf_head"
-                    boundingObject Transform {
-                      translation 0.048000 0.109500 -0.041750
-                      rotation 0.577350 0.577350 -0.577350 2.094395
-                      children [
-                        USE urdf_head
-                      ]
-                    }
+                    boundingObject Pose { translation 0.021600 -0.059108 -0.042000 rotation 0.577350 0.577350 -0.577350 2.094395 children [ Box { size 0.251647 0.164000 0.224510 } ] }  # Kollisionsquader urdf_head
                     physics Physics {
                       density -1
                       mass 0.512494
@@ -178,13 +167,7 @@ PROTO pib [
                 }
               ]
               name "urdf_head_base"
-              boundingObject Transform {
-                translation 0.000000 0.000000 0.096600
-                rotation 1.000000 -0.000000 -0.000000 3.141593
-                children [
-                  USE urdf_head_base
-                ]
-              }
+              boundingObject Pose { translation 0.000000 0.015000 -0.012900 rotation 1.000000 -0.000000 -0.000000 3.141593 children [ Box { size 0.103000 0.133000 0.045801 } ] }  # Kollisionsquader urdf_head_base
               physics Physics {
                 density -1
                 mass 0.275218
@@ -525,13 +508,7 @@ PROTO pib [
                                                                 }
                                                               ]
                                                               name "urdf_finger_distal"
-                                                              boundingObject Transform {
-                                                                translation -0.081282 -0.590565 -0.061495
-                                                                rotation 1.000000 -0.000000 0.000000 1.745329
-                                                                children [
-                                                                  USE urdf_finger_distal
-                                                                ]
-                                                              }
+                                                              boundingObject Pose { translation -0.005076 0.020877 0.000594 rotation 1.000000 -0.000000 0.000000 1.745329 children [ Box { size 0.018015 0.021301 0.047656 } ] }  # Kollisionsquader urdf_finger_distal
                                                               physics Physics {
                                                                 density -1
                                                                 mass 0.017728
@@ -545,13 +522,7 @@ PROTO pib [
                                                           }
                                                         ]
                                                         name "urdf_finger_proximal"
-                                                        boundingObject Transform {
-                                                          translation -0.081396 -0.542444 -0.061495
-                                                          rotation 1.000000 -0.000000 0.000000 1.745329
-                                                          children [
-                                                            USE urdf_finger_proximal
-                                                          ]
-                                                        }
+                                                        boundingObject Pose { translation -0.003012 0.024000 0.000000 rotation 1.000000 -0.000000 0.000000 1.745329 children [ Box { size 0.013658 0.020040 0.051883 } ] }  # Kollisionsquader urdf_finger_proximal
                                                         physics Physics {
                                                           density -1
                                                           mass 0.017237
@@ -565,13 +536,7 @@ PROTO pib [
                                                     }
                                                   ]
                                                   name "urdf_thumb_rotator_left"
-                                                  boundingObject Transform {
-                                                    translation 0.088236 -0.078349 -0.488027
-                                                    rotation -0.000000 0.994522 -0.104528 3.141593
-                                                    children [
-                                                      USE urdf_thumb_rotator_left
-                                                    ]
-                                                  }
+                                                  boundingObject Pose { translation -0.006000 0.001478 -0.000739 rotation -0.000000 0.994522 -0.104528 3.141593 children [ Box { size 0.031000 0.020664 0.034557 } ] }  # Kollisionsquader urdf_thumb_rotator_left
                                                   physics Physics {
                                                     density -1
                                                     mass 0.019599
@@ -644,13 +609,7 @@ PROTO pib [
                                                           }
                                                         ]
                                                         name "urdf_finger_distal_2"
-                                                        boundingObject Transform {
-                                                          translation -0.081282 -0.590565 -0.061495
-                                                          rotation 1.000000 -0.000000 0.000000 1.745329
-                                                          children [
-                                                            USE urdf_finger_distal
-                                                          ]
-                                                        }
+                                                        boundingObject Pose { translation -0.005076 0.020877 0.000594 rotation 1.000000 -0.000000 0.000000 1.745329 children [ Box { size 0.018015 0.021301 0.047656 } ] }  # Kollisionsquader urdf_finger_distal
                                                         physics Physics {
                                                           density -1
                                                           mass 0.017728
@@ -664,13 +623,7 @@ PROTO pib [
                                                     }
                                                   ]
                                                   name "urdf_finger_proximal_2"
-                                                  boundingObject Transform {
-                                                    translation -0.081396 -0.542444 -0.061495
-                                                    rotation 1.000000 -0.000000 0.000000 1.745329
-                                                    children [
-                                                      USE urdf_finger_proximal
-                                                    ]
-                                                  }
+                                                  boundingObject Pose { translation -0.003012 0.024000 0.000000 rotation 1.000000 -0.000000 0.000000 1.745329 children [ Box { size 0.013658 0.020040 0.051883 } ] }  # Kollisionsquader urdf_finger_proximal
                                                   physics Physics {
                                                     density -1
                                                     mass 0.017237
@@ -743,13 +696,7 @@ PROTO pib [
                                                           }
                                                         ]
                                                         name "urdf_finger_distal_3"
-                                                        boundingObject Transform {
-                                                          translation -0.081282 -0.590565 -0.061495
-                                                          rotation 1.000000 -0.000000 0.000000 1.745329
-                                                          children [
-                                                            USE urdf_finger_distal
-                                                          ]
-                                                        }
+                                                        boundingObject Pose { translation -0.005076 0.020877 0.000594 rotation 1.000000 -0.000000 0.000000 1.745329 children [ Box { size 0.018015 0.021301 0.047656 } ] }  # Kollisionsquader urdf_finger_distal
                                                         physics Physics {
                                                           density -1
                                                           mass 0.017728
@@ -763,13 +710,7 @@ PROTO pib [
                                                     }
                                                   ]
                                                   name "urdf_finger_proximal_3"
-                                                  boundingObject Transform {
-                                                    translation -0.081396 -0.542444 -0.061495
-                                                    rotation 1.000000 -0.000000 0.000000 1.745329
-                                                    children [
-                                                      USE urdf_finger_proximal
-                                                    ]
-                                                  }
+                                                  boundingObject Pose { translation -0.003012 0.024000 0.000000 rotation 1.000000 -0.000000 0.000000 1.745329 children [ Box { size 0.013658 0.020040 0.051883 } ] }  # Kollisionsquader urdf_finger_proximal
                                                   physics Physics {
                                                     density -1
                                                     mass 0.017237
@@ -842,13 +783,7 @@ PROTO pib [
                                                           }
                                                         ]
                                                         name "urdf_finger_distal_4"
-                                                        boundingObject Transform {
-                                                          translation -0.081282 -0.590565 -0.061495
-                                                          rotation 1.000000 -0.000000 0.000000 1.745329
-                                                          children [
-                                                            USE urdf_finger_distal
-                                                          ]
-                                                        }
+                                                        boundingObject Pose { translation -0.005076 0.020877 0.000594 rotation 1.000000 -0.000000 0.000000 1.745329 children [ Box { size 0.018015 0.021301 0.047656 } ] }  # Kollisionsquader urdf_finger_distal
                                                         physics Physics {
                                                           density -1
                                                           mass 0.017728
@@ -862,13 +797,7 @@ PROTO pib [
                                                     }
                                                   ]
                                                   name "urdf_finger_proximal_4"
-                                                  boundingObject Transform {
-                                                    translation -0.081396 -0.542444 -0.061495
-                                                    rotation 1.000000 -0.000000 0.000000 1.745329
-                                                    children [
-                                                      USE urdf_finger_proximal
-                                                    ]
-                                                  }
+                                                  boundingObject Pose { translation -0.003012 0.024000 0.000000 rotation 1.000000 -0.000000 0.000000 1.745329 children [ Box { size 0.013658 0.020040 0.051883 } ] }  # Kollisionsquader urdf_finger_proximal
                                                   physics Physics {
                                                     density -1
                                                     mass 0.017237
@@ -941,13 +870,7 @@ PROTO pib [
                                                           }
                                                         ]
                                                         name "urdf_finger_distal_5"
-                                                        boundingObject Transform {
-                                                          translation -0.081282 -0.590565 -0.061495
-                                                          rotation 1.000000 -0.000000 0.000000 1.745329
-                                                          children [
-                                                            USE urdf_finger_distal
-                                                          ]
-                                                        }
+                                                        boundingObject Pose { translation -0.005076 0.020877 0.000594 rotation 1.000000 -0.000000 0.000000 1.745329 children [ Box { size 0.018015 0.021301 0.047656 } ] }  # Kollisionsquader urdf_finger_distal
                                                         physics Physics {
                                                           density -1
                                                           mass 0.017728
@@ -961,13 +884,7 @@ PROTO pib [
                                                     }
                                                   ]
                                                   name "urdf_finger_proximal_5"
-                                                  boundingObject Transform {
-                                                    translation -0.081396 -0.542444 -0.061495
-                                                    rotation 1.000000 -0.000000 0.000000 1.745329
-                                                    children [
-                                                      USE urdf_finger_proximal
-                                                    ]
-                                                  }
+                                                  boundingObject Pose { translation -0.003012 0.024000 0.000000 rotation 1.000000 -0.000000 0.000000 1.745329 children [ Box { size 0.013658 0.020040 0.051883 } ] }  # Kollisionsquader urdf_finger_proximal
                                                   physics Physics {
                                                     density -1
                                                     mass 0.017237
@@ -981,13 +898,7 @@ PROTO pib [
                                               }
                                             ]
                                             name "urdf_palm_left"
-                                            boundingObject Transform {
-                                              translation 0.003000 -0.100000 -0.182700
-                                              rotation 0.577350 0.577350 -0.577350 2.094395
-                                              children [
-                                                USE urdf_palm_left
-                                              ]
-                                            }
+                                            boundingObject Pose { translation 0.002420 -0.044250 -0.021407 rotation 0.577350 0.577350 -0.577350 2.094395 children [ Box { size 0.091646 0.022841 0.116500 } ] }  # Kollisionsquader urdf_palm_left
                                             physics Physics {
                                               density -1
                                               mass 0.203065
@@ -1001,12 +912,7 @@ PROTO pib [
                                         }
                                       ]
                                       name "urdf_forearm"
-                                      boundingObject Transform {
-                                        translation -0.064742 -0.000469 0.303438
-                                        children [
-                                          USE urdf_forearm
-                                        ]
-                                      }
+                                      boundingObject Pose { translation -0.000000 -0.000000 -0.084700 rotation 0.000000 0.000000 1.000000 0.000000 children [ Box { size 0.096000 0.096000 0.175400 } ] }  # Kollisionsquader urdf_forearm
                                       physics Physics {
                                         density -1
                                         mass 0.057000
@@ -1020,13 +926,7 @@ PROTO pib [
                                   }
                                 ]
                                 name "urdf_elbow-lower"
-                                boundingObject Transform {
-                                  translation -0.138124 -0.167824 0.027200
-                                  rotation 0.678598 0.281085 -0.678598 2.593564
-                                  children [
-                                    USE urdf_elbow-lower
-                                  ]
-                                }
+                                boundingObject Pose { translation 0.039633 0.009935 -0.037800 rotation 0.678598 0.281085 -0.678598 2.593564 children [ Box { size 0.110000 0.110000 0.124100 } ] }  # Kollisionsquader urdf_elbow-lower
                                 physics Physics {
                                   density -1
                                   mass 0.149603
@@ -1040,12 +940,7 @@ PROTO pib [
                             }
                           ]
                           name "urdf_elbow-upper"
-                          boundingObject Transform {
-                            translation -0.065000 0.000001 0.140000
-                            children [
-                              USE urdf_elbow-upper
-                            ]
-                          }
+                          boundingObject Pose { translation 0.000000 0.000000 -0.046669 rotation 0.000000 0.000000 1.000000 0.000000 children [ Box { size 0.114000 0.114000 0.113338 } ] }  # Kollisionsquader urdf_elbow-upper
                           physics Physics {
                             density -1
                             mass 0.217001
@@ -1059,13 +954,7 @@ PROTO pib [
                       }
                     ]
                     name "urdf_shoulder_horizontal"
-                    boundingObject Transform {
-                      translation 0.000000 -0.065000 -0.037200
-                      rotation -0.577350 -0.577350 0.577350 2.094395
-                      children [
-                        USE urdf_shoulder_horizontal
-                      ]
-                    }
+                    boundingObject Pose { translation 0.046250 -0.000000 -0.037200 rotation -0.577350 -0.577350 0.577350 2.094395 children [ Box { size 0.115000 0.112000 0.207500 } ] }  # Kollisionsquader urdf_shoulder_horizontal
                     physics Physics {
                       density -1
                       mass 0.350000
@@ -1079,13 +968,7 @@ PROTO pib [
                 }
               ]
               name "urdf_shoulder_vertical"
-              boundingObject Transform {
-                translation -0.000000 0.000000 -0.006000
-                rotation 0.707107 -0.000000 0.707107 3.141593
-                children [
-                  USE urdf_shoulder_vertical
-                ]
-              }
+              boundingObject Pose { translation 0.000000 -0.000000 0.055750 rotation 0.707107 -0.000000 0.707107 3.141593 children [ Box { size 0.131500 0.130000 0.130000 } ] }  # Kollisionsquader urdf_shoulder_vertical
               physics Physics {
                 density -1
                 mass 0.250000
@@ -1384,13 +1267,7 @@ PROTO pib [
                                                                 }
                                                               ]
                                                               name "urdf_finger_distal_6"
-                                                              boundingObject Transform {
-                                                                translation -0.081282 -0.590565 -0.061495
-                                                                rotation 1.000000 -0.000000 0.000000 1.745329
-                                                                children [
-                                                                  USE urdf_finger_distal
-                                                                ]
-                                                              }
+                                                              boundingObject Pose { translation -0.005076 0.020877 0.000594 rotation 1.000000 -0.000000 0.000000 1.745329 children [ Box { size 0.018015 0.021301 0.047656 } ] }  # Kollisionsquader urdf_finger_distal
                                                               physics Physics {
                                                                 density -1
                                                                 mass 0.017728
@@ -1404,13 +1281,7 @@ PROTO pib [
                                                           }
                                                         ]
                                                         name "urdf_finger_proximal_6"
-                                                        boundingObject Transform {
-                                                          translation -0.081396 -0.542444 -0.061495
-                                                          rotation 1.000000 -0.000000 0.000000 1.745329
-                                                          children [
-                                                            USE urdf_finger_proximal
-                                                          ]
-                                                        }
+                                                        boundingObject Pose { translation -0.003012 0.024000 0.000000 rotation 1.000000 -0.000000 0.000000 1.745329 children [ Box { size 0.013658 0.020040 0.051883 } ] }  # Kollisionsquader urdf_finger_proximal
                                                         physics Physics {
                                                           density -1
                                                           mass 0.017237
@@ -1424,13 +1295,7 @@ PROTO pib [
                                                     }
                                                   ]
                                                   name "urdf_thumb_rotator_right"
-                                                  boundingObject Transform {
-                                                    translation 0.201764 -0.015767 -0.193605
-                                                    rotation 1.000000 -0.000000 0.000000 2.932153
-                                                    children [
-                                                      USE urdf_thumb_rotator_right
-                                                    ]
-                                                  }
+                                                  boundingObject Pose { translation 0.006000 0.001479 -0.000739 rotation 1.000000 -0.000000 0.000000 2.932153 children [ Box { size 0.031000 0.020664 0.034557 } ] }  # Kollisionsquader urdf_thumb_rotator_right
                                                   physics Physics {
                                                     density -1
                                                     mass 0.019599
@@ -1503,13 +1368,7 @@ PROTO pib [
                                                           }
                                                         ]
                                                         name "urdf_finger_distal_7"
-                                                        boundingObject Transform {
-                                                          translation -0.081282 -0.590565 -0.061495
-                                                          rotation 1.000000 -0.000000 0.000000 1.745329
-                                                          children [
-                                                            USE urdf_finger_distal
-                                                          ]
-                                                        }
+                                                        boundingObject Pose { translation -0.005076 0.020877 0.000594 rotation 1.000000 -0.000000 0.000000 1.745329 children [ Box { size 0.018015 0.021301 0.047656 } ] }  # Kollisionsquader urdf_finger_distal
                                                         physics Physics {
                                                           density -1
                                                           mass 0.017728
@@ -1523,13 +1382,7 @@ PROTO pib [
                                                     }
                                                   ]
                                                   name "urdf_finger_proximal_7"
-                                                  boundingObject Transform {
-                                                    translation -0.081396 -0.542444 -0.061495
-                                                    rotation 1.000000 -0.000000 0.000000 1.745329
-                                                    children [
-                                                      USE urdf_finger_proximal
-                                                    ]
-                                                  }
+                                                  boundingObject Pose { translation -0.003012 0.024000 0.000000 rotation 1.000000 -0.000000 0.000000 1.745329 children [ Box { size 0.013658 0.020040 0.051883 } ] }  # Kollisionsquader urdf_finger_proximal
                                                   physics Physics {
                                                     density -1
                                                     mass 0.017237
@@ -1602,13 +1455,7 @@ PROTO pib [
                                                           }
                                                         ]
                                                         name "urdf_finger_distal_8"
-                                                        boundingObject Transform {
-                                                          translation -0.081282 -0.590565 -0.061495
-                                                          rotation 1.000000 -0.000000 0.000000 1.745329
-                                                          children [
-                                                            USE urdf_finger_distal
-                                                          ]
-                                                        }
+                                                        boundingObject Pose { translation -0.005076 0.020877 0.000594 rotation 1.000000 -0.000000 0.000000 1.745329 children [ Box { size 0.018015 0.021301 0.047656 } ] }  # Kollisionsquader urdf_finger_distal
                                                         physics Physics {
                                                           density -1
                                                           mass 0.017728
@@ -1622,13 +1469,7 @@ PROTO pib [
                                                     }
                                                   ]
                                                   name "urdf_finger_proximal_8"
-                                                  boundingObject Transform {
-                                                    translation -0.081396 -0.542444 -0.061495
-                                                    rotation 1.000000 -0.000000 0.000000 1.745329
-                                                    children [
-                                                      USE urdf_finger_proximal
-                                                    ]
-                                                  }
+                                                  boundingObject Pose { translation -0.003012 0.024000 0.000000 rotation 1.000000 -0.000000 0.000000 1.745329 children [ Box { size 0.013658 0.020040 0.051883 } ] }  # Kollisionsquader urdf_finger_proximal
                                                   physics Physics {
                                                     density -1
                                                     mass 0.017237
@@ -1701,13 +1542,7 @@ PROTO pib [
                                                           }
                                                         ]
                                                         name "urdf_finger_distal_9"
-                                                        boundingObject Transform {
-                                                          translation -0.081282 -0.590565 -0.061495
-                                                          rotation 1.000000 -0.000000 0.000000 1.745329
-                                                          children [
-                                                            USE urdf_finger_distal
-                                                          ]
-                                                        }
+                                                        boundingObject Pose { translation -0.005076 0.020877 0.000594 rotation 1.000000 -0.000000 0.000000 1.745329 children [ Box { size 0.018015 0.021301 0.047656 } ] }  # Kollisionsquader urdf_finger_distal
                                                         physics Physics {
                                                           density -1
                                                           mass 0.017728
@@ -1721,13 +1556,7 @@ PROTO pib [
                                                     }
                                                   ]
                                                   name "urdf_finger_proximal_9"
-                                                  boundingObject Transform {
-                                                    translation -0.081396 -0.542444 -0.061495
-                                                    rotation 1.000000 -0.000000 0.000000 1.745329
-                                                    children [
-                                                      USE urdf_finger_proximal
-                                                    ]
-                                                  }
+                                                  boundingObject Pose { translation -0.003012 0.024000 0.000000 rotation 1.000000 -0.000000 0.000000 1.745329 children [ Box { size 0.013658 0.020040 0.051883 } ] }  # Kollisionsquader urdf_finger_proximal
                                                   physics Physics {
                                                     density -1
                                                     mass 0.017237
@@ -1801,13 +1630,7 @@ PROTO pib [
                                                           }
                                                         ]
                                                         name "urdf_finger_distal_10"
-                                                        boundingObject Transform {
-                                                          translation -0.081282 -0.590565 -0.061495
-                                                          rotation 1.000000 -0.000000 0.000000 1.745329
-                                                          children [
-                                                            USE urdf_finger_distal
-                                                          ]
-                                                        }
+                                                        boundingObject Pose { translation -0.005076 0.020877 0.000594 rotation 1.000000 -0.000000 0.000000 1.745329 children [ Box { size 0.018015 0.021301 0.047656 } ] }  # Kollisionsquader urdf_finger_distal
                                                         physics Physics {
                                                           density -1
                                                           mass 0.017728
@@ -1821,13 +1644,7 @@ PROTO pib [
                                                     }
                                                   ]
                                                   name "urdf_finger_proximal_10"
-                                                  boundingObject Transform {
-                                                    translation -0.081396 -0.542444 -0.061495
-                                                    rotation 1.000000 -0.000000 0.000000 1.745329
-                                                    children [
-                                                      USE urdf_finger_proximal
-                                                    ]
-                                                  }
+                                                  boundingObject Pose { translation -0.003012 0.024000 0.000000 rotation 1.000000 -0.000000 0.000000 1.745329 children [ Box { size 0.013658 0.020040 0.051883 } ] }  # Kollisionsquader urdf_finger_proximal
                                                   physics Physics {
                                                     density -1
                                                     mass 0.017237
@@ -1841,13 +1658,7 @@ PROTO pib [
                                               }
                                             ]
                                             name "urdf_palm_right"
-                                            boundingObject Transform {
-                                              translation -0.078396 0.456264 -0.025531
-                                              rotation -1.000000 -0.000000 -0.000000 1.570796
-                                              children [
-                                                USE urdf_palm_right
-                                              ]
-                                            }
+                                            boundingObject Pose { translation 0.002420 -0.044250 -0.028993 rotation -1.000000 -0.000000 -0.000000 1.570796 children [ Box { size 0.022841 0.091646 0.116500 } ] }  # Kollisionsquader urdf_palm_right
                                             physics Physics {
                                               density -1
                                               mass 0.203071
@@ -1861,12 +1672,7 @@ PROTO pib [
                                         }
                                       ]
                                       name "urdf_forearm_2"
-                                      boundingObject Transform {
-                                        translation -0.064742 -0.000469 0.303438
-                                        children [
-                                          USE urdf_forearm
-                                        ]
-                                      }
+                                      boundingObject Pose { translation -0.000000 -0.000000 -0.084700 rotation 0.000000 0.000000 1.000000 0.000000 children [ Box { size 0.096000 0.096000 0.175400 } ] }  # Kollisionsquader urdf_forearm
                                       physics Physics {
                                         density -1
                                         mass 0.057000
@@ -1880,13 +1686,7 @@ PROTO pib [
                                   }
                                 ]
                                 name "urdf_elbow-lower_2"
-                                boundingObject Transform {
-                                  translation -0.138124 -0.167824 0.027200
-                                  rotation 0.678598 0.281085 -0.678598 2.593564
-                                  children [
-                                    USE urdf_elbow-lower
-                                  ]
-                                }
+                                boundingObject Pose { translation 0.039633 0.009935 -0.037800 rotation 0.678598 0.281085 -0.678598 2.593564 children [ Box { size 0.110000 0.110000 0.124100 } ] }  # Kollisionsquader urdf_elbow-lower
                                 physics Physics {
                                   density -1
                                   mass 0.149603
@@ -1900,12 +1700,7 @@ PROTO pib [
                             }
                           ]
                           name "urdf_elbow-upper_2"
-                          boundingObject Transform {
-                            translation -0.065000 0.000001 0.140000
-                            children [
-                              USE urdf_elbow-upper
-                            ]
-                          }
+                          boundingObject Pose { translation 0.000000 0.000000 -0.046669 rotation 0.000000 0.000000 1.000000 0.000000 children [ Box { size 0.114000 0.114000 0.113338 } ] }  # Kollisionsquader urdf_elbow-upper
                           physics Physics {
                             density -1
                             mass 0.217001
@@ -1919,13 +1714,7 @@ PROTO pib [
                       }
                     ]
                     name "urdf_shoulder_horizontal_2"
-                    boundingObject Transform {
-                      translation 0.000000 0.065000 -0.037200
-                      rotation 0.577350 -0.577350 -0.577350 2.094395
-                      children [
-                        USE urdf_shoulder_horizontal
-                      ]
-                    }
+                    boundingObject Pose { translation 0.046250 0.000000 -0.037200 rotation 0.577350 -0.577350 -0.577350 2.094395 children [ Box { size 0.115000 0.112000 0.207500 } ] }  # Kollisionsquader urdf_shoulder_horizontal
                     physics Physics {
                       density -1
                       mass 0.350000
@@ -1939,13 +1728,7 @@ PROTO pib [
                 }
               ]
               name "urdf_shoulder_vertical_2"
-              boundingObject Transform {
-                translation -0.000000 0.000000 -0.006000
-                rotation 0.707107 -0.000000 0.707107 3.141593
-                children [
-                  USE urdf_shoulder_vertical
-                ]
-              }
+              boundingObject Pose { translation 0.000000 -0.000000 0.055750 rotation 0.707107 -0.000000 0.707107 3.141593 children [ Box { size 0.131500 0.130000 0.130000 } ] }  # Kollisionsquader urdf_shoulder_vertical
               physics Physics {
                 density -1
                 mass 0.250000
@@ -1959,12 +1742,7 @@ PROTO pib [
           }
         ]
         name "urdf_body"
-        boundingObject Transform {
-          translation -0.013133 0.012566 0.891187
-          children [
-            USE urdf_body
-          ]
-        }
+        boundingObject Group { children [ Pose { translation -0.012910 0.005258 0.212187 rotation 0.000000 0.000000 1.000000 0.000000 children [ Box { size 0.288537 0.148204 0.334000 } ] } Pose { translation -0.013133 0.004155 0.570501 rotation 0.000000 0.000000 1.000000 0.000000 children [ Box { size 0.306782 0.218010 0.318627 } ] } Pose { translation -0.013133 0.002262 0.826479 rotation 0.000000 0.000000 1.000000 0.000000 children [ Box { size 0.270000 0.209392 0.209415 } ] } ] }  # Kollisionsquader urdf_body
         physics Physics {
           density -1
           mass 14.989177

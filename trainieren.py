@@ -1,8 +1,8 @@
 """
-trainieren.py – trainiert pib mit SAC (Stable-Baselines3) auf die Greif-Aufgabe.
+trainieren.py – trainiert pib mit SAC (Stable-Baselines3): Hand in Griffposition über dem Würfel.
 
-Start (Webots mit worlds/pib_greifen.wbt muss offen sein):
-  "C:\\Program Files\\Webots\\msys64\\mingw64\\bin\\webots-controller.exe" --robot-name=pib trainieren.py
+Start (Webots mit worlds/pib_greifen.wbt muss offen sein), PowerShell:
+  & $WC --robot-name=pib trainieren.py
 
 Optionen hinter dem Skriptnamen, z. B.:
   trainieren.py --schritte 100000 --alle 10000 --name greifen
@@ -11,7 +11,7 @@ Optionen hinter dem Skriptnamen, z. B.:
 Pro Checkpoint entstehen:
   checkpoints/<name>_<schritt>.zip     das gelernte Modell
   galerie/<name>_<schritt>.html        3D-Animation eines Testlaufs (im Browser öffnen)
-  galerie/uebersicht.csv               Abstand und Erfolg je Checkpoint
+  galerie/uebersicht.csv               Ergebnis, Abstand und Erfolgsquote je Checkpoint
 Lernkurve:  tensorboard --logdir logs
 """
 
@@ -24,25 +24,28 @@ from stable_baselines3 import SAC
 from stable_baselines3.common.monitor import Monitor
 
 from pib_greifen_env import PibGreifenEnv
+from test_umgebung import ergebnis
 
 TEST_ZIEL_SEED = 123  # jeder Testlauf hat dasselbe Ziel -> Fortschritt vergleichbar
 
 
-def testlauf(env, modell, datei_html):
-    """Ein Lauf ohne Zufall in der Strategie, als HTML-Animation aufgezeichnet."""
+def testlauf(env, modell, datei_html=None, seed=TEST_ZIEL_SEED):
+    """Ein Lauf ohne Zufall in der Strategie, auf Wunsch als HTML-Animation."""
     sup = env.sup
-    obs, _ = env.reset(options={"ziel_seed": TEST_ZIEL_SEED})
-    sup.animationStartRecording(datei_html)
-    erfolg, abstand, schritte = False, None, 0
+    obs, _ = env.reset(options={"ziel_seed": seed})
+    if datei_html:
+        sup.animationStartRecording(datei_html)
+    erreicht = False
     while True:
         aktion, _ = modell.predict(obs, deterministic=True)
         obs, _, fertig, abgeschnitten, info = env.step(aktion)
-        schritte += 1
-        abstand, erfolg = info["abstand"], info["is_success"]
+        erreicht = erreicht or info["is_success"]
         if fertig or abgeschnitten:
             break
-    sup.animationStopRecording()
-    return abstand, erfolg, schritte
+    if datei_html:
+        sup.animationStopRecording()
+    info["is_success"] = erreicht and not fertig   # erreicht und ohne Kollision bis zum Ende
+    return info
 
 
 def main():
@@ -77,7 +80,7 @@ def main():
     with open(csv_pfad, "a", newline="", encoding="utf-8") as f:
         schreiber = csv.writer(f, delimiter=";")
         if neu:
-            schreiber.writerow(["checkpoint", "abstand_cm", "erfolg", "schritte", "uhrzeit"])
+            schreiber.writerow(["checkpoint", "ergebnis", "abstand_cm", "erfolgsquote_10_ziele", "uhrzeit"])
 
         schritt = start
         while schritt < start + args.schritte:
@@ -86,11 +89,14 @@ def main():
 
             stamm = f"{args.name}_{schritt}"
             modell.save(os.path.join(ordner_ck, stamm))
-            abstand, erfolg, n = testlauf(roh, modell, os.path.join(ordner_gal, stamm + ".html"))
-            schreiber.writerow([stamm, f"{abstand * 100:.1f}", erfolg, n,
-                                time.strftime("%H:%M:%S")])
+            info = testlauf(roh, modell, os.path.join(ordner_gal, stamm + ".html"))
+            # Erfolgsquote auf 10 festen Zielen (ohne Aufnahme)
+            quote = sum(testlauf(roh, modell, seed=1000 + i)["is_success"] for i in range(10)) / 10
+            schreiber.writerow([stamm, ergebnis(info), f"{info['abstand'] * 100:.1f}",
+                                f"{quote:.0%}", time.strftime("%H:%M:%S")])
             f.flush()
-            print(f"== {stamm}: Abstand {abstand * 100:.1f} cm, Erfolg: {erfolg}")
+            print(f"== {stamm}: {ergebnis(info)}, Abstand {info['abstand'] * 100:.1f} cm, "
+                  f"Erfolgsquote {quote:.0%}")
 
             # Der Testlauf hat die Umgebung benutzt -> beim nächsten learn() neu starten
             modell._last_obs = None

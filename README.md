@@ -3,9 +3,11 @@
 Reinforcement Learning und eigene Steuerung für den humanoiden Open-Source-Roboter
 [pib](https://pib.rocks) – mit dem digitalen Zwilling in Webots unter Windows.
 
-pib lernt hier zunächst, mit der rechten Hand einen Ball zu erreichen. Das Projekt
-ist für den Unterricht gedacht: Die Belohnungsfunktion ist bewusst kurz und lesbar,
-und jeder Trainingsstand wird als 3D-Animation gespeichert.
+pib lernt hier, mit der rechten Hand einen Schaumstoffwürfel auf einem Podest
+anzufahren – mit echten Servogrenzen, Selbstkollision und Kamera-Ungenauigkeit, damit
+sich das Gelernte auf den echten pib übertragen lässt. Das Projekt ist für den
+Unterricht gedacht: Die Belohnungsfunktion ist kurz und lesbar, und jeder
+Trainingsstand wird als 3D-Animation gespeichert.
 
 ## Zwei Wege
 
@@ -32,8 +34,9 @@ Für RL allein reichen Schritt 1 und 3.
 
 ```
 pib-reinforced/
-├── worlds/pib_greifen.wbt     Webots-Welt: pib am Tisch, roter Zielball
-├── protos/                    pib-Modell aus pib-backend, Mesh-Pfade korrigiert
+├── worlds/pib_greifen.wbt     Webots-Welt: pib, Podest, Schaumstoffwürfel
+├── protos/                    pib-Modell aus pib-backend, einfache Kollisionsquader
+├── werkzeuge/                 Generator für die Kollisionsquader
 ├── pib_greifen_env.py         Gymnasium-Umgebung (Belohnung in _belohnung())
 ├── test_umgebung.py           Funktionstest ohne KI
 ├── trainieren.py              Training mit Checkpoints, Galerie, Lernkurve

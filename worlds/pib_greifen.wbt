@@ -8,15 +8,25 @@ EXTERNPROTO "../protos/pib.proto"
 
 WorldInfo {
   info [
-    "pib lernt greifen: die rechte Hand soll den roten Ball erreichen."
+    "pib lernt greifen: die rechte Hand soll den Schaumstoffwuerfel auf dem Podest greifen."
+    "Kollisionskoerper anzeigen: View > Optional Rendering > Show All Bounding Objects"
   ]
   title "pib Greifen (Reinforcement Learning)"
-  basicTimeStep 32
+  basicTimeStep 16
+  contactProperties [
+    ContactProperties {
+      material1 "schaumstoff"
+      coulombFriction [
+        1.2
+      ]
+      softCFM 0.003
+    }
+  ]
 }
 Viewpoint {
   fieldOfView 0.78
-  orientation 0.1324851229513466 0.19627425622421715 -0.9715575683098748 2
-  position 1.3 5.75 3.75
+  orientation 0.22 0.13 -0.97 2.1
+  position 0.9 2.35 1.95
 }
 TexturedBackground {
 }
@@ -38,19 +48,59 @@ pib {
   controller "<extern>"
   supervisor TRUE
 }
-DEF ZIEL Solid {
-  translation 0.5 0 1.2
+DEF PODEST Solid {
+  translation 0.396 0.525 1.002
+  rotation 0 0 1 -2.890068
   children [
     Shape {
       appearance PBRAppearance {
-        baseColor 1 0.15 0.15
-        roughness 0.4
+        baseColor 0.55 0.6 0.65
+        roughness 0.8
         metalness 0
       }
-      geometry Sphere {
-        radius 0.03
+      geometry DEF PODEST_FORM Box {
+        size 0.4 0.26 0.66
       }
     }
   ]
-  name "ziel"
+  name "podest"
+  boundingObject USE PODEST_FORM
+}
+DEF WUERFEL Solid {
+  translation 0.4 0.55 1.3
+  children [
+    Shape {
+      appearance DEF WUERFEL_FARBE PBRAppearance {
+        baseColor 0.95 0.25 0.2
+        roughness 0.9
+        metalness 0
+      }
+      geometry DEF WUERFEL_FORM Box {
+        size 0.08 0.08 0.08
+      }
+    }
+  ]
+  name "wuerfel"
+  contactMaterial "schaumstoff"
+  boundingObject USE WUERFEL_FORM
+  physics Physics {
+    density -1
+    mass 0.03
+  }
+}
+DEF GRIFFPUNKT Pose {
+  translation 0.4 0.55 1.4
+  children [
+    Shape {
+      appearance PBRAppearance {
+        baseColor 0.2 0.8 0.3
+        transparency 0.5
+        roughness 1
+        metalness 0
+      }
+      geometry Sphere {
+        radius 0.012
+      }
+    }
+  ]
 }

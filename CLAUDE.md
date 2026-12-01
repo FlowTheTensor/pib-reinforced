@@ -42,15 +42,22 @@ Bewegungen werden in Webots per RL gelernt und dann auf den echten pib übertrag
 - **DGX Spark (ab Januar):** ARM64 → Webots läuft dort NICHT (nur x86-64).
   Für LLM, Sprache, ggf. ARM-fähigen Simulator.
 
-## Stand (30.11.2026)
+## Stand (01.12.2026)
 
 - Zwilling mit ROS 2 läuft auf dem Test-PC, Demos und `ros/pib_bewegen.py` funktionieren.
-- RL-Projekt (Greifen: rechte Hand erreicht Ball, SAC) geschrieben und gegen
-  nachgebautes Webots getestet. `test_umgebung.py` läuft im echten Webots
-  (30.11.2026): `_finde_hand()` liefert `urdf_palm_right` (Ursprung am
-  Handgelenk, Handmitte ca. 7 cm weiter), Reset fährt exakt in Startpose zurück.
-  Noch kein Training gelaufen.
-- Galerie: pro Checkpoint HTML-Animation mit festem Testziel (Seed 123) + CSV.
+- Version 1 (Ball greifen) verworfen: Ziele hinter pib, Arm nach hinten verbogen,
+  kein echtes Greifen. Nicht wiederbeleben, nicht als Beispiel aufheben.
+- Version 2, Stufe 1: Hand mit Handfläche nach unten über einen Schaumstoffwürfel
+  (6–10 cm, zufällig) auf einem Podest bringen. Selbstkollision über einfache
+  Kollisionsquader (`werkzeuge/kollisionskoerper_erzeugen.py`, Original in
+  `protos/pib_original.proto`). Gegen echtes Webots (headless) getestet.
+- Stufe 2 offen: Finger schließen und anheben. Ein festes Greifprogramm hat in der
+  Simulation nicht funktioniert (Finger stoßen auf die Würfeloberseite, Würfel wird
+  verschoben) – daher als eigene RL-Stufe planen.
+- Koordinaten in der Umgebung: relativ zu pib, x = pibs linke Seite, vorne = −y,
+  z = oben, Ursprung = Standfläche. Rechtes Schultergelenk ca. z = 0,84,
+  Podest-Oberkante 0,66. Handfläche: Normale = +x des Hand-Solids, Finger = −y.
+- Echte Würfel: Kantenlänge unbekannt (geschätzt 6–10 cm), Nutzer misst nach.
 
 ## Bekannte Stolpersteine (Details in docs/02)
 
@@ -62,12 +69,20 @@ Bewegungen werden in Webots per RL gelernt und dann auf den echten pib übertrag
   (`port="1235"` in `WebotsLauncher` und `WebotsController` von `pib_launch.py`,
   Firewall-Regel für 1235). LM Studio nicht umstellen (Open WebUI hängt daran).
 - Gelenk-Limits rechter Arm (rad): shoulder_vertical/horizontal ±1.57,
-  upper_arm ±1.57, elbow −0.785…1.57, wrist ±0.52.
+  upper_arm ±1.57, elbow −0.785…1.57, wrist ±0.52 – identisch mit den echten
+  Servos (pib-backend `seed_profiles/pib5advanced.py`).
+- Laut isento drehen beim echten pib shoulder_horizontal_right und elbow_right
+  anders herum als im Modell: vor Übertragung jedes Gelenk einzeln prüfen.
+- Webots-Bounding-Objects: keine Pose in Pose erlaubt, Transformationen verrechnen.
+- Selbstkollision: Kontakt-IDs über Motor → Gelenk → endPoint auf Bauteilnamen
+  abbilden; nur Rumpf/Kopf/linker Oberarm zählen (Hand-intern immer Kontakte).
+- isento hat in pib-backend einen MCP-Server (`pib_mcp_server`) mit move_motors,
+  pib_locate_object u. a. – für die Agenten-Schicht prüfen.
 
 ## Nächste Schritte
 
-1. ~~`test_umgebung.py` im echten Webots~~ erledigt
-2. Erstes Training (100k Schritte), Galerie prüfen
+1. Stufe 1 trainieren (200k Schritte), Galerie und Erfolgsquote prüfen
+2. Stufe 2: Greifen und Anheben als RL-Aufgabe (Finger in die Aktion)
 3. Gelernte Bewegung über `/joint_trajectory` auf echten pib (langsam, Grenzen)
 4. pib-Tools als MCP-Server (arm_heben, kopf_drehen, geste_lesen, sagen),
    Schalter echt/Zwilling, Trace-Ansicht für Schüler
