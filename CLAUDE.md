@@ -24,7 +24,7 @@ Bewegungen werden in Webots per RL gelernt und dann auf den echten pib übertrag
   ROS erst für die Übertragung auf den echten pib.
 - **Echten pib aus WSL** über rosbridge (WebSocket 9090) + roslibpy ansprechen,
   kein Multicast nötig.
-- Raspberry Pi 4 am pib macht nur Motoren, Kamera, Audio. Rechenlast auf Server.
+- Raspberry Pi 5 am pib macht nur Motoren, Kamera, Audio. Rechenlast auf Server.
 
 ## Rechner
 
@@ -118,8 +118,8 @@ Bewegungen werden in Webots per RL gelernt und dann auf den echten pib übertrag
    für Körper/Arm, MediaPipe-Hand), Pi bekommt nur Gelenkpunkte + Tiefe. isento-
    Installation des Nutzers ist von ca. Januar 2026 (alt). pib-eyes-facetrack holt
    Einzelbilder per ROS-Dienst `/get_camera_image` und erkennt Gesichter per Haar-
-   Cascade auf der Pi-CPU – nur als Startpunkt. Pi-Modell unklar (README sagt Pi 5,
-   Nutzer meint Pi 4): `cat /proc/device-tree/model` prüfen. depthai-Version
+   Cascade auf der Pi-CPU – nur als Startpunkt. Am pib steckt ein Raspberry Pi 5
+   (nicht Pi 4 – die 4 war die pib-Version). depthai-Version
    beachten (isento nutzt depthai v3, viele Beispiele sind für v2).
 1. Stufe 1 trainieren (300k Schritte), Galerie und Erfolgsquote prüfen
 2. Stufe 2: Greifen und Anheben als RL-Aufgabe (Finger in die Aktion)
