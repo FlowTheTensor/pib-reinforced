@@ -116,7 +116,7 @@ Bewegungen werden in Webots per RL gelernt und dann auf den echten pib übertrag
 3. Gelernte Bewegung über `/joint_trajectory` auf echten pib (langsam, Grenzen)
 4. pib-Tools als MCP-Server (arm_heben, kopf_drehen, geste_lesen, sagen),
    Schalter echt/Zwilling, Trace-Ansicht für Schüler
-5. Eigene Gestenerkennung (Kamera OAK-D Lite, läuft bereits in eigenem Python-Code) als Tool
+5. Gestenerkennung mit der OAK-D Lite als Tool (bisher läuft nur eigene Gesichtserkennung mit Augenverfolgung: FlowTheTensor/pib-eyes-facetrack)
 
 ## Konventionen
 
