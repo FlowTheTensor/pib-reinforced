@@ -18,9 +18,7 @@ def ergebnis(info):
     if info["selbstkollision"]:
         return "Selbstkollision"
     if info["umgestossen"]:
-        return "Würfel verschoben"
-    if info["tisch"]:
-        return "Podest berührt"
+        return "Zeit abgelaufen, Würfel verschoben"
     return "Zeit abgelaufen"
 
 

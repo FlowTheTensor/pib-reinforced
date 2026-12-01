@@ -14,7 +14,7 @@ Was die Aufgabe realistisch macht
   - Gelenkgrenzen und Geschwindigkeit wie bei den echten Servos
   - Selbstkollision: Berührt der Arm Rumpf, Kopf oder den anderen Arm, endet
     die Episode mit einer Strafe (einfache Kollisionsquader, siehe werkzeuge/)
-  - Stößt der Arm den Würfel um oder schlägt aufs Podest: Strafe, Ende
+  - Würfel verschoben oder Podest berührt: Strafe (die Episode läuft weiter)
   - Die Würfelposition wird verrauscht beobachtet, so ungenau wie eine Kamera
 
 Koordinaten: alles relativ zu pib. x = zu pibs linker Seite, y = nach hinten
@@ -261,14 +261,21 @@ class PibGreifenEnv(gym.Env):
         selbst, tisch = self.kontakte()
         umgestossen = float(np.linalg.norm(wuerfel - self.wuerfel_start)) > 0.03
 
+        verschoben = float(np.linalg.norm(wuerfel[:2] - self.wuerfel_start[:2]))
         belohnung = self._belohnung(abstand, normale, finger, aktion, self._q_ist())
         # Erfolg: Griffposition erreicht. Die Episode läuft weiter – pib soll die Hand dort halten.
-        erfolg = abstand < self.erfolg_abstand and normale[2] < -0.85
+        erfolg = abstand < self.erfolg_abstand and normale[2] < -0.85 and not umgestossen
         if erfolg:
             belohnung += 1.0
-        ende = selbst or tisch or umgestossen
-        if ende:
-            belohnung -= 20.0 if selbst else 10.0
+        # Podest berühren und Würfel schieben kostet Punkte, beendet aber nichts:
+        # pib soll sich trauen, nah heranzugehen, und dabei vorsichtig werden.
+        if tisch:
+            belohnung -= 0.5
+        belohnung -= 5.0 * verschoben
+        # Selbstkollision ist am echten pib gefährlich: sofort Schluss, hohe Strafe.
+        ende = selbst
+        if selbst:
+            belohnung -= 10.0
 
         info = {"abstand": abstand, "is_success": erfolg, "selbstkollision": selbst,
                 "tisch": tisch, "umgestossen": umgestossen}
