@@ -194,9 +194,11 @@ class PibGreifenEnv(gym.Env):
         Die Belohnung ist pro Schritt meist positiv. So lohnt es sich für pib nicht,
         eine Episode absichtlich früh zu beenden (z. B. durch eine Kollision).
         """
-        belohnung = 1.0 - np.tanh(abstand / 0.10)            # 1 am Griffpunkt, 0 weit weg
-        belohnung += 0.2 * (-normale[2])                      # Handfläche zeigt nach unten
-        belohnung += 0.05 * (-finger[1])                      # Finger zeigen nach vorne
+        nah = 1.0 - np.tanh(abstand / 0.25)                   # zieht schon von weitem zum Griffpunkt
+        fein = 1.0 - np.tanh(abstand / 0.04)                  # belohnt die letzten Zentimeter
+        belohnung = nah + 0.5 * fein
+        belohnung += 0.3 * nah * (-normale[2])                # Handfläche nach unten – zählt erst in der Nähe
+        belohnung += 0.05 * nah * (-finger[1])                # Finger zeigen nach vorne
         belohnung -= 0.005 * float(np.sum(aktion ** 2))       # ruhige Bewegungen
         abweichung = (q - GRUNDHALTUNG) / (self.oben - self.unten)
         belohnung -= 0.05 * float(np.sum(abweichung ** 2))    # keine verrenkten Haltungen
