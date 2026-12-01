@@ -97,6 +97,25 @@ in `/opt/ros/jazzy/lib/python3.12/site-packages/webots_ros2_driver/utils.py` anp
 `networkingMode=mirrored` ist für die Simulation nicht nötig und kann Docker-
 Host-Networking stören.
 
+**Port belegt (z. B. durch LM Studio)** – Webots nutzt standardmäßig Port 1234,
+den auch der lokale Server von LM Studio verwendet. Symptom: `Unknown Webots response
+HTTP/1.1 4…`. Prüfen in PowerShell:
+```powershell
+Get-Process -Id (Get-NetTCPConnection -LocalPort 1234 -State Listen).OwningProcess
+```
+Lösung: Webots auf Port 1235 legen (in Ubuntu), neu bauen:
+```bash
+cd ~/pib-backend/ros_packages/pibsim_webots/launch
+sed -i 's#WebotsLauncher(world=os.path.join(package_dir, "worlds", "PibSim.wbt"))#WebotsLauncher(world=os.path.join(package_dir, "worlds", "PibSim.wbt"), port="1235")#' pib_launch.py
+sed -i 's#robot_name="pib",#robot_name="pib",\n        port="1235",#' pib_launch.py
+grep -n "1235" pib_launch.py   # zwei Treffer erwartet
+cd ~/pib_sim_ws && colcon build
+```
+Firewall-Regel dann für Port 1235 statt 1234 anlegen:
+```powershell
+New-NetFirewallRule -DisplayName "Webots aus WSL 1235" -Direction Inbound -Protocol TCP -LocalPort 1235 -RemoteAddress 172.16.0.0/12 -Action Allow
+```
+
 ## 6. Starten
 
 ```bash
@@ -143,5 +162,6 @@ Der echte pib hört auf dasselbe Topic. Ihn aus WSL zu erreichen geht am einfach
 | `colcon: not found` | Paket fehlt | `sudo apt install python3-colcon-common-extensions` |
 | pib unsichtbar, „Unable to find resource /app/…“ | Docker-Pfade im Modell | Schritt 3 |
 | `Cannot connect to Webots instance` | falsche Adresse (DNS-Tunneling) oder Firewall | Schritt 5 |
+| `Unknown Webots response HTTP/1.1 4…` | anderer Dienst auf Port 1234 (LM Studio) | Webots auf Port 1235, Schritt 5 |
 | Webots-Fenster öffnet nicht | Webots nicht im Standardordner | `export WEBOTS_HOME="/mnt/c/Program Files/Webots"` |
 | Docker-Build von `pibsim_webots` bricht ab | Tippfehler `twget` im Dockerfile | `wget` – Docker wird hier aber nicht gebraucht |

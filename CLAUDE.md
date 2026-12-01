@@ -58,6 +58,9 @@ Bewegungen werden in Webots per RL gelernt und dann auf den echten pib übertrag
   `setup.py` `protos/meshes` → `protos/resources`; Dockerfile-Tippfehler `twget`.
 - `webots_ros2` liest Windows-IP aus `/etc/resolv.conf` → bei DNS-Tunneling falsch.
 - Firewall-Regel Port 1234 nur für `172.16.0.0/12`.
+- Workstation: LM Studio belegt Port 1234 → Webots dort auf Port 1235
+  (`port="1235"` in `WebotsLauncher` und `WebotsController` von `pib_launch.py`,
+  Firewall-Regel für 1235). LM Studio nicht umstellen (Open WebUI hängt daran).
 - Gelenk-Limits rechter Arm (rad): shoulder_vertical/horizontal ±1.57,
   upper_arm ±1.57, elbow −0.785…1.57, wrist ±0.52.
 
