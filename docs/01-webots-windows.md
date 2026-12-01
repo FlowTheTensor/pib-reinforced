@@ -33,7 +33,14 @@ Externe Controller (unsere Python-Skripte) werden mit `webots-controller.exe` ge
 ```
 where /r "C:\Program Files\Webots" webots-controller.exe
 ```
-Den Pfad merken, in den weiteren Anleitungen heißt er `WC`. Bequem:
+In **PowerShell** braucht ein Programmpfad in Anführungszeichen ein `&` davor,
+sonst kommt „Unerwartetes Token“:
+```powershell
+& "C:\Program Files\Webots\msys64\mingw64\bin\webots-controller.exe" --robot-name=pib test_umgebung.py
+```
+Bequem in PowerShell: `$WC = "<gefundener Pfad>"`, danach `& $WC --robot-name=pib test_umgebung.py`.
+
+Den Pfad merken, in den weiteren Anleitungen heißt er `WC`. In der Eingabeaufforderung (cmd):
 ```
 set WC="<gefundener Pfad>"
 ```
