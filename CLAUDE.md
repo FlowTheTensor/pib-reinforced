@@ -99,6 +99,14 @@ Bewegungen werden in Webots per RL gelernt und dann auf den echten pib übertrag
 
 ## Nächste Schritte
 
+0. **Modell-Abgleich mit dem echten pib:** Nutzer stellt Posen in Cerebra ein (zuerst:
+   Handfläche nach oben vor der Brust, wie beim Abnehmen eines Würfels) und schickt die
+   sechs Armwinkel + Gelenkgrenzen + Foto. Winkel im Zwilling einstellen, Handlage
+   vergleichen, Achsen/Nullstellungen/Drehrichtungen korrigieren. Hintergrund: In der
+   Simulation ist „Handfläche nach oben“ vor der Brust unerreichbar, der echte pib kann
+   laut Nutzer aber weiter drehen als ein Mensch.
+   Ideen danach: Übergabe aus der Hand (Kamera erkennt Würfel), Nachahmen per
+   OAK-D-Armerkennung + Lernen aus Demonstrationen – vorher Kollisionswächter bauen.
 1. Stufe 1 trainieren (300k Schritte), Galerie und Erfolgsquote prüfen
 2. Stufe 2: Greifen und Anheben als RL-Aufgabe (Finger in die Aktion)
 3. Gelernte Bewegung über `/joint_trajectory` auf echten pib (langsam, Grenzen)
