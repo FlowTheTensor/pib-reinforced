@@ -90,6 +90,7 @@ Bewegungen werden in Webots per RL gelernt und dann auf den echten pib übertrag
 
 ## Konventionen
 
+- **Keine Branches:** immer direkt auf `main` committen und pushen.
 - Vorher andere Webots-Instanzen schließen (sonst Port 1235 → `--port=1235`)
 - Webots-Controller unter Windows starten mit
   `webots-controller.exe --robot-name=pib <skript>.py`
