@@ -114,6 +114,13 @@ Bewegungen werden in Webots per RL gelernt und dann auf den echten pib übertrag
    Bekanntes Hindernis: Container `ros-camera` (pib-backend docker-compose, privileged,
    `restart: always`) belegt die OAK-D; sie kann nur von einem Prozess gleichzeitig
    genutzt werden. Für eigenen Code: `docker stop` bzw. `docker update --restart=no`.
+   **Entscheidung:** eigene OAK-Pipeline (Netze laufen auf der OAK, z. B. BlazePose
+   für Körper/Arm, MediaPipe-Hand), Pi bekommt nur Gelenkpunkte + Tiefe. isento-
+   Installation des Nutzers ist von ca. Januar 2026 (alt). pib-eyes-facetrack holt
+   Einzelbilder per ROS-Dienst `/get_camera_image` und erkennt Gesichter per Haar-
+   Cascade auf der Pi-CPU – nur als Startpunkt. Pi-Modell unklar (README sagt Pi 5,
+   Nutzer meint Pi 4): `cat /proc/device-tree/model` prüfen. depthai-Version
+   beachten (isento nutzt depthai v3, viele Beispiele sind für v2).
 1. Stufe 1 trainieren (300k Schritte), Galerie und Erfolgsquote prüfen
 2. Stufe 2: Greifen und Anheben als RL-Aufgabe (Finger in die Aktion)
 3. Gelernte Bewegung über `/joint_trajectory` auf echten pib (langsam, Grenzen)
