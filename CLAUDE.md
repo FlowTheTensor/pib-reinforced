@@ -142,7 +142,7 @@ Bewegungen werden in Webots per RL gelernt und dann auf den echten pib übertrag
    (zwischen Daumenwurzel und Fingern), schnappt um die abgerundete Kante. Nur EIN
    Farbwechsel (weiß 0–0,6 mit Löchern, schwarz Rest); Markerseite muss auf dem Bett
    liegen, sonst Farbwechsel in jeder Schicht. Nicht real
-   getestet – zuerst `passprobe_<seite>.stl` drucken. Snap-Haken brauchen Stützen.
+   getestet – zuerst `passprobe_<seite>.stl` drucken. Lippen mit 45°-Fase: ohne Stützen druckbar.
 1. Stufe 1 trainieren (300k Schritte), Galerie und Erfolgsquote prüfen
 2. Stufe 2: Greifen und Anheben als RL-Aufgabe (Finger in die Aktion)
 3. Gelernte Bewegung über `/joint_trajectory` auf echten pib (langsam, Grenzen)

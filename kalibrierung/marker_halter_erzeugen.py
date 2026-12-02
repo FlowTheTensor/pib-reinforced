@@ -16,6 +16,7 @@ Drucken: Markerseite liegt auf dem Druckbett (so liegt die Datei bereits).
   Ein Extruder: weiß starten, Pause/Farbwechsel auf Schwarz bei 0,6 mm
                 (Schichthöhe 0,2 mm, also vor Schicht 4). Kein Spülturm nötig.
   Mehrfarbig (AMS/MMU): 3mf laden, Filamente zuweisen – auch dann nur ein Wechsel.
+  Stützen sind nicht nötig: die Lippen des Bügels haben 45°-Fasen.
 
 Aufruf (im Repo-Ordner):
   python kalibrierung/marker_halter_erzeugen.py --stls <Pfad zu pib-stls>
@@ -43,6 +44,7 @@ BUEGEL_Z = (-38.0, -26.0)  # Höhe des Klemmbügels (zwischen Daumenwurzel und F
 WAND = 1.8               # Wandstärke des Bügels
 LIPPE = 2.0              # so weit greift der Bügel um die Innenkante
 SPIEL = 0.3              # Luft zwischen Halter und Hand
+FASE_START = 5.0         # so weit unterhalb der Handinnenseite beginnt die 45°-Fase der Lippe
 ID = {"rechts": 0, "links": 1}
 PALM = {"rechts": "D-Hand&Finger/D02-Palm_right.stl", "links": "D-Hand&Finger/D01-Palm_left.stl"}
 DAUMEN = {"rechts": "D-Hand&Finger/D13-R-Thumb_rotator_right.stl", "links": "D-Hand&Finger/D13-Thumb_rotator.stl"}
@@ -99,9 +101,18 @@ def bauen(seite, stls, druckausrichtung=True):
     weiss.append(prisma([(ra, za), (ra + WAND, za), (rb + WAND, zb), (rb, zb)], y_hinten, y_vorne + WAND))
     # Lippen als Klötze vor der Innenseite; die Hand wird danach herausgeschnitten,
     # so schmiegen sich die Lippen an die abgerundete Kante (Schnappverbindung).
+    # Unterseite 45° schräg: beim Drucken (Markerseite unten) hängt nichts in der Luft.
     tief = SPIEL + LIPPE + 4.0
-    weiss.append(prisma([(la, za), (la + tief, za), (lb + tief, zb), (lb, zb)], -10.0, y_vorne + WAND))
-    weiss.append(prisma([(ra - tief, za), (ra, za), (rb, zb), (rb - tief, zb)], -10.0, y_vorne + WAND))
+    y_oben = y_vorne + WAND
+    y_fase = y_vorne - FASE_START        # ab hier ragt die Lippe schräg nach innen
+    lippe_l = prisma([(la, za), (la + tief, za), (lb + tief, zb), (lb, zb)], y_fase, y_oben)
+    lippe_r = prisma([(ra - tief, za), (ra, za), (rb, zb), (rb - tief, zb)], y_fase, y_oben)
+    # Ebene: Abstand zur Wand-Innenseite <= Höhe über y_fase (45°). Wand ist schräg (x hängt von z ab).
+    for lippe, (a, b, vz) in ((lippe_l, (la, lb, 1)), (lippe_r, (ra, rb, -1))):
+        steig = (b - a) / (zb - za)                      # x der Wand = a + steig*(z - za)
+        normale = np.array([-vz, 1.0, vz * steig])       # behalten: vz*(x - wand) <= y - y_fase
+        ursprung = np.array([a, y_fase, za])
+        weiss.append(trimesh.intersections.slice_mesh_plane(lippe, normale, ursprung, cap=True))
 
     halter = trimesh.boolean.union(weiss, engine="manifold")
     # Was die Hand oder den Daumen berührt, wird weggeschnitten (mit Spiel)
@@ -153,7 +164,11 @@ def bauen(seite, stls, druckausrichtung=True):
     vorne = trimesh.boolean.intersection([halter, schicht(-1, RELIEF)], engine="manifold")
     vorne = trimesh.boolean.difference([vorne, schwarz], engine="manifold")
     rest = trimesh.boolean.intersection([halter, schicht(RELIEF, b1[2] + 1)], engine="manifold")
-    return vorne, rest
+    # Passprobe: 4 mm breiter Streifen aus der Mitte des Bügels (einfarbig)
+    mitte_buegel = (BUEGEL_Z[1] - BUEGEL_Z[0]) / 2
+    streifen = kasten(b0[0] - 1, b1[0] + 1, mitte_buegel - 2, mitte_buegel + 2, -1, b1[2] + 1)
+    probe = trimesh.boolean.intersection([halter, streifen], engine="manifold")
+    return (vorne, rest), probe
 
 
 def main():
@@ -164,7 +179,9 @@ def main():
     os.makedirs(a.ausgabe, exist_ok=True)
     farben = {"1_weiss": [245, 245, 245, 255], "2_schwarz": [20, 20, 20, 255]}
     for seite in ("rechts", "links"):
-        teile = dict(zip(farben, bauen(seite, a.stls)))
+        farbteile, probe = bauen(seite, a.stls)
+        probe.export(os.path.join(a.ausgabe, f"passprobe_{seite}.stl"))
+        teile = dict(zip(farben, farbteile))
         for name, m in teile.items():
             m.export(os.path.join(a.ausgabe, f"halter_{seite}_{name}.stl"))
             m.visual.face_colors = farben[name]
