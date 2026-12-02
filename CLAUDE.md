@@ -76,6 +76,13 @@ Bewegungen werden in Webots per RL gelernt und dann auf den echten pib übertrag
   Würfelmitte ca. 30 cm vor und 15–23 cm rechts neben dem rechten Schultergelenk.
   Die IK der Studie (Jacobi, Start aus Arbeitsraum-Stichprobe) bleibt manchmal hängen.
 - Tischplatte/Podest baut der Nutzer passend zur Simulation – Maße aus der Simulation ableiten.
+- isento-Video (tryb.ai/video/pib-brain.mp4, 02.12.2026 ausgewertet): (1) Sortieren vom Sockel mit
+  dem LINKEN Arm, ca. 3 s pro Würfel, Würfel immer an derselben Stelle (vermutlich feste Bewegung,
+  Kamera wählt nur die Kiste). Griff: Handgelenk stark nach unten geknickt, Handfläche auf der
+  Oberseite, Finger über die Vorderkante nach unten. Würfeloberseite ca. Bauchhöhe (~25–30 cm unter
+  Schulter), nur ~10–15 cm vor dem Rumpf – im Zwilling bisher unerreichbar → Modell kalibrieren.
+  (2) Übergabe: Unterarm senkrecht, Handfläche nach vorn, Würfel wird hineingelegt, Finger schließen;
+  ebenso Herausnehmen aus der Hand. (3) Spiegelung von Arm- und Fingergesten (isento-Imitation).
 
 ## Bekannte Stolpersteine (Details in docs/02)
 
