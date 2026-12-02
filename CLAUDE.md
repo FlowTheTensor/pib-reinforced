@@ -61,7 +61,7 @@ Bewegungen werden in Webots per RL gelernt und dann auf den echten pib übertrag
 - Koordinaten in der Umgebung: relativ zu pib, x = pibs linke Seite, vorne = −y,
   z = oben, Ursprung = Standfläche. Rechtes Schultergelenk ca. z = 0,84,
   Podest-Oberkante 0,66. Handfläche: Normale = +x des Hand-Solids, Finger = −y.
-- Echte Würfel: Kantenlänge unbekannt (geschätzt 6–10 cm), Nutzer misst nach.
+- Echte Würfel: **7 cm** Kantenlänge, Schaumstoff mit abgerundeten Kanten (Relaxdays „Bunte XL Würfel 7cm“, grün/pink/orange/gelb). In der Simulation 7 cm verwenden (ggf. leicht variieren), nicht mehr 6–10 cm.
 - Nutzer hat **pib 4 Edu** (Druckdaten pib-rocks/pib-stls V4.0.2), komplett mit Sockel.
   Servogrenzen Edu laut pib-backend: alle Armgelenke ±90° (auch Ellbogen).
   Simulationsmodell passt zu pib 4 (Kopf, Schulterbreite 320 mm, Unterarm, Schulter
