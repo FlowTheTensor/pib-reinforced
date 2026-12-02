@@ -121,6 +121,15 @@ Bewegungen werden in Webots per RL gelernt und dann auf den echten pib übertrag
    Cascade auf der Pi-CPU – nur als Startpunkt. Am pib steckt ein Raspberry Pi 5
    (nicht Pi 4 – die 4 war die pib-Version). depthai-Version
    beachten (isento nutzt depthai v3, viele Beispiele sind für v2).
+   **Abgleich 1 (02.12.2026):** Cerebra rechts: shoulder_horizontal −85, shoulder_vertical
+   −52, upper_arm 0, elbow 0, lower_arm_rotation 83, wrist 59 → echter pib: Arm fast
+   gestreckt nach vorn-unten-außen, Handfläche oben, Finger vorn. Im Zwilling passt die
+   Handausrichtung nur mit invertierter shoulder_horizontal und forearm (Nutzer hat in
+   Cerebra Motoren invertiert). Lage passt NICHT: im Zwilling Oberarm hängend, Ellbogen
+   ca. 90° gebeugt → Nullpunkt-Versatz bei shoulder_vertical und/oder elbow vermutet.
+   Handgelenk: echter pib fährt 59°, Modell erlaubt nur ±30° – Hauptgrund, warum
+   „Handfläche oben“ in der Simulation unerreichbar schien. Offen: welche Motoren
+   invertiert, Foto der Nullstellung (alle Armgelenke 0), Grenzen aus Cerebra.
 1. Stufe 1 trainieren (300k Schritte), Galerie und Erfolgsquote prüfen
 2. Stufe 2: Greifen und Anheben als RL-Aufgabe (Finger in die Aktion)
 3. Gelernte Bewegung über `/joint_trajectory` auf echten pib (langsam, Grenzen)
