@@ -86,6 +86,26 @@ Bewegungen werden in Webots per RL gelernt und dann auf den echten pib übertrag
   (2) Übergabe: Unterarm senkrecht, Handfläche nach vorn, Würfel wird hineingelegt, Finger schließen;
   ebenso Herausnehmen aus der Hand. (3) Spiegelung von Arm- und Fingergesten (isento-Imitation).
 
+## isento-Repos (gesichtet 02.12.2026)
+
+- **pib-rocks/pib-sdk** (öffentlich, aktiv): Kinematikmodell `src/pib_sdk/data/pib_model.urdf`,
+  Gelenknamen = Cerebra-Motornamen (shoulder_vertical_right, …, forearm_right, wrist_right),
+  FK/IK mit pinocchio (`ArmKinematics`), mm/rad, Basis = Fußpunkt, z oben. Seit 0.8 CAD-Geometrie.
+  Nullstellung dort: Oberarm waagerecht seitlich, Unterarm schräg nach oben ("Torpfosten") –
+  Webots-Zwilling hat bei 0 hängende Arme → möglicher Versatz shoulder_vertical/elbow. Abgleich-1-
+  Winkel passen in keinem Modell ohne Kenntnis der in Cerebra invertierten Motoren → Nullfoto nötig.
+- **pib-rocks/pib-3d**: CAD/URDF von **pib 5** (pib5advanced, Feetech), Viewer pib-rocks.github.io/pib-3d.
+  `joints/mapping.json`: Motor↔Gelenk, Richtungen (auf Hardware geprüft), zeroOffsetDeg noch 0.
+  Schulter/Ellbogen-Teile wie pib 4, aber C69 19 mm länger, Unterarm/Hand anders, Handfläche kleiner
+  → nicht 1:1 für pib 4 Edu. lower_arm_rotation = Unterarm-Rollen, wrist = Handgelenk beugen.
+- **pib-rocks/depthai_hand_tracker**, Branch **PR-870** (pib 4, Tinkerforge): `pib_DH.py` mit
+  DH-Parametern (Oberarm 216,3 mm, Unterarm 242 mm, Werkzeug 42,3 mm, Basis 480,5 mm, Kamera-
+  Transformation) und Trajektorien-Aufzeichnung mit Würfelhöhe (Lernen aus Demonstration).
+  Branch refactor-pixel: config.yaml für Kalibrierung; PR-977: nutzt pib-sdk.
+- **pib-rocks/imitation** (Okt. 2026): Mediapipe-Hände auf der OAK (depthai 3.6.1, Edge), Arm- und
+  Fingermotoren über ROS2 `apply_joint_trajectory`; `run-imitation.sh` stoppt `multirepo-ros-camera-1`.
+- ros2_oak_d_lite (Foxy, 2023) veraltet; py-openCV_tutorials = einfache Einstiegsskripte (Farberkennung).
+
 ## Bekannte Stolpersteine (Details in docs/02)
 
 - pib-backend `pibsim_webots`: Mesh-Pfade `/app/ros2_ws/…` → `resources/`;
