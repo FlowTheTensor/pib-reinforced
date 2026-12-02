@@ -130,6 +130,13 @@ Bewegungen werden in Webots per RL gelernt und dann auf den echten pib übertrag
    Handgelenk: echter pib fährt 59°, Modell erlaubt nur ±30° – Hauptgrund, warum
    „Handfläche oben“ in der Simulation unerreichbar schien. Offen: welche Motoren
    invertiert, Foto der Nullstellung (alle Armgelenke 0), Grenzen aus Cerebra.
+   **Plan Kalibrierung (Nutzer gefällt):** ArUco-Marker (ca. 4–5 cm, DICT_4X4_50) fest
+   auf pibs rechtem Handrücken (Halter drucken). 10–15 Armhaltungen anfahren, je Haltung
+   Cerebra-Winkel + Markerpose (OAK, solvePnP mit Werkskalibrierung) speichern. Dann per
+   Ausgleichsrechnung gemeinsam bestimmen: Kamera→Rumpf-Transformation UND Nullpunkt-
+   Versätze/Drehrichtungen der Armgelenke (Kinematik aus dem Zwilling). Voraussetzung:
+   eigene OAK-Pipeline läuft. Perception-Weg: Farbflächenerkennung + SpatialLocationCalculator
+   auf der OAK (kein YOLO vorerst). RL bleibt vorerst ohne Kamera.
 1. Stufe 1 trainieren (300k Schritte), Galerie und Erfolgsquote prüfen
 2. Stufe 2: Greifen und Anheben als RL-Aufgabe (Finger in die Aktion)
 3. Gelernte Bewegung über `/joint_trajectory` auf echten pib (langsam, Grenzen)
