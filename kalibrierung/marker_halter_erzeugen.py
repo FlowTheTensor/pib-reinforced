@@ -3,17 +3,19 @@ marker_halter_erzeugen.py – druckfertiger Klemmhalter mit ArUco-Marker für pi
 
 Der Halter liegt flach auf dem Handrücken und klemmt mit einem Bügel kurz unter
 den Fingern um die Handfläche (Schnappverbindung). Der Marker ist eingedruckt:
-die weißen Flächen liegen außen, die schwarzen Felder sind 0,6 mm vertieft.
-  - halter_<seite>_1_weiss_vorne.stl    : 0–0,6 mm, weiß (mit Löchern für die Felder)
-  - halter_<seite>_2_schwarz.stl        : 0,6–1,4 mm, schwarz
-  - halter_<seite>_3_weiss_koerper.stl  : ab 1,4 mm, weiß (Platte und Bügel)
-  - halter_<seite>.3mf                  : alle drei zusammen, Farben vorbelegt
-  - passprobe_<seite>.stl               : 4 mm hoher Ring vom Bügel – erst damit die Passform testen
+die ersten drei Schichten sind weiß und haben Löcher an den Markerfeldern, alles
+darüber ist schwarz und schaut durch die Löcher. Nur EIN Farbwechsel.
+  - halter_<seite>_1_weiss.stl    : 0–0,6 mm, weiß (mit Löchern für die Felder)
+  - halter_<seite>_2_schwarz.stl  : ab 0,6 mm, schwarz (Platte und Bügel)
+  - halter_<seite>.3mf            : beide zusammen, Farben vorbelegt
+  - passprobe_<seite>.stl         : 4 mm hoher Ring vom Bügel – erst damit die Passform testen
 
 Drucken: Markerseite liegt auf dem Druckbett (so liegt die Datei bereits).
-  Ein Extruder: weiß starten, Farbwechsel auf Schwarz bei 0,6 mm,
-                zurück auf Weiß bei 1,4 mm (Schichthöhe 0,2 mm).
-  Mehrfarbig (AMS/MMU): 3mf laden, Filamente zuweisen.
+  WICHTIG: im Slicer nicht drehen/automatisch ausrichten. Steht die Platte hoch,
+  wechselt die Farbe in jeder Schicht.
+  Ein Extruder: weiß starten, Pause/Farbwechsel auf Schwarz bei 0,6 mm
+                (Schichthöhe 0,2 mm, also vor Schicht 4). Kein Spülturm nötig.
+  Mehrfarbig (AMS/MMU): 3mf laden, Filamente zuweisen – auch dann nur ein Wechsel.
 
 Aufruf (im Repo-Ordner):
   python kalibrierung/marker_halter_erzeugen.py --stls <Pfad zu pib-stls>
@@ -37,7 +39,6 @@ MARKER = 40.0            # Kantenlänge des schwarzen Quadrats
 RAND = 5.0               # weißer Rand rund um den Marker
 PLATTE = 2.4             # Dicke der weißen Platte
 RELIEF = 0.6             # Tiefe der schwarzen Markerfelder (weiße Deckschicht)
-SCHWARZ = 1.4            # bis zu dieser Höhe wird schwarz gedruckt
 BUEGEL_Z = (-38.0, -26.0)  # Höhe des Klemmbügels (zwischen Daumenwurzel und Fingern)
 WAND = 1.8               # Wandstärke des Bügels
 LIPPE = 2.0              # so weit greift der Bügel um die Innenkante
@@ -123,8 +124,11 @@ def bauen(seite, stls, druckausrichtung=True):
         for c in range(6):
             if bild[r, c] == 0:
                 # Blick von außen (+y-Richtung): rechts = +x, oben = +z
-                schwarz.append(kasten(x0 + c * feld, x0 + (c + 1) * feld, y_aussen - RELIEF, y_aussen,
-                                      z_top - (r + 1) * feld, z_top - r * feld))
+                # 0,1 mm größer: Felder, die sich nur an einer Ecke berühren, überlappen
+                # sauber (sonst entstehen unsaubere Ecken im Netz)
+                u = 0.1
+                schwarz.append(kasten(x0 + c * feld - u, x0 + (c + 1) * feld + u, y_aussen - RELIEF, y_aussen,
+                                      z_top - (r + 1) * feld - u, z_top - r * feld + u))
     schwarz = trimesh.boolean.union(schwarz, engine="manifold")
 
     if not druckausrichtung:
@@ -138,10 +142,9 @@ def bauen(seite, stls, druckausrichtung=True):
     for m in (halter, schwarz):
         m.apply_translation(verschiebung)
 
-    # In drei Farbschichten zerlegen:
-    #   0 … RELIEF        weiß, mit Löchern an den schwarzen Markerfeldern
-    #   RELIEF … SCHWARZ  schwarz (schaut durch die Löcher = schwarze Felder)
-    #   darüber           weiß (Platte und Bügel)
+    # In zwei Farben zerlegen (ein Farbwechsel):
+    #   0 … RELIEF   weiß, mit Löchern an den schwarzen Markerfeldern
+    #   darüber      schwarz (schaut durch die Löcher = schwarze Felder)
     b0, b1 = halter.bounds
 
     def schicht(z0, z1):
@@ -149,9 +152,8 @@ def bauen(seite, stls, druckausrichtung=True):
 
     vorne = trimesh.boolean.intersection([halter, schicht(-1, RELIEF)], engine="manifold")
     vorne = trimesh.boolean.difference([vorne, schwarz], engine="manifold")
-    mitte = trimesh.boolean.intersection([halter, schicht(RELIEF, SCHWARZ)], engine="manifold")
-    rest = trimesh.boolean.intersection([halter, schicht(SCHWARZ, b1[2] + 1)], engine="manifold")
-    return vorne, mitte, rest
+    rest = trimesh.boolean.intersection([halter, schicht(RELIEF, b1[2] + 1)], engine="manifold")
+    return vorne, rest
 
 
 def main():
@@ -160,8 +162,7 @@ def main():
     p.add_argument("--ausgabe", default=os.path.join(HIER, "halter"))
     a = p.parse_args()
     os.makedirs(a.ausgabe, exist_ok=True)
-    farben = {"1_weiss_vorne": [245, 245, 245, 255], "2_schwarz": [20, 20, 20, 255],
-              "3_weiss_koerper": [245, 245, 245, 255]}
+    farben = {"1_weiss": [245, 245, 245, 255], "2_schwarz": [20, 20, 20, 255]}
     for seite in ("rechts", "links"):
         teile = dict(zip(farben, bauen(seite, a.stls)))
         for name, m in teile.items():
