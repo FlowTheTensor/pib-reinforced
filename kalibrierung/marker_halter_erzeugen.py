@@ -3,12 +3,11 @@ marker_halter_erzeugen.py – druckfertiger Klemmhalter mit ArUco-Marker für pi
 
 Der Halter liegt flach auf dem Handrücken und klemmt mit einem Bügel kurz unter
 den Fingern um die Handfläche (Schnappverbindung). Damit er nicht Richtung
-Handgelenk rutscht, reicht eine Zunge bis zu den beiden Schrauben am Handgelenk;
-zwei flache Zapfen greifen in deren Senkungen (über den Schraubenköpfen ist ca.
-1,5 mm Platz, die Zapfen sind 1,2 mm hoch).
+Handgelenk rutscht, greifen zwei Haken links und rechts vom Mittelfinger in die
+Lücken zwischen den Fingeransätzen und liegen dort auf der Handfläche auf.
 Der Marker liegt bündig in der Oberfläche: Nur die ersten zwei Schichten sind
 zweifarbig (schwarze Felder + weißer Rest), alles darüber ist weiß.
-  - halter_<seite>_1_weiss.stl    : Platte, Zunge, Bügel (weiß)
+  - halter_<seite>_1_weiss.stl    : Platte, Bügel, Haken (weiß)
   - halter_<seite>_2_schwarz.stl  : Markerfelder, 0–0,4 mm (schwarz)
   - halter_<seite>.3mf            : beide zusammen, Farben vorbelegt
   - passprobe_<seite>.stl         : 4 mm hoher Ring vom Bügel – erst damit die Passform testen
@@ -47,8 +46,8 @@ WAND = 1.8               # Wandstärke des Bügels
 LIPPE = 2.0              # so weit greift der Bügel um die Innenkante
 SPIEL = 0.3              # Luft zwischen Halter und Hand
 FASE_START = 5.0         # so weit unterhalb der Handinnenseite beginnt die 45°-Fase der Lippe
-ZAPFEN_HOEHE = 1.2       # Zapfen in den Schraubensenkungen am Handgelenk (Senkung 6 mm, ca. 1,5 mm frei)
-ZUNGE_RAND = 6.0         # so weit reicht die Zunge seitlich über die Schraubenlöcher hinaus
+HAKEN_OBEN = -14.0       # Haken in den Fingerlücken reichen bis zu dieser Höhe (Boden der Lücke ca. −21)
+HAKEN_TIEFE = 4.0        # so weit (y) greifen die Haken in die Lücke hinein
 ID = {"rechts": 0, "links": 1}
 PALM = {"rechts": "D-Hand&Finger/D02-Palm_right.stl", "links": "D-Hand&Finger/D01-Palm_left.stl"}
 DAUMEN = {"rechts": "D-Hand&Finger/D13-R-Thumb_rotator_right.stl", "links": "D-Hand&Finger/D13-Thumb_rotator.stl"}
@@ -66,19 +65,14 @@ def kante(palm, z):
     return s.vertices[:, 0].min(), s.vertices[:, 0].max()
 
 
-def schraubenloecher(palm):
-    """Mittelpunkte (x, z) der beiden Schraubensenkungen am Handgelenk (Handrücken)."""
-    s = palm.section(plane_origin=[0, RUECKEN_Y + 1.0, 0], plane_normal=[0, 1, 0])
-    flaeche, _ = s.to_2D(to_2D=np.array([[1, 0, 0, 0], [0, 0, 1, 0], [0, -1, 0, 0], [0, 0, 0, 1]]))
-    loecher = []
-    for poly in flaeche.polygons_full:
-        for ring in poly.interiors:
-            loch = Polygon(ring)
-            x, z = np.array(ring.coords).mean(0)
-            if 20 < loch.area < 40 and z < -100:        # 6-mm-Senkung nahe am Handgelenk
-                loecher.append((x, z))
-    assert len(loecher) == 2, f"Schraubenlöcher nicht gefunden: {loecher}"
-    return sorted(loecher)
+def fingerluecken(palm):
+    """x-Bereiche der Lücken links und rechts vom Mittelfinger-Ansatz (Schnitt bei z = −10)."""
+    flaeche, _ = palm.section(plane_origin=[0, 0, -10], plane_normal=[0, 0, 1]).to_2D(to_2D=np.eye(4))
+    teile = list(flaeche.polygons_full)
+    mitte = min(teile, key=lambda t: t.bounds[1])            # Mittelfinger-Ansatz reicht bis zum Handrücken
+    links = max((t for t in teile if t.bounds[2] < mitte.bounds[0]), key=lambda t: t.bounds[2])
+    rechts = min((t for t in teile if t.bounds[0] > mitte.bounds[2]), key=lambda t: t.bounds[0])
+    return [(links.bounds[2], mitte.bounds[0]), (mitte.bounds[2], rechts.bounds[0])]
 
 
 def bauen(seite, stls, druckausrichtung=True):
@@ -95,17 +89,11 @@ def bauen(seite, stls, druckausrichtung=True):
     weiss = [kasten(mitte_x - seite_platte / 2, mitte_x + seite_platte / 2,
                     y_innen - PLATTE - RELIEF, y_innen, z_unten, z_oben)]
 
-    # Zunge bis zu den Schrauben am Handgelenk, mit zwei Zapfen in den Senkungen
-    loecher = schraubenloecher(palm)
-    xs = [x for x, _ in loecher]
-    z_loch = loecher[0][1]
-    weiss.append(kasten(min(xs) - ZUNGE_RAND, max(xs) + ZUNGE_RAND,
-                        y_innen - PLATTE - RELIEF, y_innen, z_loch - ZUNGE_RAND, z_unten + 1))
-    for x, z in loecher:
-        zapfen = trimesh.creation.cylinder(radius=3.0, height=ZAPFEN_HOEHE + SPIEL, sections=48)
-        zapfen.apply_transform(trimesh.transformations.rotation_matrix(np.pi / 2, [1, 0, 0]))
-        zapfen.apply_translation([x, y_innen + (ZAPFEN_HOEHE + SPIEL) / 2, z])
-        weiss.append(zapfen)   # Durchmesser wird unten beim Abziehen der Hand auf 5,4 mm gekürzt
+    # Haken: Streifen auf dem Handrücken vom Bügel bis über die Fingerlücken, dann in die
+    # Lücke hinein. Die Hand wird unten herausgeschnitten -> der Haken liegt auf dem Boden
+    # der Lücke auf und verhindert das Rutschen Richtung Handgelenk.
+    for a, b in fingerluecken(palm):
+        weiss.append(kasten(a + SPIEL, b - SPIEL, y_innen - PLATTE - RELIEF, HAKEN_TIEFE, z_oben - 1, HAKEN_OBEN))
 
     # Klemmbügel: Rückenteil, zwei Seitenwände, zwei Lippen um die Innenkante.
     # Die Handfläche wird nach oben breiter – Wände und Lippen folgen der Kante schräg.

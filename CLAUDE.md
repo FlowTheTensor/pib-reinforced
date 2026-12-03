@@ -185,9 +185,11 @@ Bewegungen werden in Webots per RL gelernt und dann auf den echten pib übertrag
    Handrücken = −y-Seite der Palm-STL, flach bei y = −14). Klemmbügel bei z −38…−26
    (zwischen Daumenwurzel und Fingern), schnappt um die abgerundete Kante. Version 1 gedruckt
    (03.12.): rutschte Richtung Handgelenk (Hand verjüngt sich), schwarze Brücken unsauber.
-   Version 2: Zunge bis zu den Schraubensenkungen am Handgelenk (Ø 6 mm, Kopf ca. 1,5 mm
-   versenkt), zwei Zapfen 1,2 mm hoch → in allen Richtungen fixiert; Marker bündig, schwarz nur
-   in den ersten 2 Schichten (0–0,4 mm), Rest weiß (AMS). Markerseite muss auf dem Bett liegen. Nicht real
+   Version 2 (Zunge + Zapfen in Schraubensenkungen) vom Nutzer verworfen (zu schwach).
+   Version 3: zwei Haken links/rechts vom Mittelfinger-Ansatz in die Fingerlücken (8,7 mm breit,
+   Boden ca. z −21), liegen auf der Handfläche auf → kein Rutschen Richtung Handgelenk/seitlich;
+   Marker bündig, schwarz nur in den ersten 2 Schichten (0–0,4 mm), Rest weiß (AMS).
+   Handgelenk knickt beim echten pib kaum ab. Markerseite muss auf dem Bett liegen. Nicht real
    getestet – zuerst `passprobe_<seite>.stl` drucken. Lippen mit 45°-Fase: ohne Stützen druckbar.
 1. Stufe 1 trainieren (300k Schritte), Galerie und Erfolgsquote prüfen
 2. Stufe 2: Greifen und Anheben als RL-Aufgabe (Finger in die Aktion)
