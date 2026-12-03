@@ -7,6 +7,7 @@ wenn die Kamera nicht läuft. Gleiche Befehle wie kalibrierung_aufnehmen.py.
 Aufruf auf dem Pi (pib vorher in Cerebra in die Grundpose bringen):
   python arm_test.py              # Haltungen 1–3, je Enter
   python arm_test.py --anzahl 5
+  python arm_test.py --start 2      # gleich mit Haltung 2 beginnen
 """
 import argparse
 import json
@@ -25,9 +26,10 @@ GRUNDPOSE = {"shoulder_vertical_right": -90, "shoulder_horizontal_right": -90, "
 def main():
     a = argparse.ArgumentParser()
     a.add_argument("--anzahl", type=int, default=3)
+    a.add_argument("--start", type=int, default=1, help="mit dieser Haltung beginnen")
     a.add_argument("--posen", default=os.path.join(HIER, "posen_rechts.json"))
     args = a.parse_args()
-    posen = json.load(open(args.posen, encoding="utf-8"))["posen"][:args.anzahl]
+    posen = json.load(open(args.posen, encoding="utf-8"))["posen"][args.start - 1:args.start - 1 + args.anzahl]
 
     ros = roslibpy.Ros(host="localhost", port=9090)
     ros.run()
@@ -50,7 +52,7 @@ def main():
             print(f"  {motor:28s} {pose[motor]:5.0f}°  -> {dict(antwort)}")
 
     try:
-        for nr, p in enumerate(posen, 1):
+        for nr, p in enumerate(posen, args.start):
             input(f"\nHaltung {nr}: Enter = anfahren ")
             fahren(p)
             time.sleep(2)
