@@ -35,8 +35,13 @@ python -m http.server 8000
 
 Dann im Browser: `http://localhost:8000/viewer/`
 
-Die Seite muss so lokal laufen. Über GitHub Pages (https) würde der Browser die
-unverschlüsselte Verbindung zu rosbridge (`ws://`) blockieren. Chrome fragt beim ersten
+**Online (GitHub Pages):** <https://flowthetensor.github.io/pib-reinforced/viewer/> – zum Anschauen und
+Ausprobieren ohne Installation, auch mit dem Zwilling auf demselben Rechner (`ws://localhost:9090` erlaubt
+der Browser). Den **echten pib** erreicht die Online-Seite nicht: Über https blockiert der Browser
+unverschlüsselte Verbindungen (`ws://pib.local:9090`). Dafür den Viewer lokal oder vom pib aus öffnen (unten).
+Einrichtung: Repo-Einstellungen → Pages → „Deploy from a branch“, `main`, Ordner `/ (root)`. Die Datei
+`.nojekyll` im Repo sorgt dafür, dass GitHub alle Dateien unverändert ausliefert; `index.html` im Repo-Ordner
+leitet auf `viewer/` weiter. Chrome fragt beim ersten
 Verbinden eventuell, ob die Seite auf Geräte im lokalen Netzwerk zugreifen darf → erlauben.
 
 Ohne Verbindung funktioniert die Seite als reine 3D-Ansicht: Regler bewegen, Posen anschauen.

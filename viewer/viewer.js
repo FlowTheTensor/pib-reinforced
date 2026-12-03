@@ -610,6 +610,10 @@ function empfangen(msg) {
 
 function verbinden() {
   const url = $("url").value.trim();
+  if (HTTPS && !/^wss:|^ws:\/\/(localhost|127\.0\.0\.1)[:/]/.test(url)) {
+    status("über https blockiert der Browser ws:// – Viewer vom pib öffnen: http://pib.local:8000/viewer/", false, true);
+    return;
+  }
   speicher.schreiben("url." + $("ziel").value, url);
   status("verbinde …", false);
   ros = new ROSLIB.Ros({ url });
@@ -631,7 +635,11 @@ function trennen() {
 }
 
 // ------------------------------------------------------------------ Start
-const AUF_PIB = !["localhost", "127.0.0.1", ""].includes(location.hostname);   // Seite kommt vom pib selbst?
+// Seite kommt vom pib selbst? (über http, nicht localhost – GitHub Pages läuft über https)
+const AUF_PIB = location.protocol === "http:" && !["localhost", "127.0.0.1", ""].includes(location.hostname);
+// Über https (GitHub Pages) blockiert der Browser unverschlüsselte ws://-Verbindungen –
+// erlaubt ist nur ws://localhost (Zwilling auf demselben Rechner).
+const HTTPS = location.protocol === "https:";
 
 function zielGewechselt() {
   const echt = $("ziel").value === "echt";
