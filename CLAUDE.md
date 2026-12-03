@@ -147,6 +147,15 @@ Bewegungen werden in Webots per RL gelernt und dann auf den echten pib übertrag
   Kopfsuche in kalibrierung_aufnehmen.py eingebaut (Kopfwinkel werden gespeichert, auswerten.py
   rechnet Kopfkette des Zwillings ein und bestimmt die Kopf-Drehrichtungen). Zu wenig Daten für
   belastbare Werte → kompletter Lauf mit Kopfsuche nötig.
+- Messung 2 (03.12., alle 15 Haltungen, Kopf meist tilt −15; Dateien in kalibrierung/messungen/):
+  Wiederholgenauigkeit des echten Arms ~1 cm (gleiche Haltung in beiden Läufen bis 10 mm versetzt).
+  Restfehler auch mit Skala im Median ~10–16 mm, Haltung 12 (lower_arm −86) in beiden Läufen 6–7 cm
+  daneben (physische Ursache? Anstoßen/Endanschlag/Kabel – Nutzer fragen). Versätze je nach Modell
+  instabil (Ellbogen −3…−18°). Auffällig: shoulder_vertical erreicht bei positiven Werten (Arm heben)
+  nur ~50–70 % des Befehls, sonst ~85–95 % → Servo unter Last zu schwach/weich (Diagnose: freie
+  sv-Abweichung je Haltung erklärt fast alles, max. 12 mm). Kopf: tilt-Vorzeichen +1 (Cerebra = Zwilling).
+  Folgerung: offene Steuerung nach Modell nur auf ~1–3 cm genau → Greifen braucht Rückkopplung über
+  die Kamera (Hand-Marker + Würfel, wie im isento-Video); RL-Beobachtung relativ Hand↔Würfel aus Kamera.
 
 ## Bekannte Stolpersteine (Details in docs/02)
 

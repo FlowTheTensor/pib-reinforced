@@ -1,0 +1,252 @@
+{
+ "datum": "20261203_1509",
+ "einheit": "centi",
+ "kopf": {
+  "turn_head_motor": 0,
+  "tilt_forward_motor": 0
+ },
+ "K": [
+  [
+   926.8523559570312,
+   0.0,
+   655.4366455078125
+  ],
+  [
+   0.0,
+   926.4369506835938,
+   484.02215576171875
+  ],
+  [
+   0.0,
+   0.0,
+   1.0
+  ]
+ ],
+ "D": [
+  -1.3460503816604614,
+  -6.786805629730225,
+  -0.0006916935089975595,
+  1.6445081200799905e-05,
+  30.5953426361084,
+  -1.4824002981185913,
+  -6.225820541381836,
+  29.714570999145508,
+  0.0,
+  0.0,
+  0.0,
+  0.0,
+  0.00746448989957571,
+  -0.001861581695266068
+ ],
+ "marker_mm": 40.0,
+ "messungen": [
+  {
+   "cerebra_grad": {
+    "shoulder_vertical_right": -3,
+    "shoulder_horizontal_right": -78,
+    "upper_arm_right_rotation": -62,
+    "elbow_right": -24,
+    "lower_arm_right_rotation": -71,
+    "wrist_right": 0
+   },
+   "tvec_mm": [
+    54.13,
+    119.81,
+    312.76
+   ],
+   "rvec": [
+    1.80796,
+    -1.06628,
+    -0.05031
+   ],
+   "streuung_mm": [
+    0.03,
+    0.05,
+    0.13
+   ],
+   "bilder": 30
+  },
+  {
+   "cerebra_grad": {
+    "shoulder_vertical_right": 15,
+    "shoulder_horizontal_right": -76,
+    "upper_arm_right_rotation": -55,
+    "elbow_right": -2,
+    "lower_arm_right_rotation": -52,
+    "wrist_right": 0
+   },
+   "tvec_mm": [
+    150.55,
+    29.71,
+    364.82
+   ],
+   "rvec": [
+    1.7617,
+    -0.59973,
+    -0.04958
+   ],
+   "streuung_mm": [
+    0.08,
+    0.02,
+    0.18
+   ],
+   "bilder": 26
+  },
+  {
+   "cerebra_grad": {
+    "shoulder_vertical_right": 31,
+    "shoulder_horizontal_right": -57,
+    "upper_arm_right_rotation": -89,
+    "elbow_right": -37,
+    "lower_arm_right_rotation": -21,
+    "wrist_right": 0
+   },
+   "tvec_mm": [
+    118.98,
+    55.48,
+    283.89
+   ],
+   "rvec": [
+    1.51155,
+    -1.04921,
+    0.16327
+   ],
+   "streuung_mm": [
+    0.04,
+    0.02,
+    0.11
+   ],
+   "bilder": 30
+  },
+  {
+   "cerebra_grad": {
+    "shoulder_vertical_right": 2,
+    "shoulder_horizontal_right": -50,
+    "upper_arm_right_rotation": -72,
+    "elbow_right": -58,
+    "lower_arm_right_rotation": -34,
+    "wrist_right": 0
+   },
+   "tvec_mm": [
+    111.13,
+    91.48,
+    226.67
+   ],
+   "rvec": [
+    1.6135,
+    -1.17812,
+    0.34628
+   ],
+   "streuung_mm": [
+    0.05,
+    0.04,
+    0.1
+   ],
+   "bilder": 30
+  },
+  {
+   "cerebra_grad": {
+    "shoulder_vertical_right": 28,
+    "shoulder_horizontal_right": -70,
+    "upper_arm_right_rotation": -85,
+    "elbow_right": -8,
+    "lower_arm_right_rotation": -62,
+    "wrist_right": 0
+   },
+   "tvec_mm": [
+    134.59,
+    113.77,
+    367.39
+   ],
+   "rvec": [
+    1.55622,
+    -1.10253,
+    -0.57745
+   ],
+   "streuung_mm": [
+    0.08,
+    0.17,
+    0.26
+   ],
+   "bilder": 11
+  },
+  {
+   "cerebra_grad": {
+    "shoulder_vertical_right": 12,
+    "shoulder_horizontal_right": -83,
+    "upper_arm_right_rotation": -70,
+    "elbow_right": 4,
+    "lower_arm_right_rotation": -86,
+    "wrist_right": 0
+   },
+   "tvec_mm": [
+    90.44,
+    61.33,
+    366.53
+   ],
+   "rvec": [
+    1.75664,
+    -1.07817,
+    -0.77936
+   ],
+   "streuung_mm": [
+    0.06,
+    0.04,
+    0.23
+   ],
+   "bilder": 30
+  },
+  {
+   "cerebra_grad": {
+    "shoulder_vertical_right": -6,
+    "shoulder_horizontal_right": -80,
+    "upper_arm_right_rotation": -37,
+    "elbow_right": 18,
+    "lower_arm_right_rotation": -69,
+    "wrist_right": 0
+   },
+   "tvec_mm": [
+    222.65,
+    140.71,
+    421.24
+   ],
+   "rvec": [
+    1.48974,
+    -0.33905,
+    -0.2106
+   ],
+   "streuung_mm": [
+    0.22,
+    0.12,
+    0.52
+   ],
+   "bilder": 30
+  },
+  {
+   "cerebra_grad": {
+    "shoulder_vertical_right": -33,
+    "shoulder_horizontal_right": -86,
+    "upper_arm_right_rotation": -19,
+    "elbow_right": -18,
+    "lower_arm_right_rotation": -85,
+    "wrist_right": 0
+   },
+   "tvec_mm": [
+    172.05,
+    157.73,
+    362.32
+   ],
+   "rvec": [
+    1.67069,
+    -0.33218,
+    -0.02662
+   ],
+   "streuung_mm": [
+    0.07,
+    0.07,
+    0.15
+   ],
+   "bilder": 30
+  }
+ ]
+}
