@@ -46,14 +46,17 @@ class Arm:
     los und kommen gleichzeitig an – der Arm nimmt den Weg, der im Zwilling auf Kollision
     geprüft wurde (sonst wäre ein schnelles Gelenk früher fertig als ein langsames)."""
 
-    def __init__(self, host, einheit, start):
+    def __init__(self, host, einheit, start, schritte=20, ausfuehrlich=False):
         self.ros = roslibpy.Ros(host=host, port=9090)
         self.ros.run()
         self.dienst = roslibpy.Service(self.ros, "/apply_joint_trajectory", "datatypes/ApplyJointTrajectory")
         self.einheit = einheit
         self.jetzt = dict(start)
+        self.schritte = schritte
+        self.ausfuehrlich = ausfuehrlich
 
-    def fahren(self, pose, dauer=3.0, schritte=20):
+    def fahren(self, pose, dauer=3.0, schritte=None):
+        schritte = schritte or self.schritte
         ziel = {**self.jetzt, **pose}
         for s in np.linspace(0, 1, schritte + 1)[1:]:
             zwischen = {m: self.jetzt.get(m, ziel[m]) * (1 - s) + ziel[m] * s
@@ -69,9 +72,12 @@ class Arm:
                 "joint_names": [motor],
                 "points": [{"positions": [float(wert)], "velocities": [], "accelerations": [], "effort": [],
                             "time_from_start": {"sec": 0, "nanosec": 1000000}}]}})
+            t0 = time.time()
             antwort = self.dienst.call(anfrage, timeout=3)
+            if self.ausfuehrlich:
+                print(f"    {motor} = {wert:.3f}  ->  {dict(antwort)}  ({(time.time() - t0) * 1000:.0f} ms)")
             if antwort.get("successful") is False:
-                print(f"  ! {motor} abgelehnt: {antwort}")
+                print(f"  ! {motor} abgelehnt: {dict(antwort)}")
 
 
 def messen(bilder, K, D, anzahl, marker_id=0, max_bilder=150):
@@ -109,6 +115,8 @@ def main():
     a.add_argument("--warten", type=float, default=3.0, help="Sekunden Ruhezeit nach dem Anfahren")
     a.add_argument("--bilder", type=int, default=30, help="Messungen je Haltung")
     a.add_argument("--fokus", type=int, default=None)
+    a.add_argument("--schritte", type=int, default=20, help="Zwischenschritte je Bewegung (1 = direkt)")
+    a.add_argument("--ausfuehrlich", action="store_true", help="jeden Befehl mit Antwort anzeigen")
     args = a.parse_args()
 
     posen = json.load(open(args.posen, encoding="utf-8"))["posen"]
@@ -116,7 +124,7 @@ def main():
     threading.Thread(target=ThreadingHTTPServer(("", 8080), ml.Ansicht).serve_forever, daemon=True).start()
     print("Livebild: http://pib.local:8080")
     input("pib muss jetzt in der Grundpose stehen (in Cerebra einstellen). Enter = weiter ")
-    arm = Arm(args.host, args.einheit, {**GRUNDPOSE, **KOPF})
+    arm = Arm(args.host, args.einheit, {**GRUNDPOSE, **KOPF}, args.schritte, args.ausfuehrlich)
 
     stempel = datetime.now().strftime("%Y%m%d_%H%M")
     ordner = os.path.join(HIER, f"messung_{stempel}")
