@@ -1,0 +1,40 @@
+# pib – Augen
+
+Zwei Augen für pibs Gesichts-Bildschirm: weißer Hintergrund, Augäpfel mit Iris, Pupille und
+Glanzpunkten (three.js). Die Augen schauen auf einen Punkt im Raum, blinzeln von selbst, machen
+kleine Mikrobewegungen und sehen sich um, wenn niemand da ist. Nachfolger von
+[pib-eyes-facetrack](https://github.com/FlowTheTensor/pib-eyes-facetrack) (Pygame).
+
+Ausprobieren: `python -m http.server 8000` im Repo-Ordner, dann `http://localhost:8000/augen/` –
+die Augen folgen der Maus. Online: <https://flowthetensor.github.io/pib-reinforced/augen/>
+
+| Taste | Wirkung |
+| --- | --- |
+| `E` oder Doppelklick | Einstellungen: Irisfarbe, Abstand, Größe, Höhe (werden im Browser gespeichert) |
+| `B` | blinzeln |
+| `F` | Vollbild |
+
+## Wohin die Augen schauen
+
+1. **Gesichtsquelle** (Kamera): `http://…/augen/?quelle=http://localhost:8080/gesicht.json`
+   Die Seite fragt die Adresse ca. 15-mal pro Sekunde ab und erwartet
+   ```json
+   {"gesicht": {"u": -0.2, "v": 0.1, "abstand_m": 1.3}}
+   ```
+   oder `{"gesicht": null}`. `u`, `v` = Lage im Kamerabild von −1 bis 1 (u nach rechts, v nach oben),
+   `abstand_m` = Entfernung (optional, z. B. aus der Tiefe der OAK-D). Mit Entfernung schielen die
+   Augen bei nahen Personen leicht nach innen – wie echte Augen.
+2. **Maus oder Finger**, solange keine Gesichtsquelle etwas meldet.
+3. **Niemand da** (4 s ohne Meldung): ruhiges Umsehen.
+
+## Auf dem pib
+
+Die Seite läuft im Browser auf dem Raspberry Pi und braucht kein Internet (three.js liegt in
+`viewer/lib/`). Dateien wie beim Viewer kopieren (`augen/` und `viewer/` nach `~/pib-viewer/`), dann
+im Vollbild öffnen:
+
+```bash
+chromium-browser --kiosk --noerrdialogs --disable-infobars http://localhost:8000/augen/
+```
+
+Offen: der Gesichts-Dienst für die OAK-D (liefert `gesicht.json`).
