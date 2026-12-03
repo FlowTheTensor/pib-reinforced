@@ -126,6 +126,11 @@ Bewegungen werden in Webots per RL gelernt und dann auf den echten pib übertrag
   Einheit Standard centi. Bibliotheken lokal in `viewer/lib/` (offline). Auf dem Pi hostbar:
   `~/pib-viewer/{viewer,protos/resources}`, `python3 -m http.server 8000`, systemd `pib-viewer`;
   von dort geladen → Ziel „echt“ und `ws://<host>:9090` voreingestellt.
+  IK-Fix (03.12. abends): Ellbogen überstreckte beim Ziehen bis zum Anschlag (57°) und hing fest. Ursache:
+  im Modell ist der Arm bei Cerebra-Ellbogen ~45° gerade, Grundpose 55° ist darin 10° überstreckt; am
+  gestreckten Arm ist die Beugerichtung zufällig. Jetzt: Ellbogen beim Ziehen ≤ 30°, Gelenke am Anschlag
+  werden je Runde festgehalten, Nullraum-Term hält von Grenzen fern, Jacobi je Radiant (Dämpfung 0,03),
+  bei >1 cm Restfehler Neustarts aus 5 Startstellungen (`ikZiehen`). Beide Arme folgen jetzt (<1 mm).
 
 ## Kamera (03.12.2026)
 

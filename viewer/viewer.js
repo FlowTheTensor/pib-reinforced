@@ -238,31 +238,95 @@ function fehlerVektor(lage, ziel, zielQ) {
   return e;
 }
 
+// Ellbogen beim Ziehen nie strecken oder überstrecken. Im Modell ist der Arm bei Cerebra-Ellbogen
+// 45° gerade (bei 0 steht der Unterarm 45° schräg); die Grundpose (55°) ist darin schon 10° überstreckt.
+// Bei gestrecktem Arm kann die Rechnung die Hand nur heranholen, indem sie den Ellbogen beugt – in
+// beide Richtungen gleich gut. Wählt sie das Überstrecken, läuft der Ellbogen in den Anschlag (57°)
+// und bleibt dort hängen. Darum beim Ziehen höchstens 30° (deutlich gebeugt, auch links sicher).
+const ELLBOGEN_IK_MAX = 30;
+function ikGrenzen(m) {
+  const [lo, hi] = grenzen[m];
+  return m.startsWith("elbow_") ? [lo, Math.min(hi, ELLBOGEN_IK_MAX)] : [lo, hi];
+}
+
 function ik(arm, lokal, ziel, zielQ, runden = 15) {
   const motoren = zielQ ? ARME[arm].motoren : ARME[arm].motoren.slice(0, 5);   // ohne Ausrichtung: Handgelenk bleibt
-  const lambda = 0.02, schritt = 0.5;        // Dämpfung (m), Ableitungsschritt (Grad)
+  const lambda = 0.03, schritt = 0.5;        // Dämpfung (m bzw. m/rad), Ableitungsschritt (Grad)
+  for (const m of motoren) { const [lo, hi] = ikGrenzen(m); motorRoh(m, Math.min(hi, Math.max(lo, cerebra[m]))); }
   for (let r = 0; r < runden; r++) {
     const lage = handLage(arm, lokal);
     const e = fehlerVektor(lage, ziel, zielQ);
     if (Math.hypot(...e) < 0.001) break;
-    const J = motoren.map((m) => {                       // Spalte je Motor (Zahlenwerte je Grad)
+    const J = motoren.map((m) => {                       // Spalte je Motor: Änderung je Radiant
       const alt = cerebra[m];
-      motorRoh(m, alt + schritt);
+      const h = alt + schritt > ikGrenzen(m)[1] ? -schritt : schritt;   // an der Grenze nach innen ableiten
+      motorRoh(m, alt + h);
       const neu = handLage(arm, lokal);
       motorRoh(m, alt);
       const e2 = fehlerVektor(neu, ziel, zielQ);
-      return e.map((v, i) => (v - e2[i]) / schritt);
+      return e.map((v, i) => (v - e2[i]) / (h * GRAD));
     });
-    const n = e.length;
-    const A = Array.from({ length: n }, (_, i) => Array.from({ length: n }, (_, j) =>
-      J.reduce((s, sp) => s + sp[i] * sp[j], 0) + (i === j ? lambda * lambda : 0)));
-    const y = loesen(A, e);
-    motoren.forEach((m, k) => {
-      let d = J[k].reduce((s, v, i) => s + v * y[i], 0);
-      d = Math.max(-5, Math.min(5, d));                  // höchstens 5° pro Runde
-      motorRoh(m, begrenzen(m, cerebra[m] + d));
+    // Gelenke, die an ihrer Grenze stehen und weiter hinaus wollen, festhalten und ohne sie neu
+    // rechnen – sonst „verbraucht“ die Rechnung die Bewegung an einem Gelenk, das nicht kann.
+    const frei = motoren.map(() => true);
+    let d = [];
+    for (let versuch = 0; versuch < motoren.length; versuch++) {
+      const n = e.length;
+      const A = Array.from({ length: n }, (_, i) => Array.from({ length: n }, (_, j) =>
+        J.reduce((s, sp, k) => s + (frei[k] ? sp[i] * sp[j] : 0), 0) + (i === j ? lambda * lambda : 0)));
+      const y = loesen(A, e);
+      d = J.map((sp, k) => (frei[k] ? sp.reduce((s, v, i) => s + v * y[i], 0) / GRAD : 0));   // in Grad
+      let neuFest = false;
+      motoren.forEach((m, k) => {
+        const [lo, hi] = ikGrenzen(m);
+        if (frei[k] && ((cerebra[m] >= hi - 0.01 && d[k] > 0) || (cerebra[m] <= lo + 0.01 && d[k] < 0))) {
+          frei[k] = false; neuFest = true;
+        }
+      });
+      if (!neuFest) break;
+    }
+    // Nebenziel: Gelenke von ihren Grenzen fernhalten, ohne die Hand zu verschieben
+    // (Bewegung im „Nullraum“: z minus der Anteil, der die Hand bewegen würde).
+    // Sonst läuft ein Gelenk früh an den Anschlag, und der Arm findet nicht mehr heraus.
+    const z = motoren.map((m, k) => {
+      const [lo, hi] = ikGrenzen(m), mitte = (lo + hi) / 2;
+      return frei[k] ? 0.1 * (mitte - cerebra[m]) * GRAD : 0;            // rad
     });
+    const Jz = e.map((_, i) => J.reduce((s, sp, k) => s + sp[i] * z[k], 0));
+    const A2 = Array.from({ length: e.length }, (_, i) => Array.from({ length: e.length }, (_, j) =>
+      J.reduce((s, sp, k) => s + (frei[k] ? sp[i] * sp[j] : 0), 0) + (i === j ? lambda * lambda : 0)));
+    const y2 = loesen(A2, Jz);
+    motoren.forEach((m, k) => { if (frei[k]) d[k] += (z[k] - J[k].reduce((s, v, i) => s + v * y2[i], 0)) / GRAD; });
+    const groesst = Math.max(...d.map(Math.abs));
+    const f = groesst > 5 ? 5 / groesst : 1;             // höchstens 5° pro Runde, Richtung bleibt
+    motoren.forEach((m, k) => { const [lo, hi] = ikGrenzen(m); motorRoh(m, Math.min(hi, Math.max(lo, cerebra[m] + d[k] * f))); });
   }
+}
+
+// Beim Ziehen: erst vom aktuellen Stand aus rechnen (ruhige, kleine Bewegungen). Bleibt die Hand
+// mehr als 1 cm vom Ziel weg (Arm hängt an einem Anschlag fest), von einigen anderen Startstellungen
+// aus neu rechnen und die Lösung nehmen, die das Ziel trifft und sich am wenigsten vom jetzigen Arm
+// unterscheidet.
+function ikZiehen(arm, lokal, ziel, zielQ) {
+  const motoren = ARME[arm].motoren;
+  const merken = () => Object.fromEntries(motoren.map((m) => [m, cerebra[m]]));
+  const setzen = (p) => motoren.forEach((m) => motorRoh(m, p[m]));
+  const fehler = () => handLage(arm, lokal).p.distanceTo(ziel);
+  const vorher = merken();
+  ik(arm, lokal, ziel, zielQ);
+  if (fehler() < 0.01) return;
+  let beste = { pose: merken(), wert: fehler() };
+  const [sv, sh, ua, el, la] = motoren;
+  const starts = [{ [ua]: 0, [el]: -30 }, { [ua]: -45, [el]: -45 }, { [ua]: 45, [el]: -45 },
+                  { [sh]: -45, [ua]: 0, [el]: -60 }, { [sv]: -45, [ua]: 0, [el]: -45, [la]: 0 }];
+  for (const s of starts) {
+    setzen({ ...vorher, ...s });
+    ik(arm, lokal, ziel, zielQ, 40);
+    const weg = motoren.reduce((sum, m) => sum + Math.abs(cerebra[m] - vorher[m]), 0);   // Grad
+    const wert = fehler() + weg * 0.0002;            // 1 cm Fehler wiegt wie 50° Umweg
+    if (wert < beste.wert) beste = { pose: merken(), wert };
+  }
+  setzen(beste.pose);
 }
 
 // Kollisionswarnung: Ellbogen, Unterarm und Hand dürfen nicht in Rumpf oder Kopf ragen.
@@ -329,7 +393,7 @@ function strahlSetzen(ev) {
 
 function ziehenAktualisieren() {
   zielMarke.position.copy(zieh.ziel);
-  ik(zieh.arm, zieh.lokal, zieh.ziel, $("ausrichtung").checked ? zieh.startQ : null);
+  ikZiehen(zieh.arm, zieh.lokal, zieh.ziel, $("ausrichtung").checked ? zieh.startQ : null);
   anzeigen(ARME[zieh.arm].motoren);
 }
 
@@ -551,5 +615,5 @@ kollisionVorbereiten();
 kollisionPruefen();
 
 // Für Tests und eigene Experimente in der Browser-Konsole
-window.pib = { kamera, greifbar, motorSetzen, poseSetzen, cerebra, gesendet, ik, handLage, koerper, kollisionPruefen,
+window.pib = { kamera, greifbar, ikZiehen, motorSetzen, poseSetzen, cerebra, gesendet, ik, handLage, koerper, kollisionPruefen,
                get kollision() { return kollision; } };
