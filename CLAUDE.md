@@ -94,9 +94,8 @@ Bewegungen werden in Webots per RL gelernt und dann auf den echten pib übertrag
 - **pib-rocks/pib-sdk** (öffentlich, aktiv): Kinematikmodell `src/pib_sdk/data/pib_model.urdf`,
   Gelenknamen = Cerebra-Motornamen (shoulder_vertical_right, …, forearm_right, wrist_right),
   FK/IK mit pinocchio (`ArmKinematics`), mm/rad, Basis = Fußpunkt, z oben. Seit 0.8 CAD-Geometrie.
-  Nullstellung dort: Oberarm waagerecht seitlich, Unterarm schräg nach oben ("Torpfosten") –
-  Webots-Zwilling hat bei 0 hängende Arme → möglicher Versatz shoulder_vertical/elbow. Abgleich-1-
-  Winkel passen in keinem Modell ohne Kenntnis der in Cerebra invertierten Motoren → Nullfoto nötig.
+  Nullstellung dort wie beim echten pib und im Zwilling (Oberarm waagerecht seitlich, Unterarm schräg
+  hoch). Der Webots-Zwilling entspricht dem alten pib-sdk-Modell 0.7 (Hand bei 0: −616/28/1030 mm).
 - **pib-rocks/pib-3d**: CAD/URDF von **pib 5** (pib5advanced, Feetech), Viewer pib-rocks.github.io/pib-3d.
   `joints/mapping.json`: Motor↔Gelenk, Richtungen (auf Hardware geprüft), zeroOffsetDeg noch 0.
   Schulter/Ellbogen-Teile wie pib 4, aber C69 19 mm länger, Unterarm/Hand anders, Handfläche kleiner
@@ -121,8 +120,7 @@ Bewegungen werden in Webots per RL gelernt und dann auf den echten pib übertrag
 - Gelenk-Limits rechter Arm (rad): shoulder_vertical/horizontal ±1.57,
   upper_arm ±1.57, elbow −0.785…1.57, wrist ±0.52 – identisch mit den echten
   Servos (pib-backend `seed_profiles/pib5advanced.py`).
-- Laut isento drehen beim echten pib shoulder_horizontal_right und elbow_right
-  anders herum als im Modell: vor Übertragung jedes Gelenk einzeln prüfen.
+- Drehrichtungen echter pib vs. Zwilling: siehe `pib_gelenke.py` (03.12.2026 geprüft).
 - Webots-Bounding-Objects: keine Pose in Pose erlaubt, Transformationen verrechnen.
 - Selbstkollision: Kontakt-IDs über Motor → Gelenk → endPoint auf Bauteilnamen
   abbilden; nur Rumpf/Kopf/linker Oberarm zählen (Hand-intern immer Kontakte).
@@ -163,12 +161,17 @@ Bewegungen werden in Webots per RL gelernt und dann auf den echten pib übertrag
    „Handfläche oben“ in der Simulation unerreichbar schien. Offen: welche Motoren
    invertiert, Foto der Nullstellung (alle Armgelenke 0), Grenzen aus Cerebra.
    **Nullstellung + Einstellungen (03.12.2026):** Fotos: bei 0 Oberarm waagerecht seitlich, Unterarm
-   ca. 45–60° schräg hoch, Hand gerade, Handfläche nach vorn, Daumen oben → entspricht pib-sdk-Modell
-   (dort Unterarm ~67°), NICHT dem Webots-Zwilling (hängende Arme). Cerebra rechter Arm: alle Motoren
-   Pulsbreite 700–2500, −90…+90°, Periode 19500 µs (= pib4edu-Standard); nur elbow_right invertiert
-   (Standard: nichts invertiert). Abgleich 1 im pib-sdk-Modell (vorne = +y) passt mit
-   shoulder_vertical umgedreht, alle anderen wie Cerebra (Ellbogen dort 0, Vorzeichen offen).
-   Einzeltests je Gelenk +30° angefragt.
+   ca. 45–60° schräg hoch, Hand gerade, Handfläche nach vorn, Daumen oben → passt zum Webots-Zwilling
+   (Unterarm 45°) – KEIN Nullpunkt-Versatz (frühere Vermutung „hängende Arme“ war falsch, die Abweichung
+   kam von falschen Vorzeichen). Cerebra rechter Arm: alle Motoren Pulsbreite 700–2500, −90…+90°,
+   Periode 19500 µs (= pib4edu-Standard); nur elbow_right invertiert (Standard: nichts invertiert).
+   Einzeltests (+30°) → Vorzeichen Cerebra→Zwilling: shoulder_vertical +1, shoulder_horizontal −1,
+   upper_arm −1, elbow −1 (wegen Cerebra-Invertierung), forearm/lower_arm_rotation −1, wrist +1.
+   Umgesetzt in `pib_gelenke.py`. Abgleich 1 damit im Zwilling bestätigt (Hand 38 cm vor, 22 cm
+   unter, 12 cm außerhalb der Schulter, Handfläche oben, Finger vorn) – am besten mit wrist ≈ 0–30°.
+   Handgelenk hat Spiel: bis ca. ±30° kaum Bewegung, sichtbar ab ~60° → echter Winkel < Cerebra-Wert;
+   mit Marker-Kalibrierung genauer bestimmen. Greif-Erreichbarkeit der Studie gilt weiter nur
+   eingeschränkt (dort Gelenke teils falsch herum angenommen? prüfen).
    **Plan Kalibrierung (Nutzer gefällt):** ArUco-Marker (ca. 4–5 cm, DICT_4X4_50) fest
    auf pibs rechtem Handrücken (Halter drucken). 10–15 Armhaltungen anfahren, je Haltung
    Cerebra-Winkel + Markerpose (OAK, solvePnP mit Werkskalibrierung) speichern. Dann per
