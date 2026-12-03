@@ -1,0 +1,70 @@
+# Kamera (OAK-D Lite) – eigene Pipeline
+
+Erster Schritt: die ArUco-Marker auf pibs Handrücken erkennen und ihre Lage messen.
+Später kommen Würfel (Farbflächen + Tiefe) und die Kalibrierung dazu.
+
+| Datei | Zweck |
+| --- | --- |
+| `marker_live.py` | Marker erkennen, Lage relativ zur Kamera, Livebild im Browser |
+
+## Einmalig auf dem Raspberry Pi einrichten
+
+Per SSH auf den Pi (`ssh pib@pib.local`, Passwort wie bei der isento-Installation).
+
+1. **Ordner und Python-Umgebung** (auf dem Pi ist eine eigene Umgebung nötig, Raspberry Pi OS
+   lässt `pip` sonst nicht zu):
+   ```bash
+   mkdir -p ~/pib-kamera && cd ~/pib-kamera
+   python3 -m venv venv
+   source venv/bin/activate
+   pip install depthai opencv-python-headless numpy
+   ```
+2. **USB-Rechte für die OAK** (sonst findet ein normaler Benutzer die Kamera nicht):
+   ```bash
+   echo 'SUBSYSTEM=="usb", ATTRS{idVendor}=="03e7", MODE="0666"' | sudo tee /etc/udev/rules.d/80-movidius.rules
+   sudo udevadm control --reload-rules && sudo udevadm trigger
+   ```
+   Danach die Kamera einmal kurz ab- und wieder anstecken (oder den Pi neu starten).
+3. **Skript auf den Pi kopieren** – vom PC aus im Repo-Ordner:
+   ```powershell
+   scp kamera\marker_live.py pib@pib.local:~/pib-kamera/
+   ```
+
+## Starten
+
+1. **isento-Kamera-Container anhalten** – er belegt die Kamera, und die OAK kann nur von einem
+   Programm gleichzeitig benutzt werden:
+   ```bash
+   docker ps --format '{{.Names}}' | grep -i camera      # Namen herausfinden, z. B. multirepo-ros-camera-1
+   docker stop <name>
+   ```
+   Nach einem Neustart des Pi läuft der Container wieder. Zurück ohne Neustart: `docker start <name>`.
+   (Dauerhaft abschalten ginge mit `docker update --restart=no <name>` – erst machen, wenn wir
+   die isento-Kamera gar nicht mehr brauchen.)
+2. **Skript starten:**
+   ```bash
+   cd ~/pib-kamera && source venv/bin/activate
+   python marker_live.py
+   ```
+3. Im Browser am PC: `http://pib.local:8080` – Livebild mit eingezeichneten Markern, darunter die
+   gemessenen Werte. Im Terminal stehen sie zweimal pro Sekunde.
+
+Ohne Kamera ausprobieren (auch am PC): `python marker_live.py --test` zeigt einen künstlichen
+Marker in 50 cm Entfernung.
+
+## Was die Zahlen bedeuten
+
+- Koordinaten relativ zur Kamera, in cm: **x** nach rechts, **y** nach unten, **z** nach vorn.
+- **Entfernung** = Abstand Kamera–Markermitte.
+- **normale** = Richtung, in die der Marker zeigt (aus dem Handrücken heraus).
+- Die Kamera rechnet mit ihrer Werkskalibrierung (im Gerät gespeichert), deshalb stimmen die
+  Abstände ohne eigene Kalibrierung auf wenige Millimeter.
+
+## Wenn es nicht klappt
+
+| Meldung / Verhalten | Ursache |
+| --- | --- |
+| „Kamera nicht erreichbar“, „No available devices“ | Container läuft noch oder USB-Rechte fehlen (Schritt 2) |
+| Marker wird nicht erkannt | zu nah/zu weit (gut: 20–80 cm), unscharf, Gegenlicht |
+| Werte springen | Autofokus pumpt → feste Schärfe, z. B. `--fokus 130` (Werte 100–160 probieren) |
+| Browser zeigt nichts | Adresse statt `pib.local` die IP des Pi nehmen |

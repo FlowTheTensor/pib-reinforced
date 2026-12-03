@@ -119,6 +119,15 @@ Bewegungen werden in Webots per RL gelernt und dann auf den echten pib übertrag
   https, sonst blockiert ws://). Linker Arm gespiegelt vermutet (`LINKER_ARM` in pib_gelenke.py).
   Onshape-Modell des Nutzers enthält Druckstützen → nicht verwendet. Test: Playwright + Fake-rosbridge.
 
+## Kamera (03.12.2026)
+
+- Marker kleben dauerhaft auf beiden Handrücken (auch zur Veranschaulichung für Schüler).
+- `kamera/marker_live.py`: läuft auf dem Pi (venv ~/pib-kamera, depthai v3 + opencv-headless),
+  OAK Camera CAM_A 1280×960 (4:3, kein Beschnitt), K/D aus Werkskalibrierung, ArUco 4X4_50,
+  40 mm, solvePnP IPPE_SQUARE, MJPEG + /pose.json auf Port 8080; `--test` ohne Kamera
+  (künstlicher Marker, Lage auf 1 mm genau zurückgerechnet). Vorher isento-Container stoppen.
+  Noch nicht an echter Kamera getestet.
+
 ## Bekannte Stolpersteine (Details in docs/02)
 
 - pib-backend `pibsim_webots`: Mesh-Pfade `/app/ros2_ws/…` → `resources/`;
