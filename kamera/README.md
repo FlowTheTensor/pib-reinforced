@@ -6,6 +6,7 @@ Später kommen Würfel (Farbflächen + Tiefe) und die Kalibrierung dazu.
 | Datei | Zweck |
 | --- | --- |
 | `marker_live.py` | Marker erkennen, Lage relativ zur Kamera, Livebild im Browser |
+| `kalibrierung_aufnehmen.py` | rechten Arm automatisch durch 15 Haltungen fahren und den Marker messen |
 
 ## Einmalig auf dem Raspberry Pi einrichten
 
@@ -17,7 +18,7 @@ Per SSH auf den Pi (`ssh pib@pib.local`, Passwort wie bei der isento-Installatio
    mkdir -p ~/pib-kamera && cd ~/pib-kamera
    python3 -m venv venv
    source venv/bin/activate
-   pip install depthai opencv-python-headless numpy
+   pip install depthai opencv-python-headless numpy roslibpy
    ```
 2. **USB-Rechte für die OAK** (sonst findet ein normaler Benutzer die Kamera nicht):
    ```bash
@@ -27,7 +28,7 @@ Per SSH auf den Pi (`ssh pib@pib.local`, Passwort wie bei der isento-Installatio
    Danach die Kamera einmal kurz ab- und wieder anstecken (oder den Pi neu starten).
 3. **Skript auf den Pi kopieren** – vom PC aus im Repo-Ordner:
    ```powershell
-   scp kamera\marker_live.py pib@pib.local:~/pib-kamera/
+   scp kamera\marker_live.py kamera\kalibrierung_aufnehmen.py kalibrierung\posen_rechts.json pib@pib.local:~/pib-kamera/
    ```
 
 ## Starten
@@ -68,3 +69,34 @@ Marker in 50 cm Entfernung.
 | Marker wird nicht erkannt | zu nah/zu weit (gut: 20–80 cm), unscharf, Gegenlicht |
 | Werte springen | Autofokus pumpt → feste Schärfe, z. B. `--fokus 130` (Werte 100–160 probieren) |
 | Browser zeigt nichts | Adresse statt `pib.local` die IP des Pi nehmen |
+
+## Kalibrierung: Arm automatisch durch die Haltungen fahren
+
+Die 15 Haltungen in `posen_rechts.json` hat `kalibrierung/posen_erzeugen.py` im Zwilling
+ausgesucht: Marker im Blickfeld und zur Kamera gedreht, kein Kontakt mit Rumpf oder Kopf –
+auch nicht auf dem Weg von einer Haltung zur nächsten. Die Bewegungen werden in kleine Schritte
+zerlegt, damit alle Gelenke gleichzeitig ankommen und der Arm genau diesen Weg nimmt.
+
+1. pib in Cerebra in die **Grundpose** bringen (Arme hängen), Kopf gerade.
+2. Kamera-Container stoppen (siehe oben), dann auf dem Pi:
+   ```bash
+   cd ~/pib-kamera && source venv/bin/activate
+   python kalibrierung_aufnehmen.py
+   ```
+3. Vor jeder Haltung fragt das Skript nach (Enter = anfahren, `q` = abbrechen). Beim ersten
+   Durchgang danebenstehen und zuschauen! Strg+C bricht ab und fährt zurück in die Grundpose.
+   Wenn alles passt, läuft es mit `--auto` ohne Nachfrage durch.
+4. Livebild nebenbei: `http://pib.local:8080`
+5. Ergebnis liegt in `~/pib-kamera/messung_<datum>/` (`messung.json` + ein Bild je Haltung).
+   Auf den PC holen und auswerten:
+   ```powershell
+   scp -r pib@pib.local:~/pib-kamera/messung_<datum> kamera\
+   python kalibrierung\auswerten.py kamera\messung_<datum>\messung.json
+   ```
+
+Einheit: Das Skript schickt Radiant (pib-backend ab Oktober 2026). Bei einem älteren Backend
+`--einheit centi` angeben – vorher mit dem Viewer prüfen (siehe `viewer/README.md`).
+
+Die Auswertung bestimmt die Nullpunkt-Versätze von shoulder_horizontal, upper_arm_rotation und
+elbow sowie die Lage von Kamera und Marker. Probe ohne Messung: `python kalibrierung\auswerten.py
+--simulieren` (findet erfundene Versätze auf ca. 1° genau wieder).

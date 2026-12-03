@@ -126,7 +126,17 @@ Bewegungen werden in Webots per RL gelernt und dann auf den echten pib übertrag
   OAK Camera CAM_A 1280×960 (4:3, kein Beschnitt), K/D aus Werkskalibrierung, ArUco 4X4_50,
   40 mm, solvePnP IPPE_SQUARE, MJPEG + /pose.json auf Port 8080; `--test` ohne Kamera
   (künstlicher Marker, Lage auf 1 mm genau zurückgerechnet). Vorher isento-Container stoppen.
-  Noch nicht an echter Kamera getestet.
+  An echter Kamera getestet (03.12.): Marker wird gut erkannt. Container heißt `multirepo-ros-camera-1`,
+  pib-backend wurde vor einigen Wochen aktualisiert (vermutlich schon Radiant).
+- Automatische Kalibrierung: `kalibrierung/posen_erzeugen.py` (15 Haltungen im Zwilling: Marker im
+  Blickfeld, ≤60° schräg, keine Kollision mit Rumpf/Kopf auch auf dem Weg, Start/Ende Grundpose;
+  Annahme Kamera blickt geradeaus, Kopf 0, Handgelenk 0) → `posen_rechts.json`.
+  `kamera/kalibrierung_aufnehmen.py` (Pi, roslibpy): fährt Haltungen in 20 Zwischenschritten
+  (Gelenke synchron), misst je 30 Markerlagen → `messung_<datum>/messung.json`.
+  `kalibrierung/auswerten.py` (PC, scipy): Versätze shoulder_horizontal/upper_arm/elbow + Kamera-
+  und Markerlage; shoulder_vertical nicht trennbar von Kameralage (fix 0; Brust-Marker ID 2 könnte
+  helfen), lower_arm/wrist stecken in Markerlage. Simulation: findet Versätze auf ~1° genau.
+  `pib_kinematik.py`: Vorwärtskinematik aus viewer/modell/pib4.json, `kette()` schnell.
 
 ## Bekannte Stolpersteine (Details in docs/02)
 
