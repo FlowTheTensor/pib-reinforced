@@ -1,6 +1,7 @@
 # pib 4 Viewer
 
-3D-Ansicht von pib im Browser (three.js), steuerbar über ROS 2. Die Winkel sind dieselben
+3D-Ansicht von pib im Browser (three.js), steuerbar über ROS 2. Gestaltet wie die Lernsituationen
+(Maschinen-Terminal-Design aus „KI-Agenten – Geschirr für den Kern“, Schalter hell/dunkel, Schullogo). Die Winkel sind dieselben
 wie in Cerebra (Grad, −90 … +90). Ziel ist entweder der Webots-Zwilling oder der echte pib.
 
 **Hand ziehen:** Hand anklicken und mit der Maus an eine Stelle ziehen – Schulter, Oberarm,
@@ -16,7 +17,8 @@ schickt Arme und Kopf. Drehrichtung von turn_head_motor am echten pib noch ungep
 | Datei | Zweck |
 | --- | --- |
 | `index.html`, `viewer.js` | die Seite: 3D-Szene, Hand ziehen, Regler, rosbridge |
-| `lib/` | three.js 0.170, OrbitControls, STLLoader, roslib 1.4.1 – lokal, damit es ohne Internet läuft |
+| `lib/` | three.js 0.170, OrbitControls, STLLoader, roslib 1.4.1, `farbschema.js` (hell/dunkel wie in den Lernsituationen) – lokal, damit es ohne Internet läuft |
+| `img/` | Schullogo (alle Rechte bei der Jakob-Preh-Schule), Favicon |
 | `modell/pib4.json` | Aufbau von pib: Körper, Gelenke, 3D-Teile (aus dem Zwilling) |
 | `modell/zuordnung.json` | Cerebra-Motor → Gelenke im Modell, mit Drehrichtung |
 | `modell_erzeugen.py` | erzeugt die beiden JSON-Dateien neu aus `protos/pib_original.proto` und `pib_gelenke.py` |

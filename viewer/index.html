@@ -1,58 +1,150 @@
 <!doctype html>
-<html lang="de">
+<html lang="de" data-farbschema-standard="dunkel">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>pib 4 Viewer</title>
+<meta name="author" content="Christoph Rothaug, Jakob-Preh-Schule Bad Neustadt">
+<title>pib 4 – Digitaler Zwilling</title>
+<link rel="icon" href="img/favicon.svg" type="image/svg+xml">
+<!-- Schriften wie in den Lernsituationen; ohne Internet (z. B. auf dem pib) greifen die Ersatzschriften -->
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;600;700&family=Orbitron:wght@600;800&family=Space+Grotesk:wght@400;500;700&display=swap" rel="stylesheet">
+<script src="lib/farbschema.js"></script>
 <style>
+  /* Maschinen-Terminal-Design der Lernsituationen (LS-KI-Agenten / LS-MCP-USB-fuer-KI) */
   :root {
-    --bg: #f4f2ee; --panel: #ffffff; --text: #1d1d1f; --muted: #6b6b70; --line: #e2dfd8;
-    --accent: #c8102e; --ok: #1f8a4c; --warn: #b26a00; --code: #f7f6f3;
+    --bg: #06080b; --bg2: #0b0f14; --panel: #0e141b; --panel2: #121a23;
+    --line: #1f2b38; --line2: #2c3d50; --text: #d6e2ee; --muted: #8193a6;
+    --cyan: #22e3f5; --cyan-dim: #0f6f7a; --red: #ff3448; --red-dim: #6b1520;
+    --green: #3dff9a; --amber: #ffbf3c;
+    --mono: "JetBrains Mono", ui-monospace, Consolas, monospace;
+    --head: "Orbitron", "JetBrains Mono", sans-serif;
+    --body: "Space Grotesk", system-ui, sans-serif;
+    --radius: 10px; --leiste: 54px; --seite: 390px;
+    --glow-c: 0 0 12px rgba(34, 227, 245, .45); --glow-r: 0 0 14px rgba(255, 52, 72, .55);
   }
-  @media (prefers-color-scheme: dark) {
-    :root { --bg: #17181a; --panel: #212226; --text: #ececee; --muted: #9a9aa2; --line: #34353a;
-            --accent: #ff5a6e; --ok: #4cc283; --warn: #f0a640; --code: #1b1c1f; }
+  html.hellmodus {
+    --bg: #f3f6f9; --bg2: #e8edf2; --panel: #ffffff; --panel2: #eef3f7;
+    --line: #d3dde6; --line2: #b6c5d3; --text: #15212d; --muted: #526374;
+    --cyan: #0a7480; --cyan-dim: #8ccbd2; --red: #c81e3a; --red-dim: #f3cdd4;
+    --green: #17784a; --amber: #9a5c06;
+    --glow-c: 0 0 0 3px rgba(10, 116, 128, .14); --glow-r: 0 0 0 3px rgba(200, 30, 58, .16);
   }
   * { box-sizing: border-box; }
-  html, body { margin: 0; height: 100%; background: var(--bg); color: var(--text);
-    font: 14px/1.4 system-ui, -apple-system, "Segoe UI", sans-serif; }
-  #app { display: grid; grid-template-columns: 1fr 380px; height: 100vh; }
-  #szene { position: relative; min-height: 300px; }
+  html, body { margin: 0; height: 100%; }
+  body {
+    background: radial-gradient(ellipse at 40% -10%, rgba(34, 227, 245, .08), transparent 60%), linear-gradient(var(--bg), var(--bg));
+    color: var(--text); font: 15px/1.5 var(--body); overflow: hidden;
+  }
+  html.hellmodus body { background: radial-gradient(ellipse at 40% -10%, rgba(10, 116, 128, .07), transparent 60%), linear-gradient(var(--bg), var(--bg)); }
+  body::after {                                   /* Scanlines */
+    content: ""; position: fixed; inset: 0; pointer-events: none; z-index: 50;
+    background: repeating-linear-gradient(0deg, rgba(255,255,255,.018) 0 1px, transparent 1px 3px);
+  }
+  html.hellmodus body::after { background: repeating-linear-gradient(0deg, rgba(0,0,0,.015) 0 1px, transparent 1px 3px); }
+  a { color: var(--cyan); }
+
+  /* Kopfleiste */
+  .topbar {
+    position: relative; z-index: 40; height: var(--leiste);
+    display: flex; align-items: center; gap: 1rem; padding: 0 clamp(16px, 2vw, 24px);
+    background: rgba(6, 8, 11, .88); backdrop-filter: blur(8px); border-bottom: 1px solid var(--line);
+  }
+  html.hellmodus .topbar { background: rgba(243, 246, 249, .9); }
+  .brand { font-family: var(--head); font-weight: 800; letter-spacing: .05em; color: #fff; white-space: nowrap;
+    overflow: hidden; text-overflow: ellipsis; }
+  html.hellmodus .brand { color: var(--text); }
+  .brand .dim { color: var(--red); }
+  .brand small { font: 600 12px var(--mono); color: var(--muted); letter-spacing: .1em; margin-left: .6rem; }
+  #status { margin-left: auto; display: flex; align-items: center; gap: .45rem; font: 600 12px var(--mono);
+    color: var(--muted); border: 1px solid var(--line2); border-radius: 999px; padding: .25rem .7rem; white-space: nowrap;
+    max-width: 45vw; overflow: hidden; text-overflow: ellipsis; }
+  .punkt { width: 7px; height: 7px; border-radius: 50%; background: var(--red-dim); flex: none; }
+  #status.verbunden { color: var(--cyan); border-color: var(--cyan-dim); }
+  #status.verbunden .punkt { background: var(--cyan); box-shadow: var(--glow-c); }
+  #statustext.fehler { color: var(--red); }
+  .farbschema-platz { display: flex; }
+  .farbschema-knopf { display: grid; place-items: center; width: 34px; height: 34px; flex: none;
+    border: 1px solid var(--line2); border-radius: 50%; background: transparent; color: var(--muted); cursor: pointer;
+    transition: color .15s, border-color .15s, box-shadow .15s; }
+  .farbschema-knopf:hover { color: var(--cyan); border-color: var(--cyan); box-shadow: var(--glow-c); }
+  .farbschema-knopf svg { width: 18px; height: 18px; display: block; }
+
+  /* Hauptbereich: 3D-Szene links, Bedienfeld rechts */
+  #app { display: grid; grid-template-columns: minmax(0, 1fr) var(--seite); height: calc(100vh - var(--leiste)); }
+  #szene { position: relative; min-height: 300px; overflow: hidden; }
   #szene canvas { display: block; width: 100%; height: 100%; }
-  #hinweis3d { position: absolute; left: 12px; bottom: 10px; color: var(--muted); font-size: 12px; }
-  aside { background: var(--panel); border-left: 1px solid var(--line); overflow-y: auto; padding: 14px 16px 40px; }
-  h1 { font-size: 18px; margin: 0 0 2px; }
-  h2 { font-size: 13px; text-transform: uppercase; letter-spacing: .06em; color: var(--muted); margin: 18px 0 8px; }
-  .klein { color: var(--muted); font-size: 12px; }
-  label { display: block; margin: 6px 0 2px; font-size: 12px; color: var(--muted); }
-  input[type=text], select { width: 100%; padding: 6px 8px; border: 1px solid var(--line); border-radius: 6px;
-    background: var(--bg); color: var(--text); font: inherit; }
-  .zeile { display: flex; gap: 8px; align-items: center; }
-  button { padding: 6px 10px; border: 1px solid var(--line); border-radius: 6px; background: var(--bg);
-    color: var(--text); font: inherit; cursor: pointer; }
-  button.haupt { background: var(--accent); border-color: var(--accent); color: #fff; }
-  button:disabled { opacity: .5; cursor: default; }
-  #status { font-size: 12px; margin-top: 6px; }
-  .punkt { display: inline-block; width: 8px; height: 8px; border-radius: 50%; background: var(--muted); margin-right: 6px; }
-  .verbunden .punkt { background: var(--ok); }
-  .fehler { color: var(--accent); }
-  details { border-top: 1px solid var(--line); padding: 6px 0; }
-  summary { cursor: pointer; font-weight: 600; padding: 4px 0; }
-  .motor { display: grid; grid-template-columns: 1fr 52px; gap: 2px 8px; align-items: center; margin: 6px 0; }
-  .motor .name { font-size: 12px; }
-  .motor .name small { color: var(--warn); }
-  .motor .wert { font-variant-numeric: tabular-nums; text-align: right; font-size: 12px; }
-  .motor input[type=range] { grid-column: 1 / 3; width: 100%; accent-color: var(--accent); }
-  .schalter { display: flex; gap: 6px; align-items: center; margin: 4px 0; font-size: 13px; }
-  #protokoll { background: var(--code); border: 1px solid var(--line); border-radius: 6px; padding: 6px;
-    font: 11px/1.35 ui-monospace, Consolas, monospace; max-height: 220px; overflow-y: auto; white-space: pre-wrap; }
-  #protokoll .aus { color: var(--accent); } #protokoll .ein { color: var(--ok); }
-  #warnung { position: absolute; top: 10px; left: 12px; right: 12px; padding: 8px 12px; border-radius: 6px;
-    background: var(--accent); color: #fff; font-weight: 600; }
-  .bereich { border: 1px solid var(--line); border-radius: 8px; padding: 8px 10px; margin-top: 8px; }
-  #tempo { width: 100%; accent-color: var(--accent); }
-  @media (max-width: 760px) { #app { grid-template-columns: 1fr; grid-template-rows: 55vh auto; }
-    aside { border-left: 0; border-top: 1px solid var(--line); } }
+  .sys-line { position: absolute; left: 16px; right: 230px; top: 12px; margin: 0; font: 13px var(--mono); color: var(--cyan);
+    text-shadow: var(--glow-c); pointer-events: none; }
+  html.hellmodus .sys-line { text-shadow: none; }
+  #hinweis3d { position: absolute; left: 16px; right: 16px; bottom: 12px; font: 12px var(--mono); color: var(--muted); pointer-events: none; }
+  #hinweis3d b { color: var(--cyan); font-weight: 600; }
+  #warnung { position: absolute; top: 40px; left: 16px; right: 240px; padding: .6rem .9rem; border-radius: 6px;
+    font: 700 13px var(--mono); letter-spacing: .03em; color: var(--red); background: rgba(255, 52, 72, .1);
+    border: 1px solid var(--red); border-left-width: 3px; box-shadow: var(--glow-r); }
+  /* Schullogo als angepinnter Zettel oben rechts in der Szene */
+  .pinned-logo { position: absolute; top: 10px; right: 18px; z-index: 5; width: 190px;
+    transform: rotate(4deg); transform-origin: 50% 8%; filter: drop-shadow(0 10px 14px rgba(0,0,0,.6));
+    transition: transform .25s, filter .25s; }
+  .pinned-logo img { width: 100%; height: auto; display: block; }
+  .pinned-logo:hover { transform: rotate(1deg) translateY(-3px) scale(1.04); filter: drop-shadow(0 16px 20px rgba(0,0,0,.7)); }
+  html.hellmodus .pinned-logo { filter: drop-shadow(0 8px 12px rgba(0,0,0,.25)); }
+
+  /* Bedienfeld */
+  aside { background: linear-gradient(180deg, var(--panel), var(--bg2)); border-left: 1px solid var(--line);
+    overflow-y: auto; padding: 12px 16px 40px; }
+  .feld { background: var(--bg2); border: 1px solid var(--line); border-left: 3px solid var(--cyan-dim);
+    border-radius: 8px; padding: .7rem .9rem; margin: 0 0 .8rem; }
+  html.hellmodus .feld { background: #f7fafc; }
+  h2 { font: 700 12px var(--mono); letter-spacing: .15em; text-transform: uppercase; color: var(--cyan);
+    margin: 0 0 .5rem; }
+  h2::before { content: "> "; color: var(--red); }
+  .klein { color: var(--muted); font-size: 12.5px; }
+  label { display: block; margin: .5rem 0 .2rem; font: 12px var(--mono); color: var(--muted); }
+  input[type=text], select { width: 100%; font: 13px var(--mono); color: var(--text); background: var(--panel);
+    border: 1px solid var(--line2); border-radius: 6px; padding: .4rem .55rem; }
+  input:focus, select:focus { outline: none; border-color: var(--cyan); box-shadow: var(--glow-c); }
+  input[type=range], input[type=checkbox] { accent-color: var(--cyan); }
+  .zeile { display: flex; gap: .5rem; align-items: center; flex-wrap: wrap; margin-top: .6rem; }
+  button { font: 600 12.5px var(--mono); letter-spacing: .04em; cursor: pointer; color: var(--cyan);
+    background: transparent; border: 1px solid var(--cyan); border-radius: 6px; padding: .45rem .85rem;
+    transition: box-shadow .2s, transform .1s; }
+  button:hover { box-shadow: var(--glow-c); }
+  button:active { transform: translateY(1px); }
+  button.haupt { color: #001014; background: var(--cyan); }
+  html.hellmodus button.haupt { color: #fff; }
+  button:disabled { opacity: .4; cursor: default; box-shadow: none; }
+  .schalter { display: flex; gap: .5rem; align-items: flex-start; margin: .45rem 0 0; font-size: 13.5px; }
+  .schalter input { margin-top: .2rem; }
+  .schalter label { margin: 0; font: inherit; color: var(--text); }
+  #tempo { width: 100%; }
+  #tempoWert { color: var(--cyan); font-weight: 700; }
+  details { border-top: 1px solid var(--line); padding: .3rem 0; }
+  details:first-child { border-top: 0; }
+  summary { cursor: pointer; font: 700 12.5px var(--mono); color: var(--text); padding: .25rem 0; }
+  summary:hover { color: var(--cyan); }
+  .motor { display: grid; grid-template-columns: 1fr 52px; gap: 2px 8px; align-items: center; margin: .4rem 0; }
+  .motor .name { font: 12px var(--mono); color: var(--muted); overflow-wrap: anywhere; }
+  .motor .name small { color: var(--amber); }
+  .motor .wert { font: 700 12px var(--mono); text-align: right; color: var(--cyan); font-variant-numeric: tabular-nums; }
+  .motor input[type=range] { grid-column: 1 / 3; width: 100%; }
+  #protokoll { background: #070a0e; border: 1px solid var(--line2); border-radius: 6px; padding: .5rem;
+    font: 11px/1.4 var(--mono); max-height: 220px; overflow-y: auto; white-space: pre-wrap; color: var(--muted); }
+  html.hellmodus #protokoll { background: #f0f4f8; }
+  #protokoll .aus { color: var(--cyan); } #protokoll .ein { color: var(--green); }
+
+  @media (max-width: 760px) {
+    body { overflow: auto; }
+    .brand small { display: none; }
+    #app { grid-template-columns: 1fr; grid-template-rows: 58vh auto; height: auto; }
+    aside { border-left: 0; border-top: 1px solid var(--line); }
+    .pinned-logo { width: 110px; }
+    #warnung { right: 130px; }
+    #hinweis3d { display: none; }
+    .sys-line { display: none; }
+    #warnung { top: 12px; }
+  }
 </style>
 <script type="importmap">
 { "imports": {
@@ -63,62 +155,79 @@
 <script src="lib/roslib.min.js"></script>
 </head>
 <body>
+<header class="topbar">
+  <span class="brand">pib 4 <span class="dim">–</span> Digitaler Zwilling<small>// VIEWER</small></span>
+  <div id="status"><span class="punkt"></span><span id="statustext">nicht verbunden</span></div>
+  <span class="farbschema-platz" data-farbschema-platz></span>
+</header>
 <div id="app">
-  <div id="szene"><div id="hinweis3d">Hand oder Kopf anklicken und ziehen: Arm bzw. Kopf folgt (Rad beim Ziehen: näher/weiter) ·
-    sonst Ziehen: Ansicht drehen · Rad: zoomen · Rechtsklick: verschieben</div>
-    <div id="warnung" hidden>Kollision: Arm berührt Rumpf oder Kopf – Senden gesperrt</div></div>
+  <div id="szene">
+    <p class="sys-line">&gt; MODELL: Webots-Zwilling · WINKEL: wie Cerebra (Grad)</p>
+    <div id="warnung" hidden>! KOLLISION: Arm berührt Rumpf oder Kopf – Senden gesperrt</div>
+    <a class="pinned-logo" href="https://www.bsnes.de" target="_blank" rel="noopener" title="Zur Homepage der Jakob-Preh-Schule">
+      <img src="img/logoschulecyber-klein.png" alt="Jakob-Preh-Schule">
+    </a>
+    <div id="hinweis3d"><b>Hand oder Kopf ziehen:</b> Arm bzw. Kopf folgt (Rad beim Ziehen: näher/weiter) ·
+      <b>sonst</b> Ziehen: Ansicht drehen · Rad: zoomen · Rechtsklick: verschieben</div>
+  </div>
   <aside>
-    <h1>pib 4 Viewer</h1>
-    <div class="klein">Modell aus dem Webots-Zwilling · Winkel wie in Cerebra (Grad)</div>
-
-    <h2>Verbindung (rosbridge)</h2>
-    <label for="ziel">Ziel</label>
-    <select id="ziel">
-      <option value="zwilling">Zwilling (Webots, rosbridge in WSL)</option>
-      <option value="echt">Echter pib (rosbridge auf dem Pi)</option>
-    </select>
-    <label for="url">Adresse</label>
-    <input id="url" type="text" value="ws://localhost:9090">
-    <div id="einheitZeile">
-      <label for="einheit">Einheit beim echten pib</label>
-      <select id="einheit">
-        <option value="centi">Hundertstel Grad (wie Cerebra, dieses pib-backend)</option>
-        <option value="rad">Radiant (neuere pib-backends / pib-sdk)</option>
+    <section class="feld">
+      <h2>Verbindung</h2>
+      <label for="ziel">Ziel</label>
+      <select id="ziel">
+        <option value="zwilling">Zwilling (Webots, rosbridge in WSL)</option>
+        <option value="echt">Echter pib (rosbridge auf dem Pi)</option>
       </select>
-    </div>
-    <div class="zeile" style="margin-top:8px">
-      <button id="verbinden" class="haupt">Verbinden</button>
-      <button id="trennen" disabled>Trennen</button>
-    </div>
-    <div id="status"><span class="punkt"></span><span id="statustext">nicht verbunden</span></div>
-    <div class="schalter"><input id="mitlesen" type="checkbox" checked><label for="mitlesen" style="margin:0">Mitlesen: Befehle von Cerebra / pib-sdk anzeigen</label></div>
+      <label for="url">Adresse (rosbridge)</label>
+      <input id="url" type="text" value="ws://localhost:9090">
+      <div id="einheitZeile">
+        <label for="einheit">Einheit beim echten pib</label>
+        <select id="einheit">
+          <option value="centi">Hundertstel Grad (wie Cerebra, dieses pib-backend)</option>
+          <option value="rad">Radiant (neuere pib-backends / pib-sdk)</option>
+        </select>
+      </div>
+      <div class="zeile">
+        <button id="verbinden" class="haupt">Verbinden</button>
+        <button id="trennen" disabled>Trennen</button>
+      </div>
+      <div class="schalter"><input id="mitlesen" type="checkbox" checked><label for="mitlesen">Mitlesen: Befehle von Cerebra / pib-sdk anzeigen</label></div>
+    </section>
 
-    <h2>Hand und Kopf ziehen</h2>
-    <div class="schalter"><input id="ausrichtung" type="checkbox"><label for="ausrichtung" style="margin:0">Handausrichtung beibehalten (Handgelenk dreht mit)</label></div>
-    <div class="klein">Ohne Haken bewegen sich nur Schulter, Oberarm, Ellbogen und Unterarm.</div>
+    <section class="feld">
+      <h2>Hand und Kopf ziehen</h2>
+      <div class="schalter"><input id="ausrichtung" type="checkbox"><label for="ausrichtung">Handausrichtung beibehalten (Handgelenk dreht mit)</label></div>
+      <div class="klein" style="margin-top:.3rem">Ohne Haken bewegen sich nur Schulter, Oberarm, Ellbogen und Unterarm.</div>
+    </section>
 
-    <h2>An den Roboter</h2>
-    <div class="bereich">
+    <section class="feld">
+      <h2>An den Roboter</h2>
       <label for="tempo">Tempo: <span id="tempoWert"></span></label>
       <input id="tempo" type="range" min="10" max="90" step="5" value="30">
-      <div class="zeile" style="margin-top:6px">
+      <div class="zeile">
         <button id="senden" class="haupt">Pose senden</button>
       </div>
-      <div class="schalter"><input id="autoSenden" type="checkbox"><label for="autoSenden" style="margin:0">Automatisch senden (nach jedem Ziehen / Regler)</label></div>
-      <div class="klein">Gefahren wird weich in Zwischenschritten von der zuletzt gesendeten Pose aus.</div>
-    </div>
+      <div class="schalter"><input id="autoSenden" type="checkbox"><label for="autoSenden">Automatisch senden (nach jedem Ziehen / Regler)</label></div>
+      <div class="klein" style="margin-top:.3rem">Gefahren wird weich in Zwischenschritten von der zuletzt gesendeten Pose aus.</div>
+    </section>
 
-    <h2>Posen</h2>
-    <div class="zeile">
-      <button id="null">Nullstellung</button>
-      <button id="grund">Grundpose</button>
-    </div>
+    <section class="feld">
+      <h2>Posen</h2>
+      <div class="zeile" style="margin-top:0">
+        <button id="null">Nullstellung</button>
+        <button id="grund">Grundpose</button>
+      </div>
+    </section>
 
-    <h2>Motoren</h2>
-    <div id="motoren"></div>
+    <section class="feld">
+      <h2>Motoren</h2>
+      <div id="motoren"></div>
+    </section>
 
-    <h2>Protokoll</h2>
-    <div id="protokoll"></div>
+    <section class="feld">
+      <h2>Protokoll</h2>
+      <div id="protokoll"></div>
+    </section>
   </aside>
 </div>
 <script type="module" src="viewer.js"></script>

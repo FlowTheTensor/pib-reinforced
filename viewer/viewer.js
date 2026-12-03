@@ -36,7 +36,16 @@ szene.add(new THREE.HemisphereLight(0xffffff, 0x8a8a8a, 1.6));
 const sonne = new THREE.DirectionalLight(0xffffff, 1.8);
 sonne.position.set(1.5, 3, 2);
 szene.add(sonne);
-szene.add(new THREE.GridHelper(2, 20, 0x999999, 0xcccccc));
+// Bodengitter in den Farben des Farbschemas (Schalter oben rechts, lib/farbschema.js)
+let gitter = null;
+function gitterFaerben() {
+  const dunkel = window.farbschema ? window.farbschema.istDunkel() : true;
+  if (gitter) { szene.remove(gitter); gitter.dispose(); }
+  gitter = dunkel ? new THREE.GridHelper(2, 20, 0x0f6f7a, 0x1f2b38) : new THREE.GridHelper(2, 20, 0x8ccbd2, 0xd3dde6);
+  szene.add(gitter);
+}
+gitterFaerben();
+document.addEventListener("farbschemawechsel", gitterFaerben);
 
 // Webots: z oben, vorne = -y   ->   three.js: y oben, vorne = +z
 const welt = new THREE.Group();
@@ -386,7 +395,7 @@ function kollisionPruefen() {
 const strahl = new THREE.Raycaster();
 const maus = new THREE.Vector2();
 const zielMarke = new THREE.Mesh(new THREE.SphereGeometry(0.012, 16, 12),
-  new THREE.MeshBasicMaterial({ color: 0xc8102e, transparent: true, opacity: 0.8 }));
+  new THREE.MeshBasicMaterial({ color: 0xff3448, transparent: true, opacity: 0.85 }));
 zielMarke.visible = false;
 szene.add(zielMarke);
 let zieh = null;
