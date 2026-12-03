@@ -188,6 +188,24 @@ Bewegungen werden in Webots per RL gelernt und dann auf den echten pib übertrag
   Folgerung: offene Steuerung nach Modell nur auf ~1–3 cm genau → Greifen braucht Rückkopplung über
   die Kamera (Hand-Marker + Würfel, wie im isento-Video); RL-Beobachtung relativ Hand↔Würfel aus Kamera.
 
+## RL neu ausgerichtet (03.12.2026 abends, mit Nutzer besprochen)
+
+- Hand zu einem Kamerapunkt bringen = IK + Kamera-Rückkopplung, kein RL nötig. RL nur für das, was keine
+  Formel kann: Durchhang/Spiel der Servos ausgleichen (Nutzer: wichtigstes Beispiel, langer Arm) und den Griff.
+- Neue Aufgabe **Übergabe** (`pib_uebergabe_env.py`, `worlds/pib_uebergabe.wbt`, Standard in trainieren/abspielen/
+  test_umgebung; Podest-Aufgabe über `--aufgabe greifen` bzw. `test_umgebung.py greifen`): Mensch hält 7-cm-Würfel
+  (20 g) an weicher Feder (8 N/m, Dämpfung 0,3 – größer wird bei 16 ms instabil, Schwerkraft ausgeglichen,
+  Zittern 4 mm, per Supervisor addForce je Simulationsschritt); lässt los bei Griff ≥ 0,6 und ≥ 3 Handteilen in
+  Kontakt (Kontakte über roboter.getContactPoints + Nähe zum Würfel; Würfel-eigene Kontakte liefern nur die
+  Würfel-ID). Erfolg: 45 Schritte (≈3 s) gehalten. Start BEREIT = rad[−30,75,0,20,−73,−30] (Handfläche oben,
+  Finger vorn), Würfel 4–14 cm vom Auflagepunkt. Servomodell: Durchhang = Schwerkraft-Drehmoment (∂U/∂q aus
+  pib_kinematik, Massen Unterarm 0,35/Hand 0,45 kg) / Steifigkeit (Schulter 15–50, Rest 40–120 N·m/rad) + ±1,5°
+  Spiel. Beobachtung ohne wahre Gelenke: Befehle, Würfel relativ zum Auflagepunkt (Rauschen 3 mm + fester
+  Kamerafehler), Handnormale/Finger, Griff, letzte Aktion (23). Aktion 6 Gelenk-Deltas + Griff.
+  Headless getestet: Feder hält (0,1 cm), Würfel in die Hand + Finger zu → meist gehalten, Training läuft
+  (~20 Schritte/s inkl. SAC). pib_kinematik-FK stimmt exakt mit Webots überein.
+- Headless in der Cloud: xvfb-run webots --batch --mode=fast --no-rendering + webots-controller (USER, WEBOTS_HOME setzen).
+
 ## Bekannte Stolpersteine (Details in docs/02)
 
 - pib-backend `pibsim_webots`: Mesh-Pfade `/app/ros2_ws/…` → `resources/`;

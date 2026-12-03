@@ -1,8 +1,13 @@
 """
-trainieren.py – trainiert pib mit SAC (Stable-Baselines3): Hand in Griffposition über dem Würfel.
+trainieren.py – trainiert pib mit SAC (Stable-Baselines3).
 
-Start (Webots mit worlds/pib_greifen.wbt muss offen sein), PowerShell:
+Zwei Aufgaben (--aufgabe):
+  uebergabe  (Standard) Mensch hält einen Würfel hin, pib nimmt ihn (worlds/pib_uebergabe.wbt)
+  greifen    Hand in Griffposition über einen Würfel auf dem Podest (worlds/pib_greifen.wbt)
+
+Start (Webots mit der passenden Welt muss offen sein), PowerShell:
   & $WC --robot-name=pib trainieren.py
+  & $WC --robot-name=pib trainieren.py --aufgabe greifen
 
 Optionen hinter dem Skriptnamen, z. B.:
   trainieren.py --schritte 100000 --alle 10000 --name greifen
@@ -23,8 +28,15 @@ import time
 from stable_baselines3 import SAC
 from stable_baselines3.common.monitor import Monitor
 
-from pib_greifen_env import PibGreifenEnv
 from test_umgebung import ergebnis
+
+
+def umgebung(aufgabe):
+    if aufgabe == "greifen":
+        from pib_greifen_env import PibGreifenEnv
+        return PibGreifenEnv()
+    from pib_uebergabe_env import PibUebergabeEnv
+    return PibUebergabeEnv()
 
 TEST_ZIEL_SEED = 123  # jeder Testlauf hat dasselbe Ziel -> Fortschritt vergleichbar
 
@@ -44,7 +56,8 @@ def testlauf(env, modell, datei_html=None, seed=TEST_ZIEL_SEED):
             break
     if datei_html:
         sup.animationStopRecording()
-    info["is_success"] = erreicht and not fertig   # erreicht und ohne Kollision bis zum Ende
+    if "losgelassen" not in info:                 # Greifen: erreicht und ohne Kollision bis zum Ende
+        info["is_success"] = erreicht and not fertig
     return info
 
 
@@ -52,9 +65,11 @@ def main():
     p = argparse.ArgumentParser()
     p.add_argument("--schritte", type=int, default=100_000)
     p.add_argument("--alle", type=int, default=10_000, help="Checkpoint-Abstand")
-    p.add_argument("--name", default="greifen")
+    p.add_argument("--aufgabe", choices=["uebergabe", "greifen"], default="uebergabe")
+    p.add_argument("--name", help="Name der Checkpoints (Standard: wie die Aufgabe)")
     p.add_argument("--weiter", help="Training ab diesem Checkpoint fortsetzen")
     args = p.parse_args()
+    args.name = args.name or args.aufgabe
 
     basis = os.path.dirname(os.path.abspath(__file__))
     ordner_ck = os.path.join(basis, "checkpoints")
@@ -62,7 +77,7 @@ def main():
     os.makedirs(ordner_ck, exist_ok=True)
     os.makedirs(ordner_gal, exist_ok=True)
 
-    roh = PibGreifenEnv()
+    roh = umgebung(args.aufgabe)
     env = Monitor(roh)  # schreibt Episoden-Belohnung für TensorBoard mit
     roh.sup.simulationSetMode(roh.sup.SIMULATION_MODE_FAST)
 

@@ -36,10 +36,12 @@ Für RL allein reichen Schritt 1 und 3.
 
 ```
 pib-reinforced/
+├── worlds/pib_uebergabe.wbt   Webots-Welt: Mensch hält pib einen Würfel hin (aktuelle Aufgabe)
 ├── worlds/pib_greifen.wbt     Webots-Welt: pib, Podest, Schaumstoffwürfel
 ├── protos/                    pib-Modell aus pib-backend, einfache Kollisionsquader
 ├── werkzeuge/                 Generator für die Kollisionsquader
-├── pib_greifen_env.py         Gymnasium-Umgebung (Belohnung in _belohnung())
+├── pib_uebergabe_env.py       Gymnasium-Umgebung Übergabe (Servomodell, Belohnung in _belohnung())
+├── pib_greifen_env.py         Gymnasium-Umgebung Greifen vom Podest
 ├── test_umgebung.py           Funktionstest ohne KI
 ├── trainieren.py              Training mit Checkpoints, Galerie, Lernkurve
 ├── abspielen.py               Trainingsstand in Echtzeit zeigen

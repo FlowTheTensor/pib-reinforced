@@ -1,8 +1,9 @@
 """
 abspielen.py – zeigt einen gespeicherten Trainingsstand in Echtzeit.
 
-Start (Webots mit worlds/pib_greifen.wbt muss offen sein), PowerShell:
-  & $WC --robot-name=pib abspielen.py checkpoints\\greifen_50000.zip
+Start (Webots mit der passenden Welt muss offen sein), PowerShell:
+  & $WC --robot-name=pib abspielen.py checkpoints\\uebergabe_50000.zip
+  & $WC --robot-name=pib abspielen.py checkpoints\\greifen_50000.zip --aufgabe greifen
 
 Optionen hinter dem Modellpfad:
   --laeufe 5          Anzahl Versuche (Standard 5)
@@ -15,8 +16,8 @@ import os
 
 from stable_baselines3 import SAC
 
-from pib_greifen_env import PibGreifenEnv
 from test_umgebung import ergebnis
+from trainieren import umgebung
 
 TEST_ZIEL_SEED = 123
 
@@ -27,9 +28,12 @@ def main():
     p.add_argument("--laeufe", type=int, default=5)
     p.add_argument("--testziel", action="store_true")
     p.add_argument("--aufnehmen", action="store_true")
+    p.add_argument("--aufgabe", choices=["uebergabe", "greifen"], default=None,
+                   help="Standard: aus dem Dateinamen (greifen_… oder uebergabe_…)")
     args = p.parse_args()
 
-    env = PibGreifenEnv()
+    aufgabe = args.aufgabe or ("greifen" if os.path.basename(args.modell).startswith("greifen") else "uebergabe")
+    env = umgebung(aufgabe)
     sup = env.sup
     sup.simulationSetMode(sup.SIMULATION_MODE_REAL_TIME)
     modell = SAC.load(args.modell)
@@ -48,7 +52,8 @@ def main():
             erreicht = erreicht or info["is_success"]
             if fertig or abgeschnitten:
                 break
-        info["is_success"] = erreicht and not fertig
+        if "losgelassen" not in info:                 # Greifen: erreicht und ohne Kollision bis zum Ende
+            info["is_success"] = erreicht and not fertig
         if args.aufnehmen:
             sup.animationStopRecording()
         print(f"Lauf {lauf}: {ergebnis(info)}, Abstand {info['abstand'] * 100:.1f} cm")

@@ -3,7 +3,53 @@
 Voraussetzung: [Webots und Python unter Windows](01-webots-windows.md). WSL und ROS 2
 werden hierfür nicht gebraucht.
 
-## Die Aufgabe
+Es gibt zwei Aufgaben. **Übergabe** ist die aktuelle (Standard in allen Skripten), **Greifen vom
+Podest** die erste.
+
+## Aufgabe Übergabe: Mensch hält den Würfel hin, pib nimmt ihn
+
+### Wozu hier überhaupt Lernen?
+
+Die Hand zu einem Punkt bringen, den die Kamera sieht, kann man ausrechnen (inverse Kinematik) –
+dafür braucht es kein Reinforcement Learning. Aber der echte Arm fährt nicht genau dorthin: Die
+Servos geben unter Last nach, die Schulter erreicht beim Heben nur 50–70 % des Befehls, am Ende des
+langen Arms sind das schnell 1–3 cm (siehe Kalibrierung). Und wann man die Finger schließt, damit der
+Würfel in der Hand bleibt, steht in keiner Formel. Deshalb die Arbeitsteilung:
+
+1. Kamera + inverse Kinematik bringen die offene Hand grob vor den Würfel (kein Lernen).
+2. RL lernt den Rest: die letzten Zentimeter mit einem Arm, der durchhängt, und den Griff.
+
+### Die Umgebung (`pib_uebergabe_env.py`, Welt `worlds/pib_uebergabe.wbt`)
+
+| Teil | Umsetzung |
+| --- | --- |
+| Start | Hand offen, Handfläche nach oben, vor der rechten Brust; der Würfel (7 cm) schwebt 4–14 cm davor/darüber |
+| Mensch | Der Würfel hängt an einer weichen Feder (eine echte Hand gibt nach) und zittert leicht. Die hautfarbene Platte zeigt die Hand. |
+| Loslassen | sobald pib die Finger weit genug schließt und den Würfel mit mindestens 3 Teilen der Hand berührt |
+| Erfolg | Würfel bleibt danach 3 s in pibs Hand → +15, Episode zu Ende |
+| Misserfolg | Würfel fällt herunter (−5) oder Selbstkollision (−10) |
+| Servomodell | Jedes Gelenk hängt um Last ÷ Steifigkeit durch (Last = Schwerkraft-Drehmoment aus der Vorwärtskinematik), Steifigkeit je Episode zufällig, Schulter am weichsten; dazu ±1,5° Spiel |
+| Was pib weiß | nur seine Befehle und was die Kamera sieht: Würfel relativ zur Hand (Hand-Marker), Ausrichtung der Hand – mit Rauschen und einem festen Kamerafehler je Episode. Die wahren Gelenkwinkel kennt pib nicht. |
+| Aktionen | Änderung der 6 Armgelenke + Griff (−1 offen … 1 zu) |
+
+Belohnung (`_belohnung()`): nah an den Auflagepunkt über der Handfläche, Handfläche nach oben,
+erst zugreifen wenn der Würfel da ist, nicht gegen die Hand des Menschen drücken, ruhige Bewegungen,
++1 je Schritt, solange der Würfel nach dem Loslassen in der Hand liegt.
+
+Ehrlich bleiben: Schaumstoff und eine nachgebende Menschenhand sind schwer zu simulieren. Grob lernen
+in der Simulation, am echten pib nachjustieren.
+
+### Benutzung
+
+Wie unten beschrieben, nur mit `worlds/pib_uebergabe.wbt`:
+
+```powershell
+& $WC --robot-name=pib test_umgebung.py
+& $WC --robot-name=pib trainieren.py --schritte 200000
+& $WC --robot-name=pib abspielen.py checkpoints\uebergabe_200000.zip
+```
+
+## Aufgabe Greifen vom Podest
 
 Vor pib steht ein Podest, darauf liegt ein Schaumstoffwürfel. pib soll die rechte Hand
 so über den Würfel bringen, dass die Handfläche nach unten zeigt – die Ausgangslage zum
@@ -29,6 +75,8 @@ Stufe 2 (Finger schließen, Würfel anheben) folgt.
 
 | Datei | Zweck |
 | --- | --- |
+| `worlds/pib_uebergabe.wbt` | Welt Übergabe: pib, Würfel in der „Menschenhand“ |
+| `pib_uebergabe_env.py` | Umgebung Übergabe (Servomodell, Mensch, Belohnung in `_belohnung()`) |
 | `worlds/pib_greifen.wbt` | Welt: pib, Podest, Würfel, grüner Punkt = Griffpunkt |
 | `protos/pib.proto` | pib-Modell mit einfachen Kollisionsquadern |
 | `protos/pib_original.proto` | isentos Modell (nur Mesh-Pfade korrigiert), Grundlage für den Generator |
