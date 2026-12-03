@@ -64,6 +64,7 @@ function aufbauen(knoten, eltern, stlOrdner, hand) {
       koerper[knoten.name] = g;
       if (knoten.name === "urdf_palm_right") hand = "rechts";
       if (knoten.name === "urdf_palm_left") hand = "links";
+      if (knoten.name === "urdf_head_base") hand = "kopf";   // Kopf ist ebenfalls greifbar
     }
     knoten.kinder.forEach((k) => aufbauen(k, g, stlOrdner, hand));
   } else if (knoten.art === "teil") {
@@ -115,6 +116,8 @@ const ARME = {
   links: { hand: "urdf_palm_left", teile: ["urdf_elbow-lower", "urdf_forearm", "urdf_palm_left"],
            motoren: ["shoulder_vertical_left", "shoulder_horizontal_left", "upper_arm_left_rotation",
                      "elbow_left", "lower_arm_left_rotation", "wrist_left"] },
+  // Kopf: angefasster Punkt folgt der Maus, dafür drehen und neigen (keine Kollisionsprüfung nötig)
+  kopf: { hand: "urdf_head", teile: [], motoren: ["turn_head_motor", "tilt_forward_motor"] },
 };
 
 function zwillingGrad(motor, grad) {
@@ -314,7 +317,7 @@ function ikZiehen(arm, lokal, ziel, zielQ) {
   const fehler = () => handLage(arm, lokal).p.distanceTo(ziel);
   const vorher = merken();
   ik(arm, lokal, ziel, zielQ);
-  if (fehler() < 0.01) return;
+  if (arm === "kopf" || fehler() < 0.01) return;   // Kopf: zwei Gelenke, keine Neustarts nötig
   let beste = { pose: merken(), wert: fehler() };
   const [sv, sh, ua, el, la] = motoren;
   const starts = [{ [ua]: 0, [el]: -30 }, { [ua]: -45, [el]: -45 }, { [ua]: 45, [el]: -45 },
@@ -333,15 +336,13 @@ function ikZiehen(arm, lokal, ziel, zielQ) {
 // Rumpf und Kopf werden als Quader (+1 cm Rand) genähert, die Armteile durch Stichproben
 // ihrer Oberflächenpunkte (jeder 40. Eckpunkt der STL-Netze).
 let kollision = false, kollisionBereit = false;
-const hindernisse = [];       // { name, box }
+const hindernisse = [];       // { name, teile, box }
 const armPunkte = [];         // { teil, punkte (im Bauteil-Koordinatensystem) }
 
 function kollisionVorbereiten() {
   welt.updateMatrixWorld(true);
   for (const n of ["urdf_body", "urdf_head"]) {            // nur eigene Teile, nicht die angehängten Arme
-    const box = new THREE.Box3();
-    koerper[n].children.filter((k) => k.userData.optik).forEach((m) => box.expandByObject(m));
-    hindernisse.push({ name: n, box: box.expandByScalar(0.01) });
+    hindernisse.push({ name: n, teile: koerper[n].children.filter((k) => k.userData.optik), box: new THREE.Box3() });
   }
   for (const arm of Object.values(ARME)) {
     for (const t of arm.teile) {
@@ -362,6 +363,11 @@ function kollisionPruefen() {
   if (!kollisionBereit) return;
   welt.updateMatrixWorld(true);
   kollision = false;
+  for (const h of hindernisse) {             // jedes Mal neu: der Kopf kann sich gedreht haben
+    h.box.makeEmpty();
+    h.teile.forEach((m) => h.box.expandByObject(m));
+    h.box.expandByScalar(0.01);
+  }
   const v = new THREE.Vector3();
   for (const { teil, punkte } of armPunkte) {
     const M = koerper[teil].matrixWorld;
@@ -393,7 +399,8 @@ function strahlSetzen(ev) {
 
 function ziehenAktualisieren() {
   zielMarke.position.copy(zieh.ziel);
-  ikZiehen(zieh.arm, zieh.lokal, zieh.ziel, $("ausrichtung").checked ? zieh.startQ : null);
+  const ausrichten = zieh.arm !== "kopf" && $("ausrichtung").checked;
+  ikZiehen(zieh.arm, zieh.lokal, zieh.ziel, ausrichten ? zieh.startQ : null);
   anzeigen(ARME[zieh.arm].motoren);
 }
 
@@ -605,7 +612,7 @@ grenzenBerechnen();
 reglerBauen();
 $("null").onclick = () => poseSetzen({});
 $("grund").onclick = () => poseSetzen(zuordnung.grundpose);
-$("senden").onclick = () => senden([...ARME.rechts.motoren, ...ARME.links.motoren]);
+$("senden").onclick = () => senden([...ARME.rechts.motoren, ...ARME.links.motoren, ...ARME.kopf.motoren]);
 poseSetzen(zuordnung.grundpose);
 Object.assign(gesendet, cerebra);            // Annahme: pib steht anfangs in der Grundpose
 groesseAnpassen();

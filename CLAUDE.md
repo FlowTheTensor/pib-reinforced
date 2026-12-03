@@ -131,6 +131,8 @@ Bewegungen werden in Webots per RL gelernt und dann auf den echten pib übertrag
   gestreckten Arm ist die Beugerichtung zufällig. Jetzt: Ellbogen beim Ziehen ≤ 30°, Gelenke am Anschlag
   werden je Runde festgehalten, Nullraum-Term hält von Grenzen fern, Jacobi je Radiant (Dämpfung 0,03),
   bei >1 cm Restfehler Neustarts aus 5 Startstellungen (`ikZiehen`). Beide Arme folgen jetzt (<1 mm).
+  Kopf ebenfalls ziehbar (`ARME.kopf`: turn_head_motor, tilt_forward_motor, Körper urdf_head); Kopf-Quader
+  der Kollisionsprüfung wird bei jeder Prüfung neu berechnet. „Pose senden“ schickt Arme + Kopf.
 
 ## Kamera (03.12.2026)
 

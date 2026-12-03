@@ -9,6 +9,10 @@ Ziehens schiebt die Hand näher heran oder weiter weg. Mit „Handausrichtung be
 auch das Handgelenk mit, sodass die Hand gleich ausgerichtet bleibt. Ragt der Arm in Rumpf oder
 Kopf, erscheint eine rote Warnung und Senden ist gesperrt.
 
+**Kopf ziehen:** Kopf anklicken und ziehen – er dreht und neigt sich so, dass der angefasste
+Punkt dem Mauszeiger folgt (zieht man weit weg, „schaut“ pib in diese Richtung). „Pose senden“
+schickt Arme und Kopf. Drehrichtung von turn_head_motor am echten pib noch ungeprüft.
+
 | Datei | Zweck |
 | --- | --- |
 | `index.html`, `viewer.js` | die Seite: 3D-Szene, Hand ziehen, Regler, rosbridge |
