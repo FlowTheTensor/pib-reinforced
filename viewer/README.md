@@ -3,9 +3,16 @@
 3D-Ansicht von pib im Browser (three.js), steuerbar über ROS 2. Die Winkel sind dieselben
 wie in Cerebra (Grad, −90 … +90). Ziel ist entweder der Webots-Zwilling oder der echte pib.
 
+**Hand ziehen:** Hand anklicken und mit der Maus an eine Stelle ziehen – Schulter, Oberarm,
+Ellbogen und Unterarm stellen sich von selbst ein (inverse Kinematik). Mausrad während des
+Ziehens schiebt die Hand näher heran oder weiter weg. Mit „Handausrichtung beibehalten“ dreht
+auch das Handgelenk mit, sodass die Hand gleich ausgerichtet bleibt. Ragt der Arm in Rumpf oder
+Kopf, erscheint eine rote Warnung und Senden ist gesperrt.
+
 | Datei | Zweck |
 | --- | --- |
-| `index.html`, `viewer.js` | die Seite: 3D-Szene, Regler, rosbridge |
+| `index.html`, `viewer.js` | die Seite: 3D-Szene, Hand ziehen, Regler, rosbridge |
+| `lib/` | three.js 0.170, OrbitControls, STLLoader, roslib 1.4.1 – lokal, damit es ohne Internet läuft |
 | `modell/pib4.json` | Aufbau von pib: Körper, Gelenke, 3D-Teile (aus dem Zwilling) |
 | `modell/zuordnung.json` | Cerebra-Motor → Gelenke im Modell, mit Drehrichtung |
 | `modell_erzeugen.py` | erzeugt die beiden JSON-Dateien neu aus `protos/pib_original.proto` und `pib_gelenke.py` |
@@ -37,7 +44,7 @@ Ohne Verbindung funktioniert die Seite als reine 3D-Ansicht: Regler bewegen, Pos
    source /opt/ros/jazzy/setup.bash
    ros2 launch rosbridge_server rosbridge_websocket_launch.xml
    ```
-3. Im Viewer: Ziel „Zwilling“, Adresse `ws://localhost:9090`, **Verbinden**, dann **Senden** anhaken.
+3. Im Viewer: Ziel „Zwilling“, Adresse `ws://localhost:9090`, **Verbinden**, Pose einstellen, **Pose senden**.
 
 Der Viewer rechnet die Cerebra-Winkel in die Drehrichtungen des Zwillings um
 (`pib_gelenke.py`) und schickt sie auf `/joint_trajectory`. Gleiche Regler-Stellung =
@@ -46,16 +53,69 @@ gleiche Pose am echten pib und im Zwilling.
 ## Mit dem echten pib
 
 1. Ziel „Echter pib“, Adresse `ws://pib.local:9090` (oder die IP des Pi). rosbridge läuft auf
-   dem pib bereits, Cerebra benutzt es auch.
-2. **Einheit:** Neue pib-backends (ab Oktober 2026) erwarten Radiant, ältere Hundertstel Grad.
-   Mit **Radiant** anfangen und einen Regler um ca. 10° bewegen. Bewegt sich pib kaum, ist das
-   Backend älter → auf „Hundertstel Grad“ umstellen. Nicht umgekehrt anfangen: Hundertstel Grad
-   an ein neues Backend geschickt wären riesige Winkel.
-3. **Senden** anhaken (Sicherheitsabfrage bestätigen). Befehle gehen erst beim Loslassen eines
-   Reglers raus, über den Dienst `/apply_joint_trajectory` – wie bei Cerebra.
+   dem pib bereits, Cerebra benutzt es auch. Läuft der Viewer auf dem pib selbst (siehe unten),
+   ist beides schon voreingestellt.
+2. **Einheit:** „Hundertstel Grad“ (Standard) – so erwartet es das pib-backend auf unserem pib
+   (wie Cerebra, z. B. elbow 5500 = 55°). Neuere Backends und pib-sdk nehmen Radiant.
+3. Pose im Viewer einstellen (Hand ziehen oder Regler), dann **Pose senden**. pib fährt von der
+   zuletzt gesendeten Pose aus weich in Zwischenschritten (ca. 3° je Schritt) hin, alle Gelenke
+   kommen gleichzeitig an. Vorher prüft der Viewer auch den Weg: führt eine Zwischenstellung durch
+   Rumpf oder Kopf, wird nichts gesendet. **Tempo** = Grad pro Sekunde des Gelenks, das am weitesten fährt.
+4. **Automatisch senden** schickt die Pose nach jedem Loslassen der Maus bzw. eines Reglers
+   (Sicherheitsabfrage). Bequem, aber erst nutzen, wenn man dem Modell vertraut.
+
+Wichtig: Der Viewer weiß nicht, wo pib wirklich steht. Er nimmt beim Laden an, dass pib in der
+**Grundpose** steht, und merkt sich danach, was er gesendet hat. Mit **Mitlesen** übernimmt er
+außerdem, was Cerebra oder andere Programme schicken. Hat jemand pib anders bewegt, zuerst
+„Grundpose“ wählen und senden.
+
+Die Kollisionsprüfung ist eine Näherung: Rumpf und Kopf als Quader mit 1 cm Rand, nur Ellbogen,
+Unterarm und Hand werden geprüft (nicht Finger, nicht Arm gegen Arm). Der echte Arm weicht vom
+Modell um 1–3 cm ab (Kalibrierung, schwacher Schulter-Servo) – also Abstand lassen.
 
 **Mitlesen** zeigt Bewegungen, die andere auslösen (Cerebra, pib-sdk-Skripte), sobald das
 pib-backend sie auf `/joint_trajectory` meldet. Das Protokoll unten listet jede Nachricht.
+
+## Viewer auf dem pib laufen lassen
+
+Dann reicht im Unterricht ein Browser: `http://pib.local:8000/viewer/` – von jedem Rechner,
+Tablet oder Handy im selben Netz, ohne Installation. Der Pi liefert nur Dateien aus, gerechnet
+wird im Browser.
+
+1. Dateien auf den Pi kopieren – vom PC aus im Repo-Ordner:
+   ```powershell
+   ssh pib@pib.local "mkdir -p ~/pib-viewer/protos"
+   scp -r viewer pib@pib.local:~/pib-viewer/
+   scp -r protos/resources pib@pib.local:~/pib-viewer/protos/
+   ```
+2. Probelauf auf dem Pi:
+   ```bash
+   cd ~/pib-viewer && python3 -m http.server 8000
+   ```
+   Im Browser `http://pib.local:8000/viewer/` öffnen. Ziel steht dann schon auf „Echter pib“ mit
+   der Adresse des Pi.
+3. Dauerhaft (startet mit dem Pi):
+   ```bash
+   sudo tee /etc/systemd/system/pib-viewer.service > /dev/null <<'EOT'
+   [Unit]
+   Description=pib Viewer (Webseite auf Port 8000)
+   After=network.target
+
+   [Service]
+   User=pib
+   WorkingDirectory=/home/pib/pib-viewer
+   ExecStart=/usr/bin/python3 -m http.server 8000
+   Restart=on-failure
+
+   [Install]
+   WantedBy=multi-user.target
+   EOT
+   sudo systemctl enable --now pib-viewer
+   ```
+   Abschalten: `sudo systemctl disable --now pib-viewer`. Nach Änderungen am Viewer nur Schritt 1
+   wiederholen (Browser neu laden mit Strg+F5).
+
+Hinweis: Jeder im Netz, der die Seite öffnet, kann pib bewegen – genau wie mit Cerebra.
 
 ## Mit pib-sdk steuern, im Viewer zuschauen
 

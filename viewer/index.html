@@ -47,20 +47,26 @@
   #protokoll { background: var(--code); border: 1px solid var(--line); border-radius: 6px; padding: 6px;
     font: 11px/1.35 ui-monospace, Consolas, monospace; max-height: 220px; overflow-y: auto; white-space: pre-wrap; }
   #protokoll .aus { color: var(--accent); } #protokoll .ein { color: var(--ok); }
+  #warnung { position: absolute; top: 10px; left: 12px; right: 12px; padding: 8px 12px; border-radius: 6px;
+    background: var(--accent); color: #fff; font-weight: 600; }
+  .bereich { border: 1px solid var(--line); border-radius: 8px; padding: 8px 10px; margin-top: 8px; }
+  #tempo { width: 100%; accent-color: var(--accent); }
   @media (max-width: 760px) { #app { grid-template-columns: 1fr; grid-template-rows: 55vh auto; }
     aside { border-left: 0; border-top: 1px solid var(--line); } }
 </style>
 <script type="importmap">
 { "imports": {
-  "three": "https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js",
-  "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/"
+  "three": "./lib/three.module.min.js",
+  "three/addons/": "./lib/addons/"
 } }
 </script>
-<script src="https://cdn.jsdelivr.net/npm/roslib@1.4.1/build/roslib.min.js"></script>
+<script src="lib/roslib.min.js"></script>
 </head>
 <body>
 <div id="app">
-  <div id="szene"><div id="hinweis3d">Ziehen: drehen · Rad: zoomen · Rechtsklick: verschieben</div></div>
+  <div id="szene"><div id="hinweis3d">Hand anklicken und ziehen: Arm folgt (Rad beim Ziehen: näher/weiter) ·
+    sonst Ziehen: Ansicht drehen · Rad: zoomen · Rechtsklick: verschieben</div>
+    <div id="warnung" hidden>Kollision: Arm berührt Rumpf oder Kopf – Senden gesperrt</div></div>
   <aside>
     <h1>pib 4 Viewer</h1>
     <div class="klein">Modell aus dem Webots-Zwilling · Winkel wie in Cerebra (Grad)</div>
@@ -76,8 +82,8 @@
     <div id="einheitZeile">
       <label for="einheit">Einheit beim echten pib</label>
       <select id="einheit">
-        <option value="rad">Radiant (pib-backend ab Okt. 2026)</option>
-        <option value="centi">Hundertstel Grad (ältere pib-backends)</option>
+        <option value="centi">Hundertstel Grad (wie Cerebra, dieses pib-backend)</option>
+        <option value="rad">Radiant (neuere pib-backends / pib-sdk)</option>
       </select>
     </div>
     <div class="zeile" style="margin-top:8px">
@@ -86,7 +92,21 @@
     </div>
     <div id="status"><span class="punkt"></span><span id="statustext">nicht verbunden</span></div>
     <div class="schalter"><input id="mitlesen" type="checkbox" checked><label for="mitlesen" style="margin:0">Mitlesen: Befehle von Cerebra / pib-sdk anzeigen</label></div>
-    <div class="schalter"><input id="senden" type="checkbox"><label for="senden" style="margin:0">Senden: Regler bewegen den Roboter</label></div>
+
+    <h2>Hand ziehen</h2>
+    <div class="schalter"><input id="ausrichtung" type="checkbox"><label for="ausrichtung" style="margin:0">Handausrichtung beibehalten (Handgelenk dreht mit)</label></div>
+    <div class="klein">Ohne Haken bewegen sich nur Schulter, Oberarm, Ellbogen und Unterarm.</div>
+
+    <h2>An den Roboter</h2>
+    <div class="bereich">
+      <label for="tempo">Tempo: <span id="tempoWert"></span></label>
+      <input id="tempo" type="range" min="10" max="90" step="5" value="30">
+      <div class="zeile" style="margin-top:6px">
+        <button id="senden" class="haupt">Pose senden</button>
+      </div>
+      <div class="schalter"><input id="autoSenden" type="checkbox"><label for="autoSenden" style="margin:0">Automatisch senden (nach jedem Ziehen / Regler)</label></div>
+      <div class="klein">Gefahren wird weich in Zwischenschritten von der zuletzt gesendeten Pose aus.</div>
+    </div>
 
     <h2>Posen</h2>
     <div class="zeile">

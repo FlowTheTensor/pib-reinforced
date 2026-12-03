@@ -118,6 +118,14 @@ Bewegungen werden in Webots per RL gelernt und dann auf den echten pib übertrag
   Start: im Repo-Ordner `python -m http.server 8000`, `http://localhost:8000/viewer/` (nicht über
   https, sonst blockiert ws://). Linker Arm gespiegelt vermutet (`LINKER_ARM` in pib_gelenke.py).
   Onshape-Modell des Nutzers enthält Druckstützen → nicht verwendet. Test: Playwright + Fake-rosbridge.
+- Viewer-Bedienung (03.12.2026): Hand anklicken und ziehen → IK (gedämpfte kleinste Quadrate, numerische
+  Jacobi, 5 Armgelenke; mit „Handausrichtung beibehalten“ 6 inkl. Handgelenk), Mausrad = Tiefe.
+  Grenzen = Schnitt aus Cerebra ±90 und Modellgrenzen. Kollisionswarnung: Stichpunkte der Netze von
+  Ellbogen/Unterarm/Hand gegen Quader Rumpf/Kopf (+1 cm) → Senden gesperrt, auch der Weg wird geprüft.
+  „Pose senden“: von zuletzt gesendeter Pose (Start = Grundpose angenommen) in ~3°-Schritten, Tempo-Regler.
+  Einheit Standard centi. Bibliotheken lokal in `viewer/lib/` (offline). Auf dem Pi hostbar:
+  `~/pib-viewer/{viewer,protos/resources}`, `python3 -m http.server 8000`, systemd `pib-viewer`;
+  von dort geladen → Ziel „echt“ und `ws://<host>:9090` voreingestellt.
 
 ## Kamera (03.12.2026)
 
