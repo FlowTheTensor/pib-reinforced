@@ -127,7 +127,10 @@ Bewegungen werden in Webots per RL gelernt und dann auf den echten pib übertrag
   40 mm, solvePnP IPPE_SQUARE, MJPEG + /pose.json auf Port 8080; `--test` ohne Kamera
   (künstlicher Marker, Lage auf 1 mm genau zurückgerechnet). Vorher isento-Container stoppen.
   An echter Kamera getestet (03.12.): Marker wird gut erkannt. Container heißt `multirepo-ros-camera-1`,
-  pib-backend wurde vor einigen Wochen aktualisiert (vermutlich schon Radiant).
+  pib-backend des Nutzers erwartet **Hundertstel Grad** auf /apply_joint_trajectory (Docker-Log:
+  Cerebra schickt elbow 5500.0, unsere Radiant-Werte wurden als ~0 cdeg ausgeführt → Arm fuhr in die
+  Nullstellung, weitere Haltungen ohne Bewegung). Also überall `--einheit centi`; pib-sdk (Radiant)
+  passt nicht zu dieser Backend-Version.
 - Automatische Kalibrierung: `kalibrierung/posen_erzeugen.py` (15 Haltungen im Zwilling: Marker im
   Blickfeld, ≤60° schräg, keine Kollision mit Rumpf/Kopf auch auf dem Weg, Start/Ende Grundpose;
   Annahme Kamera blickt geradeaus, Kopf 0, Handgelenk 0) → `posen_rechts.json`.
