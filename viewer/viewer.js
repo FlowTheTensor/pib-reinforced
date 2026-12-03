@@ -705,7 +705,7 @@ function gesichtBauen() {
   const irisTex = rotIris();
   for (const x of [-0.034, 0.034]) {
     const auge = new THREE.Group();
-    auge.position.set(x, 0.168, 0);
+    auge.position.set(x, 0.181, 0);
     auge.add(flach(new THREE.CircleGeometry(AUGE_R * 1.1, 48), 0x24272c, 0.0003));    // Rand
     auge.add(flach(new THREE.CircleGeometry(AUGE_R, 48), 0xf4f5f7, 0.0005));           // Augapfel
     const iris = new THREE.Group();

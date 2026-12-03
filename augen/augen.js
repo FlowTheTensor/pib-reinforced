@@ -127,7 +127,7 @@ const einst = {
   iris: speicher.lesen("iris", PARAM.get("iris") ? "#" + PARAM.get("iris") : "#c8102e"),   // Schulfarbe Rot
   abstand: +speicher.lesen("abstand", 2.35),
   groesse: +speicher.lesen("groesse", 1),
-  hoehe: +speicher.lesen("hoehe", 0.1),
+  hoehe: +speicher.lesen("hoehe", 0.3),
 };
 
 function anwenden() {
