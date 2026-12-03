@@ -162,6 +162,13 @@ Bewegungen werden in Webots per RL gelernt und dann auf den echten pib übertrag
    Handgelenk: echter pib fährt 59°, Modell erlaubt nur ±30° – Hauptgrund, warum
    „Handfläche oben“ in der Simulation unerreichbar schien. Offen: welche Motoren
    invertiert, Foto der Nullstellung (alle Armgelenke 0), Grenzen aus Cerebra.
+   **Nullstellung + Einstellungen (03.12.2026):** Fotos: bei 0 Oberarm waagerecht seitlich, Unterarm
+   ca. 45–60° schräg hoch, Hand gerade, Handfläche nach vorn, Daumen oben → entspricht pib-sdk-Modell
+   (dort Unterarm ~67°), NICHT dem Webots-Zwilling (hängende Arme). Cerebra rechter Arm: alle Motoren
+   Pulsbreite 700–2500, −90…+90°, Periode 19500 µs (= pib4edu-Standard); nur elbow_right invertiert
+   (Standard: nichts invertiert). Abgleich 1 im pib-sdk-Modell (vorne = +y) passt mit
+   shoulder_vertical umgedreht, alle anderen wie Cerebra (Ellbogen dort 0, Vorzeichen offen).
+   Einzeltests je Gelenk +30° angefragt.
    **Plan Kalibrierung (Nutzer gefällt):** ArUco-Marker (ca. 4–5 cm, DICT_4X4_50) fest
    auf pibs rechtem Handrücken (Halter drucken). 10–15 Armhaltungen anfahren, je Haltung
    Cerebra-Winkel + Markerpose (OAK, solvePnP mit Werkskalibrierung) speichern. Dann per
