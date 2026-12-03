@@ -10,6 +10,12 @@ Ziehens schiebt die Hand näher heran oder weiter weg. Mit „Handausrichtung be
 auch das Handgelenk mit, sodass die Hand gleich ausgerichtet bleibt. Ragt der Arm in Rumpf oder
 Kopf, erscheint eine rote Warnung und Senden ist gesperrt.
 
+**Finger:** Links und rechts vom Modell zeigt je ein kleines Fenster eine Hand, von der Handfläche aus
+gesehen (Finger nach oben; die Kamera folgt der Hand). Einen Finger anfassen und ziehen – der angefasste
+Punkt folgt der Maus, der Finger beugt bzw. streckt sich. Beim Daumen bewegen sich beide Motoren
+(beugen und zur Handfläche drehen). „Pose senden“ schickt auch die Finger. Drehrichtungen der
+Fingermotoren am echten pib noch ungeprüft.
+
 **Kopf ziehen:** Kopf anklicken und ziehen – er dreht und neigt sich so, dass der angefasste
 Punkt dem Mauszeiger folgt (zieht man weit weg, „schaut“ pib in diese Richtung). „Pose senden“
 schickt Arme und Kopf. Drehrichtung von turn_head_motor am echten pib noch ungeprüft.

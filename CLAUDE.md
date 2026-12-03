@@ -132,7 +132,10 @@ Bewegungen werden in Webots per RL gelernt und dann auf den echten pib übertrag
   werden je Runde festgehalten, Nullraum-Term hält von Grenzen fern, Jacobi je Radiant (Dämpfung 0,03),
   bei >1 cm Restfehler Neustarts aus 5 Startstellungen (`ikZiehen`). Beide Arme folgen jetzt (<1 mm).
   Kopf ebenfalls ziehbar (`ARME.kopf`: turn_head_motor, tilt_forward_motor, Körper urdf_head); Kopf-Quader
-  der Kollisionsprüfung wird bei jeder Prüfung neu berechnet. „Pose senden“ schickt Arme + Kopf.
+  der Kollisionsprüfung wird bei jeder Prüfung neu berechnet. „Pose senden“ schickt Arme + Kopf + Finger.
+  Handfenster (#handRechts links im Bild, #handLinks rechts): eigener Renderer je Hand, Kamera folgt der
+  Handfläche (Layer 1/2 = nur Handteile), Blick auf die Handfläche, Finger oben; Finger ziehen = Bildpunkt
+  folgt der Maus (Pixel-Jacobi, Daumen: stretch + opposition). Design: Akzent Rot (--akzent), Schullogo, hell/dunkel.
 
 ## Kamera (03.12.2026)
 

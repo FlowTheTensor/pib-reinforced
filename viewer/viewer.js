@@ -32,10 +32,10 @@ const steuerung = new OrbitControls(kamera, renderer.domElement);
 steuerung.target.set(0, 0.75, 0);
 steuerung.update();
 
-szene.add(new THREE.HemisphereLight(0xffffff, 0x8a8a8a, 1.6));
+const himmel = new THREE.HemisphereLight(0xffffff, 0x8a8a8a, 1.6);
 const sonne = new THREE.DirectionalLight(0xffffff, 1.8);
 sonne.position.set(1.5, 3, 2);
-szene.add(sonne);
+for (const l of [himmel, sonne]) { l.layers.enableAll(); szene.add(l); }   // Licht auch in den Handfenstern
 // Bodengitter in den Farben des Farbschemas (Schalter oben rechts, lib/farbschema.js)
 let gitter = null;
 function gitterFaerben() {
@@ -101,7 +101,7 @@ function unterhalbGrau(material, z) {
   };
 }
 
-function aufbauen(knoten, eltern, stlOrdner, hand) {
+function aufbauen(knoten, eltern, stlOrdner, hand, gelenk = null) {
   if (knoten.art === "koerper") {
     const g = new THREE.Group();
     g.position.fromArray(knoten.pos);
@@ -114,7 +114,7 @@ function aufbauen(knoten, eltern, stlOrdner, hand) {
       if (knoten.name === "urdf_palm_left") hand = "links";
       if (knoten.name === "urdf_head_base") hand = "kopf";   // Kopf ist ebenfalls greifbar
     }
-    knoten.kinder.forEach((k) => aufbauen(k, g, stlOrdner, hand));
+    knoten.kinder.forEach((k) => aufbauen(k, g, stlOrdner, hand, gelenk));
   } else if (knoten.art === "teil") {
     // Farbe kommt aus den Eckpunkten (siehe FARBEN); der Zwilling färbt fast alles gleich hellgrau,
     // nur abweichende Teile (Kamera schwarz) behalten ihre Modellfarbe.
@@ -124,7 +124,8 @@ function aufbauen(knoten, eltern, stlOrdner, hand) {
     if (knoten.stl === "urdf_body.stl") unterhalbGrau(material, -0.405);   // Band unten am Rumpf und Sockel
     const mesh = new THREE.Mesh(new THREE.BufferGeometry(), material);
     eltern.add(mesh);
-    if (hand) { mesh.userData.hand = hand; greifbar.push(mesh); }
+    if (hand) { mesh.userData.hand = hand; mesh.userData.gelenk = gelenk; greifbar.push(mesh); }
+    if (hand === "rechts" || hand === "links") mesh.layers.enable(hand === "rechts" ? 1 : 2);   // für die Handfenster
     const url = stlOrdner + knoten.stl;
     stlCache[url] ??= stlLader.loadAsync(url).then((geo) => faerben(knoten.stl, geo));
     stlCache[url].then((geo) => { mesh.geometry = geo; });
@@ -136,7 +137,7 @@ function aufbauen(knoten, eltern, stlOrdner, hand) {
     eltern.add(hin); hin.add(dreh); dreh.add(zurueck);
     gelenkDrehung[knoten.name] = { gruppe: dreh, achse: new THREE.Vector3(...knoten.achse).normalize(),
                                    min: knoten.min, max: knoten.max };
-    aufbauen(knoten.ende, zurueck, stlOrdner, hand);
+    aufbauen(knoten.ende, zurueck, stlOrdner, hand, knoten.name);
   }
 }
 
@@ -153,7 +154,7 @@ function groesseAnpassen() {
   kamera.updateProjectionMatrix();
 }
 window.addEventListener("resize", groesseAnpassen);
-renderer.setAnimationLoop(() => renderer.render(szene, kamera));
+renderer.setAnimationLoop(() => { renderer.render(szene, kamera); handfensterZeichnen(); });
 
 // ------------------------------------------------------------------ 2. Motoren und Regler
 let zuordnung;
@@ -504,6 +505,148 @@ renderer.domElement.addEventListener("pointerup", (ev) => {
   if ($("autoSenden").checked && !kollision) senden(ARME[arm].motoren);
 });
 
+// ------------------------------------------------------------------ 3b. Hände in eigenen Fenstern
+//
+// Links und rechts vom Modell je ein kleines Fenster mit einer Hand, von der Handfläche aus gesehen,
+// Finger nach oben. Eine eigene Kamera folgt der Hand und sieht nur sie (three.js-Layer 1 = rechts,
+// 2 = links). Finger anklicken und ziehen: der angefasste Punkt folgt der Maus (Finger beugen bzw.
+// strecken); beim Daumen bewegen sich beide Motoren (beugen und zur Handfläche drehen).
+
+function handMotoren(seite) {
+  return zuordnung.gruppen.find((g) => g.name === (seite === "rechts" ? "Rechte Hand" : "Linke Hand")).motoren;
+}
+
+const handfenster = [];
+
+function handfensterBauen() {
+  for (const seite of ["rechts", "links"]) {
+    const box = $(seite === "rechts" ? "handRechts" : "handLinks");
+    const r = new THREE.WebGLRenderer({ antialias: true, alpha: true });
+    r.setPixelRatio(window.devicePixelRatio);
+    box.appendChild(r.domElement);
+    const cam = new THREE.PerspectiveCamera(32, 1, 0.05, 2);
+    cam.layers.set(seite === "rechts" ? 1 : 2);
+
+    // Handfläche, Fingerrichtung und Blickrichtung einmal im Koordinatensystem der Handfläche bestimmen
+    welt.updateMatrixWorld(true);
+    const palm = koerper[ARME[seite].hand], inv = palm.matrixWorld.clone().invert();
+    const meshes = greifbar.filter((m) => m.userData.hand === seite);
+    const mitte = new THREE.Box3(), flaeche = new THREE.Box3();
+    const punkt = (art, name) => {           // Mittelpunkt eines Fingerglieds im Handflächen-System
+      const m = meshes.find((x) => x.userData.gelenk === `${name}_${seite === "rechts" ? "right" : "left"}_${art}`);
+      return new THREE.Box3().setFromObject(m).applyMatrix4(inv).getCenter(new THREE.Vector3());
+    };
+    for (const m of meshes) {
+      const b = new THREE.Box3().setFromObject(m).applyMatrix4(inv);
+      mitte.union(b);
+      if (m.userData.gelenk === null) flaeche.union(b);                             // Handfläche selbst
+    }
+    const zentrum = mitte.getCenter(new THREE.Vector3());
+    const pz = flaeche.getCenter(new THREE.Vector3());
+    const vier = ["index", "middle", "ring", "pinky"];
+    const prox = vier.map((n) => punkt("proximal", n)), dist = vier.map((n) => punkt("distal", n));
+    const mittel = (l) => l.reduce((a, v) => a.add(v), new THREE.Vector3()).divideScalar(l.length);
+    const finger = mittel(prox).sub(pz).normalize();                                 // Richtung der Finger
+    const quer = prox[3].clone().sub(prox[0]);                                       // Zeigefinger → kleiner Finger
+    const normale = new THREE.Vector3().crossVectors(finger, quer).normalize();
+    // Vorzeichen: die Finger sind bei 0 leicht gebeugt, die Spitzen liegen also auf der Handflächenseite
+    if (mittel(dist).sub(mittel(prox)).dot(normale) < 0) normale.negate();
+    finger.addScaledVector(normale, -finger.dot(normale)).normalize();
+    const f = { seite, box, r, cam, palm, zentrum, finger, normale, zieh: null };
+    handfenster.push(f);
+    handfensterGroesse(f);
+    r.domElement.addEventListener("pointerdown", (ev) => fingerGreifen(f, ev));
+    r.domElement.addEventListener("pointermove", (ev) => fingerZiehen(f, ev));
+    r.domElement.addEventListener("pointerup", (ev) => fingerLoslassen(f, ev));
+  }
+  window.addEventListener("resize", () => handfenster.forEach(handfensterGroesse));
+}
+
+function handfensterGroesse(f) {
+  const b = f.box.clientWidth, h = f.box.clientHeight;
+  f.r.setSize(b, h, false);
+  f.cam.aspect = b / h;
+  f.cam.updateProjectionMatrix();
+}
+
+function handfensterZeichnen() {
+  for (const f of handfenster) {
+    if (!f.box.offsetParent) continue;                                             // ausgeblendet (Handy)
+    const M = f.palm.matrixWorld;
+    const z = f.zentrum.clone().applyMatrix4(M);
+    const n = f.normale.clone().transformDirection(M), up = f.finger.clone().transformDirection(M);
+    f.cam.position.copy(z).addScaledVector(n, 0.42);
+    f.cam.up.copy(up);
+    f.cam.lookAt(z);
+    f.r.render(szene, f.cam);
+  }
+}
+
+function fingerMotor(mesh) {
+  const g = mesh.userData.gelenk;
+  if (!g) return null;
+  return Object.keys(zuordnung.motoren).find((m) => zuordnung.motoren[m].gelenke.includes(g)) ?? null;
+}
+
+function fensterStrahl(f, ev) {
+  const rect = f.r.domElement.getBoundingClientRect();
+  const p = new THREE.Vector2(((ev.clientX - rect.left) / rect.width) * 2 - 1, -((ev.clientY - rect.top) / rect.height) * 2 + 1);
+  const ray = new THREE.Raycaster(); ray.layers.set(f.seite === "rechts" ? 1 : 2);
+  ray.setFromCamera(p, f.cam);
+  return ray.intersectObjects(greifbar.filter((m) => m.userData.hand === f.seite), false)[0];
+}
+
+function fingerGreifen(f, ev) {
+  const t = fensterStrahl(f, ev);
+  const motor = t && fingerMotor(t.object);
+  if (!motor || !handMotoren(f.seite).includes(motor)) return;
+  const s = f.seite === "rechts" ? "right" : "left";
+  // Daumen: beide Motoren (beugen + zur Handfläche drehen), sonst nur der eine Finger
+  const motoren = motor.startsWith("thumb") ? [`thumb_${s}_stretch`, `thumb_${s}_opposition`] : [motor];
+  f.zieh = { mesh: t.object, lokal: t.object.worldToLocal(t.point.clone()), motoren };
+  f.r.domElement.setPointerCapture(ev.pointerId);
+  f.box.classList.add("aktiv");
+}
+
+// Der angefasste Punkt folgt der Maus – wie beim Arm, nur im Bild des Handfensters gerechnet:
+// Wie weit wandert der Punkt (in Pixeln), wenn ein Fingermotor 1° dreht? Daraus die Winkeländerung.
+function fingerZiehen(f, ev) {
+  if (!f.zieh) {
+    f.r.domElement.style.cursor = (() => { const t = fensterStrahl(f, ev); return t && fingerMotor(t.object); })() ? "grab" : "";
+    return;
+  }
+  const z = f.zieh, rect = f.r.domElement.getBoundingClientRect();
+  const maus = [ev.clientX - rect.left, ev.clientY - rect.top];
+  const bild = () => {                       // Bildposition des angefassten Punkts in Pixeln
+    welt.updateMatrixWorld(true);
+    const p = z.mesh.localToWorld(z.lokal.clone()).project(f.cam);
+    return [(p.x + 1) / 2 * rect.width, (1 - p.y) / 2 * rect.height];
+  };
+  for (let runde = 0; runde < 3; runde++) {
+    const p0 = bild(), e = [maus[0] - p0[0], maus[1] - p0[1]];
+    const J = z.motoren.map((m) => {         // Pixel je Grad
+      const alt = cerebra[m], h = alt + 2 > grenzen[m][1] ? -2 : 2;
+      motorRoh(m, alt + h); const p1 = bild(); motorRoh(m, alt);
+      return [(p1[0] - p0[0]) / h, (p1[1] - p0[1]) / h];
+    });
+    const daempfung = 0.5;                   // verhindert Sprünge, wenn ein Motor den Punkt kaum bewegt
+    const A = J.map((a) => J.map((b) => a[0] * b[0] + a[1] * b[1]));
+    A.forEach((zeile, i) => { zeile[i] += daempfung; });
+    const d = loesen(A, J.map((a) => a[0] * e[0] + a[1] * e[1]));
+    z.motoren.forEach((m, k) => motorRoh(m, begrenzen(m, cerebra[m] + Math.max(-15, Math.min(15, d[k])))));
+  }
+  anzeigen(z.motoren);
+}
+
+function fingerLoslassen(f, ev) {
+  if (!f.zieh) return;
+  const z = f.zieh;
+  f.zieh = null;
+  f.box.classList.remove("aktiv");
+  f.r.domElement.releasePointerCapture(ev.pointerId);
+  if ($("autoSenden").checked) senden(z.motoren);
+}
+
 // ------------------------------------------------------------------ 4. rosbridge
 let ros = null, dienst = null, thema = null, sendetGerade = false;
 
@@ -673,7 +816,8 @@ grenzenBerechnen();
 reglerBauen();
 $("null").onclick = () => poseSetzen({});
 $("grund").onclick = () => poseSetzen(zuordnung.grundpose);
-$("senden").onclick = () => senden([...ARME.rechts.motoren, ...ARME.links.motoren, ...ARME.kopf.motoren]);
+$("senden").onclick = () => senden([...ARME.rechts.motoren, ...ARME.links.motoren, ...ARME.kopf.motoren,
+                                     ...handMotoren("rechts"), ...handMotoren("links")]);
 poseSetzen(zuordnung.grundpose);
 Object.assign(gesendet, cerebra);            // Annahme: pib steht anfangs in der Grundpose
 groesseAnpassen();
@@ -681,7 +825,8 @@ await Promise.all(Object.values(stlCache));  // Hindernisse erst nach dem Laden 
 await new Promise((r) => setTimeout(r, 0));  // Geometrien sind jetzt eingesetzt
 kollisionVorbereiten();
 kollisionPruefen();
+handfensterBauen();
 
 // Für Tests und eigene Experimente in der Browser-Konsole
-window.pib = { kamera, greifbar, ikZiehen, motorSetzen, poseSetzen, cerebra, gesendet, ik, handLage, koerper, kollisionPruefen,
+window.pib = { kamera, greifbar, handfenster, ikZiehen, motorSetzen, poseSetzen, cerebra, gesendet, ik, handLage, koerper, kollisionPruefen,
                get kollision() { return kollision; } };
