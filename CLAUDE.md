@@ -15,7 +15,10 @@ Bewegungen werden in Webots per RL gelernt und dann auf den echten pib übertrag
 
 ## Architekturentscheidungen
 
-- **Kein Port des pib-SDK** (ROS 1). Steuerung direkt über ROS-2-Topics.
+- **Kein Port des alten pib-SDK** (ROS 1). Steuerung direkt über ROS-2-Topics.
+  Das aktuelle pib-sdk (seit Juli 2026) ist kein ROS 1 mehr: roslibpy über rosbridge 9090 + REST 5000
+  zu ROS-2-Knoten, wie unser Weg. Nutzbar für Kinematik (offline) und ggf. Motorbefehle;
+  einzelne Dienste brauchen evtl. ein neueres pib-backend als die Installation des Nutzers.
 - **Befehlsformat echter pib und Zwilling:** Topic `/joint_trajectory`,
   `trajectory_msgs/JointTrajectory`, pro Motor genau ein Punkt,
   `positions[0]` in Radiant, 0 = Startpose. Motornamen siehe
