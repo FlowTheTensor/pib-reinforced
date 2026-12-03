@@ -200,7 +200,9 @@ Bewegungen werden in Webots per RL gelernt und dann auf den echten pib übertrag
    Version 3: zwei Haken links/rechts vom Mittelfinger-Ansatz in die Fingerlücken (8,7 mm breit,
    Boden ca. z −21), liegen auf der Handfläche auf → kein Rutschen Richtung Handgelenk/seitlich;
    Marker bündig, schwarz nur in den ersten 2 Schichten (0–0,4 mm), Rest weiß (AMS).
-   Handgelenk knickt beim echten pib kaum ab. Markerseite muss auf dem Bett liegen. Nicht real
+   Handgelenk knickt beim echten pib kaum ab. V3 links gedruckt: hält, wackelt aber ~1 cm längs und
+   kippt → Nutzer will nicht neu drucken; Lösung: dünnes doppelseitiges Schaumklebeband zwischen
+   Platte und Handrücken. Lage Marker↔Hand wird in der Kalibrierung mitgeschätzt, muss nur fest sein. Markerseite muss auf dem Bett liegen. Nicht real
    getestet – zuerst `passprobe_<seite>.stl` drucken. Lippen mit 45°-Fase: ohne Stützen druckbar.
 1. Stufe 1 trainieren (300k Schritte), Galerie und Erfolgsquote prüfen
 2. Stufe 2: Greifen und Anheben als RL-Aufgabe (Finger in die Aktion)
