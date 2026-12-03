@@ -16,34 +16,34 @@
   :root {
     --bg: #06080b; --bg2: #0b0f14; --panel: #0e141b; --panel2: #121a23;
     --line: #1f2b38; --line2: #2c3d50; --text: #d6e2ee; --muted: #8193a6;
-    --cyan: #22e3f5; --cyan-dim: #0f6f7a; --red: #ff3448; --red-dim: #6b1520;
+    --akzent: #ff3448; --akzent-dim: #6b1520; --red: #ff3448; --red-dim: #6b1520;
     --green: #3dff9a; --amber: #ffbf3c;
     --mono: "JetBrains Mono", ui-monospace, Consolas, monospace;
     --head: "Orbitron", "JetBrains Mono", sans-serif;
     --body: "Space Grotesk", system-ui, sans-serif;
     --radius: 10px; --leiste: 54px; --seite: 390px;
-    --glow-c: 0 0 12px rgba(34, 227, 245, .45); --glow-r: 0 0 14px rgba(255, 52, 72, .55);
+    --glow-a: 0 0 12px rgba(255, 52, 72, .45); --glow-r: 0 0 14px rgba(255, 52, 72, .55);
   }
   html.hellmodus {
     --bg: #f3f6f9; --bg2: #e8edf2; --panel: #ffffff; --panel2: #eef3f7;
     --line: #d3dde6; --line2: #b6c5d3; --text: #15212d; --muted: #526374;
-    --cyan: #0a7480; --cyan-dim: #8ccbd2; --red: #c81e3a; --red-dim: #f3cdd4;
+    --akzent: #c81e3a; --akzent-dim: #f3cdd4; --red: #c81e3a; --red-dim: #f3cdd4;
     --green: #17784a; --amber: #9a5c06;
-    --glow-c: 0 0 0 3px rgba(10, 116, 128, .14); --glow-r: 0 0 0 3px rgba(200, 30, 58, .16);
+    --glow-a: 0 0 0 3px rgba(200, 30, 58, .14); --glow-r: 0 0 0 3px rgba(200, 30, 58, .16);
   }
   * { box-sizing: border-box; }
   html, body { margin: 0; height: 100%; }
   body {
-    background: radial-gradient(ellipse at 40% -10%, rgba(34, 227, 245, .08), transparent 60%), linear-gradient(var(--bg), var(--bg));
+    background: radial-gradient(ellipse at 40% -10%, rgba(255, 52, 72, .07), transparent 60%), linear-gradient(var(--bg), var(--bg));
     color: var(--text); font: 15px/1.5 var(--body); overflow: hidden;
   }
-  html.hellmodus body { background: radial-gradient(ellipse at 40% -10%, rgba(10, 116, 128, .07), transparent 60%), linear-gradient(var(--bg), var(--bg)); }
+  html.hellmodus body { background: radial-gradient(ellipse at 40% -10%, rgba(200, 30, 58, .05), transparent 60%), linear-gradient(var(--bg), var(--bg)); }
   body::after {                                   /* Scanlines */
     content: ""; position: fixed; inset: 0; pointer-events: none; z-index: 50;
     background: repeating-linear-gradient(0deg, rgba(255,255,255,.018) 0 1px, transparent 1px 3px);
   }
   html.hellmodus body::after { background: repeating-linear-gradient(0deg, rgba(0,0,0,.015) 0 1px, transparent 1px 3px); }
-  a { color: var(--cyan); }
+  a { color: var(--akzent); }
 
   /* Kopfleiste */
   .topbar {
@@ -55,34 +55,34 @@
   .brand { font-family: var(--head); font-weight: 800; letter-spacing: .05em; color: #fff; white-space: nowrap;
     overflow: hidden; text-overflow: ellipsis; }
   html.hellmodus .brand { color: var(--text); }
-  .brand .dim { color: var(--red); }
+  .brand .dim { color: var(--akzent); }
   .brand small { font: 600 12px var(--mono); color: var(--muted); letter-spacing: .1em; margin-left: .6rem; }
   #status { margin-left: auto; display: flex; align-items: center; gap: .45rem; font: 600 12px var(--mono);
     color: var(--muted); border: 1px solid var(--line2); border-radius: 999px; padding: .25rem .7rem; white-space: nowrap;
     max-width: 45vw; overflow: hidden; text-overflow: ellipsis; }
   .punkt { width: 7px; height: 7px; border-radius: 50%; background: var(--red-dim); flex: none; }
-  #status.verbunden { color: var(--cyan); border-color: var(--cyan-dim); }
-  #status.verbunden .punkt { background: var(--cyan); box-shadow: var(--glow-c); }
+  #status.verbunden { color: var(--green); border-color: var(--green); }
+  #status.verbunden .punkt { background: var(--green); box-shadow: 0 0 10px var(--green); }
   #statustext.fehler { color: var(--red); }
   .farbschema-platz { display: flex; }
   .farbschema-knopf { display: grid; place-items: center; width: 34px; height: 34px; flex: none;
     border: 1px solid var(--line2); border-radius: 50%; background: transparent; color: var(--muted); cursor: pointer;
     transition: color .15s, border-color .15s, box-shadow .15s; }
-  .farbschema-knopf:hover { color: var(--cyan); border-color: var(--cyan); box-shadow: var(--glow-c); }
+  .farbschema-knopf:hover { color: var(--akzent); border-color: var(--akzent); box-shadow: var(--glow-a); }
   .farbschema-knopf svg { width: 18px; height: 18px; display: block; }
 
   /* Hauptbereich: 3D-Szene links, Bedienfeld rechts */
   #app { display: grid; grid-template-columns: minmax(0, 1fr) var(--seite); height: calc(100vh - var(--leiste)); }
   #szene { position: relative; min-height: 300px; overflow: hidden; }
   #szene canvas { display: block; width: 100%; height: 100%; }
-  .sys-line { position: absolute; left: 16px; right: 230px; top: 12px; margin: 0; font: 13px var(--mono); color: var(--cyan);
-    text-shadow: var(--glow-c); pointer-events: none; }
+  .sys-line { position: absolute; left: 16px; right: 230px; top: 12px; margin: 0; font: 13px var(--mono); color: var(--akzent);
+    text-shadow: var(--glow-a); pointer-events: none; }
   html.hellmodus .sys-line { text-shadow: none; }
   #hinweis3d { position: absolute; left: 16px; right: 16px; bottom: 12px; font: 12px var(--mono); color: var(--muted); pointer-events: none; }
-  #hinweis3d b { color: var(--cyan); font-weight: 600; }
+  #hinweis3d b { color: var(--akzent); font-weight: 600; }
   #warnung { position: absolute; top: 40px; left: 16px; right: 240px; padding: .6rem .9rem; border-radius: 6px;
-    font: 700 13px var(--mono); letter-spacing: .03em; color: var(--red); background: rgba(255, 52, 72, .1);
-    border: 1px solid var(--red); border-left-width: 3px; box-shadow: var(--glow-r); }
+    font: 700 13px var(--mono); letter-spacing: .03em; color: #fff; background: var(--red);
+    border: 1px solid var(--red); box-shadow: var(--glow-r); }
   /* Schullogo als angepinnter Zettel oben rechts in der Szene */
   .pinned-logo { position: absolute; top: 10px; right: 18px; z-index: 5; width: 190px;
     transform: rotate(4deg); transform-origin: 50% 8%; filter: drop-shadow(0 10px 14px rgba(0,0,0,.6));
@@ -94,26 +94,26 @@
   /* Bedienfeld */
   aside { background: linear-gradient(180deg, var(--panel), var(--bg2)); border-left: 1px solid var(--line);
     overflow-y: auto; padding: 12px 16px 40px; }
-  .feld { background: var(--bg2); border: 1px solid var(--line); border-left: 3px solid var(--cyan-dim);
+  .feld { background: var(--bg2); border: 1px solid var(--line); border-left: 3px solid var(--akzent-dim);
     border-radius: 8px; padding: .7rem .9rem; margin: 0 0 .8rem; }
   html.hellmodus .feld { background: #f7fafc; }
-  h2 { font: 700 12px var(--mono); letter-spacing: .15em; text-transform: uppercase; color: var(--cyan);
+  h2 { font: 700 12px var(--mono); letter-spacing: .15em; text-transform: uppercase; color: var(--akzent);
     margin: 0 0 .5rem; }
-  h2::before { content: "> "; color: var(--red); }
+  h2::before { content: "> "; color: var(--muted); }
   .klein { color: var(--muted); font-size: 12.5px; }
   label { display: block; margin: .5rem 0 .2rem; font: 12px var(--mono); color: var(--muted); }
   input[type=text], select { width: 100%; font: 13px var(--mono); color: var(--text); background: var(--panel);
     border: 1px solid var(--line2); border-radius: 6px; padding: .4rem .55rem; }
-  input:focus, select:focus { outline: none; border-color: var(--cyan); box-shadow: var(--glow-c); }
-  input[type=checkbox] { accent-color: var(--cyan); }
+  input:focus, select:focus { outline: none; border-color: var(--akzent); box-shadow: var(--glow-a); }
+  input[type=checkbox] { accent-color: var(--akzent); }
   input[type=range] { accent-color: var(--red); }
   .zeile { display: flex; gap: .5rem; align-items: center; flex-wrap: wrap; margin-top: .6rem; }
-  button { font: 600 12.5px var(--mono); letter-spacing: .04em; cursor: pointer; color: var(--cyan);
-    background: transparent; border: 1px solid var(--cyan); border-radius: 6px; padding: .45rem .85rem;
+  button { font: 600 12.5px var(--mono); letter-spacing: .04em; cursor: pointer; color: var(--akzent);
+    background: transparent; border: 1px solid var(--akzent); border-radius: 6px; padding: .45rem .85rem;
     transition: box-shadow .2s, transform .1s; }
-  button:hover { box-shadow: var(--glow-c); }
+  button:hover { box-shadow: var(--glow-a); }
   button:active { transform: translateY(1px); }
-  button.haupt { color: #001014; background: var(--cyan); }
+  button.haupt { color: #fff; background: var(--akzent); }
   html.hellmodus button.haupt { color: #fff; }
   button:disabled { opacity: .4; cursor: default; box-shadow: none; }
   .schalter { display: flex; gap: .5rem; align-items: flex-start; margin: .45rem 0 0; font-size: 13.5px; }
@@ -124,7 +124,7 @@
   details { border-top: 1px solid var(--line); padding: .3rem 0; }
   details:first-child { border-top: 0; }
   summary { cursor: pointer; font: 700 12.5px var(--mono); color: var(--text); padding: .25rem 0; }
-  summary:hover { color: var(--cyan); }
+  summary:hover { color: var(--akzent); }
   .motor { display: grid; grid-template-columns: 1fr 52px; gap: 2px 8px; align-items: center; margin: .4rem 0; }
   .motor .name { font: 12px var(--mono); color: var(--muted); overflow-wrap: anywhere; }
   .motor .name small { color: var(--amber); }
@@ -133,7 +133,7 @@
   #protokoll { background: #070a0e; border: 1px solid var(--line2); border-radius: 6px; padding: .5rem;
     font: 11px/1.4 var(--mono); max-height: 220px; overflow-y: auto; white-space: pre-wrap; color: var(--muted); }
   html.hellmodus #protokoll { background: #f0f4f8; }
-  #protokoll .aus { color: var(--cyan); } #protokoll .ein { color: var(--green); }
+  #protokoll .aus { color: var(--akzent); } #protokoll .ein { color: var(--green); }
 
   @media (max-width: 760px) {
     body { overflow: auto; }

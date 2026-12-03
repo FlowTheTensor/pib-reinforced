@@ -41,7 +41,7 @@ let gitter = null;
 function gitterFaerben() {
   const dunkel = window.farbschema ? window.farbschema.istDunkel() : true;
   if (gitter) { szene.remove(gitter); gitter.dispose(); }
-  gitter = dunkel ? new THREE.GridHelper(2, 20, 0x0f6f7a, 0x1f2b38) : new THREE.GridHelper(2, 20, 0x8ccbd2, 0xd3dde6);
+  gitter = dunkel ? new THREE.GridHelper(2, 20, 0x6b1520, 0x1f2b38) : new THREE.GridHelper(2, 20, 0xf3cdd4, 0xd3dde6);
   szene.add(gitter);
 }
 gitterFaerben();
