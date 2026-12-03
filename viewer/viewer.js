@@ -62,6 +62,45 @@ function achseWinkel(r) {
   return new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(r[0], r[1], r[2]).normalize(), r[3]);
 }
 
+// Farben wie am echten pib 4 (Foto): weiß gedruckt, Gelenkteile grau, Fingerkuppen rot.
+// Die Grenzen beziehen sich auf die Koordinaten in den STL-Dateien (Arm zeigt dort nach −z).
+const FARBE = { weiss: new THREE.Color("#ecedef"), grau: new THREE.Color("#9a9ea4"), rot: new THREE.Color("#d8283c") };
+const FARBEN = {
+  "urdf_shoulder_horizontal.stl": () => "grau",                  // Schulter-Bügel
+  "urdf_elbow-lower.stl": () => "grau",                          // Ellbogen
+  "urdf_finger_distal.stl": (x, y, z) => (z < -0.627 ? "rot" : "weiss"),   // Fingerkuppen (ca. 1,3 cm)
+};
+
+function faerben(stl, geo) {
+  geo.computeVertexNormals();
+  const pos = geo.attributes.position, farben = new Float32Array(pos.count * 3);
+  const regel = FARBEN[stl] ?? (() => "weiss");
+  // je Dreieck eine Farbe (nach seinem Mittelpunkt) – so entstehen scharfe Kanten statt Verläufen
+  for (let i = 0; i + 2 < pos.count; i += 3) {
+    let x = 0, y = 0, z = 0;
+    for (let k = i; k < i + 3; k++) { x += pos.getX(k) / 3; y += pos.getY(k) / 3; z += pos.getZ(k) / 3; }
+    const f = FARBE[regel(x, y, z)];
+    for (let k = i; k < i + 3; k++) f.toArray(farben, k * 3);
+  }
+  geo.setAttribute("color", new THREE.BufferAttribute(farben, 3));
+  return geo;
+}
+
+// Rumpf: wenige, sehr große Dreiecke – Färben je Dreieck reicht dort nicht. Stattdessen entscheidet
+// der Shader je Bildpunkt: unterhalb der Höhe z (STL-Koordinaten) grau.
+function unterhalbGrau(material, z) {
+  material.onBeforeCompile = (shader) => {
+    shader.uniforms.grenzeZ = { value: z };
+    shader.uniforms.grau = { value: FARBE.grau };
+    shader.vertexShader = shader.vertexShader
+      .replace("#include <common>", "#include <common>\nvarying float vLokalZ;")
+      .replace("#include <begin_vertex>", "#include <begin_vertex>\nvLokalZ = position.z;");
+    shader.fragmentShader = shader.fragmentShader
+      .replace("#include <common>", "#include <common>\nvarying float vLokalZ;\nuniform float grenzeZ;\nuniform vec3 grau;")
+      .replace("#include <color_fragment>", "#include <color_fragment>\nif (vLokalZ < grenzeZ) diffuseColor.rgb = grau;");
+  };
+}
+
 function aufbauen(knoten, eltern, stlOrdner, hand) {
   if (knoten.art === "koerper") {
     const g = new THREE.Group();
@@ -77,13 +116,18 @@ function aufbauen(knoten, eltern, stlOrdner, hand) {
     }
     knoten.kinder.forEach((k) => aufbauen(k, g, stlOrdner, hand));
   } else if (knoten.art === "teil") {
-    const material = new THREE.MeshStandardMaterial({ color: new THREE.Color(...knoten.farbe), roughness: 0.75 });
+    // Farbe kommt aus den Eckpunkten (siehe FARBEN); der Zwilling färbt fast alles gleich hellgrau,
+    // nur abweichende Teile (Kamera schwarz) behalten ihre Modellfarbe.
+    const standard = knoten.farbe.every((v) => Math.abs(v - 0.9) < 0.01);
+    const material = new THREE.MeshStandardMaterial({ color: standard ? 0xffffff : new THREE.Color(...knoten.farbe),
+                                                      roughness: 0.75, vertexColors: true });
+    if (knoten.stl === "urdf_body.stl") unterhalbGrau(material, -0.405);   // Band unten am Rumpf und Sockel
     const mesh = new THREE.Mesh(new THREE.BufferGeometry(), material);
     eltern.add(mesh);
     if (hand) { mesh.userData.hand = hand; greifbar.push(mesh); }
     const url = stlOrdner + knoten.stl;
-    stlCache[url] ??= stlLader.loadAsync(url);
-    stlCache[url].then((geo) => { geo.computeVertexNormals(); mesh.geometry = geo; });
+    stlCache[url] ??= stlLader.loadAsync(url).then((geo) => faerben(knoten.stl, geo));
+    stlCache[url].then((geo) => { mesh.geometry = geo; });
   } else if (knoten.art === "gelenk") {
     // Drehung um die Achse durch den Ankerpunkt: verschieben – drehen – zurückschieben
     const hin = new THREE.Group(); hin.position.fromArray(knoten.anker);
