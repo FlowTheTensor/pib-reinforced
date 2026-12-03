@@ -64,10 +64,13 @@ function achseWinkel(r) {
 
 // Farben wie am echten pib 4 (Foto): weiß gedruckt, Gelenkteile grau, Fingerkuppen rot.
 // Die Grenzen beziehen sich auf die Koordinaten in den STL-Dateien (Arm zeigt dort nach −z).
-const FARBE = { weiss: new THREE.Color("#ecedef"), grau: new THREE.Color("#9a9ea4"), rot: new THREE.Color("#d8283c") };
+const FARBE = { weiss: new THREE.Color("#ecedef"), grau: new THREE.Color("#9a9ea4"), rot: new THREE.Color("#d8283c"),
+                schwarz: new THREE.Color("#141518") };
 const FARBEN = {
   "urdf_shoulder_horizontal.stl": () => "grau",                  // Schulter-Bügel
   "urdf_elbow-lower.stl": () => "grau",                          // Ellbogen
+  // Gesicht: vertiefte Fläche hinter dem weißen Rahmen (Bildschirm und Mund) schwarz
+  "urdf_head.stl": (x, y, z) => (y > -0.0945 && y < -0.04 && Math.abs(x) < 0.08 && z > 0.065 && z < 0.232 ? "schwarz" : "weiss"),
   "urdf_finger_distal.stl": (x, y, z) => (z < -0.627 ? "rot" : "weiss"),   // Fingerkuppen (ca. 1,3 cm)
 };
 
