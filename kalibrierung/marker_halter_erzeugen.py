@@ -2,20 +2,22 @@
 marker_halter_erzeugen.py – druckfertiger Klemmhalter mit ArUco-Marker für pibs Handrücken (pib 4).
 
 Der Halter liegt flach auf dem Handrücken und klemmt mit einem Bügel kurz unter
-den Fingern um die Handfläche (Schnappverbindung). Der Marker ist eingedruckt:
-die ersten drei Schichten sind weiß und haben Löcher an den Markerfeldern, alles
-darüber ist schwarz und schaut durch die Löcher. Nur EIN Farbwechsel.
-  - halter_<seite>_1_weiss.stl    : 0–0,6 mm, weiß (mit Löchern für die Felder)
-  - halter_<seite>_2_schwarz.stl  : ab 0,6 mm, schwarz (Platte und Bügel)
+den Fingern um die Handfläche (Schnappverbindung). Damit er nicht Richtung
+Handgelenk rutscht, reicht eine Zunge bis zu den beiden Schrauben am Handgelenk;
+zwei flache Zapfen greifen in deren Senkungen (über den Schraubenköpfen ist ca.
+1,5 mm Platz, die Zapfen sind 1,2 mm hoch).
+Der Marker liegt bündig in der Oberfläche: Nur die ersten zwei Schichten sind
+zweifarbig (schwarze Felder + weißer Rest), alles darüber ist weiß.
+  - halter_<seite>_1_weiss.stl    : Platte, Zunge, Bügel (weiß)
+  - halter_<seite>_2_schwarz.stl  : Markerfelder, 0–0,4 mm (schwarz)
   - halter_<seite>.3mf            : beide zusammen, Farben vorbelegt
   - passprobe_<seite>.stl         : 4 mm hoher Ring vom Bügel – erst damit die Passform testen
 
 Drucken: Markerseite liegt auf dem Druckbett (so liegt die Datei bereits).
   WICHTIG: im Slicer nicht drehen/automatisch ausrichten. Steht die Platte hoch,
   wechselt die Farbe in jeder Schicht.
-  Ein Extruder: weiß starten, Pause/Farbwechsel auf Schwarz bei 0,6 mm
-                (Schichthöhe 0,2 mm, also vor Schicht 4). Kein Spülturm nötig.
-  Mehrfarbig (AMS/MMU): 3mf laden, Filamente zuweisen – auch dann nur ein Wechsel.
+  Mehrfarbig (AMS/MMU): 3mf laden, Filamente zuweisen. Farbwechsel nur in den
+  ersten zwei Schichten (Schichthöhe 0,2 mm), danach durchgehend weiß.
   Stützen sind nicht nötig: die Lippen des Bügels haben 45°-Fasen.
 
 Aufruf (im Repo-Ordner):
@@ -39,12 +41,14 @@ VORNE_Y = 12.8           # Innenseite der Handfläche
 MARKER = 40.0            # Kantenlänge des schwarzen Quadrats
 RAND = 5.0               # weißer Rand rund um den Marker
 PLATTE = 2.4             # Dicke der weißen Platte
-RELIEF = 0.6             # Tiefe der schwarzen Markerfelder (weiße Deckschicht)
+RELIEF = 0.4             # Dicke der schwarzen Markerfelder (2 Schichten à 0,2 mm)
 BUEGEL_Z = (-38.0, -26.0)  # Höhe des Klemmbügels (zwischen Daumenwurzel und Fingern)
 WAND = 1.8               # Wandstärke des Bügels
 LIPPE = 2.0              # so weit greift der Bügel um die Innenkante
 SPIEL = 0.3              # Luft zwischen Halter und Hand
 FASE_START = 5.0         # so weit unterhalb der Handinnenseite beginnt die 45°-Fase der Lippe
+ZAPFEN_HOEHE = 1.2       # Zapfen in den Schraubensenkungen am Handgelenk (Senkung 6 mm, ca. 1,5 mm frei)
+ZUNGE_RAND = 6.0         # so weit reicht die Zunge seitlich über die Schraubenlöcher hinaus
 ID = {"rechts": 0, "links": 1}
 PALM = {"rechts": "D-Hand&Finger/D02-Palm_right.stl", "links": "D-Hand&Finger/D01-Palm_left.stl"}
 DAUMEN = {"rechts": "D-Hand&Finger/D13-R-Thumb_rotator_right.stl", "links": "D-Hand&Finger/D13-Thumb_rotator.stl"}
@@ -62,6 +66,21 @@ def kante(palm, z):
     return s.vertices[:, 0].min(), s.vertices[:, 0].max()
 
 
+def schraubenloecher(palm):
+    """Mittelpunkte (x, z) der beiden Schraubensenkungen am Handgelenk (Handrücken)."""
+    s = palm.section(plane_origin=[0, RUECKEN_Y + 1.0, 0], plane_normal=[0, 1, 0])
+    flaeche, _ = s.to_2D(to_2D=np.array([[1, 0, 0, 0], [0, 0, 1, 0], [0, -1, 0, 0], [0, 0, 0, 1]]))
+    loecher = []
+    for poly in flaeche.polygons_full:
+        for ring in poly.interiors:
+            loch = Polygon(ring)
+            x, z = np.array(ring.coords).mean(0)
+            if 20 < loch.area < 40 and z < -100:        # 6-mm-Senkung nahe am Handgelenk
+                loecher.append((x, z))
+    assert len(loecher) == 2, f"Schraubenlöcher nicht gefunden: {loecher}"
+    return sorted(loecher)
+
+
 def bauen(seite, stls, druckausrichtung=True):
     palm = trimesh.load(os.path.join(stls, PALM[seite]))
     daumen = trimesh.load(os.path.join(stls, DAUMEN[seite]))
@@ -75,6 +94,18 @@ def bauen(seite, stls, druckausrichtung=True):
     y_innen = RUECKEN_Y - SPIEL
     weiss = [kasten(mitte_x - seite_platte / 2, mitte_x + seite_platte / 2,
                     y_innen - PLATTE - RELIEF, y_innen, z_unten, z_oben)]
+
+    # Zunge bis zu den Schrauben am Handgelenk, mit zwei Zapfen in den Senkungen
+    loecher = schraubenloecher(palm)
+    xs = [x for x, _ in loecher]
+    z_loch = loecher[0][1]
+    weiss.append(kasten(min(xs) - ZUNGE_RAND, max(xs) + ZUNGE_RAND,
+                        y_innen - PLATTE - RELIEF, y_innen, z_loch - ZUNGE_RAND, z_unten + 1))
+    for x, z in loecher:
+        zapfen = trimesh.creation.cylinder(radius=3.0, height=ZAPFEN_HOEHE + SPIEL, sections=48)
+        zapfen.apply_transform(trimesh.transformations.rotation_matrix(np.pi / 2, [1, 0, 0]))
+        zapfen.apply_translation([x, y_innen + (ZAPFEN_HOEHE + SPIEL) / 2, z])
+        weiss.append(zapfen)   # Durchmesser wird unten beim Abziehen der Hand auf 5,4 mm gekürzt
 
     # Klemmbügel: Rückenteil, zwei Seitenwände, zwei Lippen um die Innenkante.
     # Die Handfläche wird nach oben breiter – Wände und Lippen folgen der Kante schräg.
@@ -137,7 +168,7 @@ def bauen(seite, stls, druckausrichtung=True):
                 # Blick von außen (+y-Richtung): rechts = +x, oben = +z
                 # 0,1 mm größer: Felder, die sich nur an einer Ecke berühren, überlappen
                 # sauber (sonst entstehen unsaubere Ecken im Netz)
-                u = 0.1
+                u = 0.05
                 schwarz.append(kasten(x0 + c * feld - u, x0 + (c + 1) * feld + u, y_aussen - RELIEF, y_aussen,
                                       z_top - (r + 1) * feld - u, z_top - r * feld + u))
     schwarz = trimesh.boolean.union(schwarz, engine="manifold")
@@ -153,22 +184,15 @@ def bauen(seite, stls, druckausrichtung=True):
     for m in (halter, schwarz):
         m.apply_translation(verschiebung)
 
-    # In zwei Farben zerlegen (ein Farbwechsel):
-    #   0 … RELIEF   weiß, mit Löchern an den schwarzen Markerfeldern
-    #   darüber      schwarz (schaut durch die Löcher = schwarze Felder)
+    # In zwei Farben zerlegen: schwarze Felder (nur 0 … RELIEF), alles andere weiß
     b0, b1 = halter.bounds
-
-    def schicht(z0, z1):
-        return kasten(b0[0] - 1, b1[0] + 1, b0[1] - 1, b1[1] + 1, z0, z1)
-
-    vorne = trimesh.boolean.intersection([halter, schicht(-1, RELIEF)], engine="manifold")
-    vorne = trimesh.boolean.difference([vorne, schwarz], engine="manifold")
-    rest = trimesh.boolean.intersection([halter, schicht(RELIEF, b1[2] + 1)], engine="manifold")
+    felder = trimesh.boolean.intersection([halter, schwarz], engine="manifold")
+    koerper = trimesh.boolean.difference([halter, schwarz], engine="manifold")
     # Passprobe: 4 mm breiter Streifen aus der Mitte des Bügels (einfarbig)
     mitte_buegel = (BUEGEL_Z[1] - BUEGEL_Z[0]) / 2
     streifen = kasten(b0[0] - 1, b1[0] + 1, mitte_buegel - 2, mitte_buegel + 2, -1, b1[2] + 1)
     probe = trimesh.boolean.intersection([halter, streifen], engine="manifold")
-    return (vorne, rest), probe
+    return (koerper, felder), probe
 
 
 def main():

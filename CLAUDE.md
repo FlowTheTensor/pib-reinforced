@@ -183,9 +183,11 @@ Bewegungen werden in Webots per RL gelernt und dann auf den echten pib übertrag
    auf der OAK (kein YOLO vorerst). RL bleibt vorerst ohne Kamera.
    Marker-Halter: `kalibrierung/marker_halter_erzeugen.py` (aus pib-stls V4.0.2,
    Handrücken = −y-Seite der Palm-STL, flach bei y = −14). Klemmbügel bei z −38…−26
-   (zwischen Daumenwurzel und Fingern), schnappt um die abgerundete Kante. Nur EIN
-   Farbwechsel (weiß 0–0,6 mit Löchern, schwarz Rest); Markerseite muss auf dem Bett
-   liegen, sonst Farbwechsel in jeder Schicht. Nicht real
+   (zwischen Daumenwurzel und Fingern), schnappt um die abgerundete Kante. Version 1 gedruckt
+   (03.12.): rutschte Richtung Handgelenk (Hand verjüngt sich), schwarze Brücken unsauber.
+   Version 2: Zunge bis zu den Schraubensenkungen am Handgelenk (Ø 6 mm, Kopf ca. 1,5 mm
+   versenkt), zwei Zapfen 1,2 mm hoch → in allen Richtungen fixiert; Marker bündig, schwarz nur
+   in den ersten 2 Schichten (0–0,4 mm), Rest weiß (AMS). Markerseite muss auf dem Bett liegen. Nicht real
    getestet – zuerst `passprobe_<seite>.stl` drucken. Lippen mit 45°-Fase: ohne Stützen druckbar.
 1. Stufe 1 trainieren (300k Schritte), Galerie und Erfolgsquote prüfen
 2. Stufe 2: Greifen und Anheben als RL-Aufgabe (Finger in die Aktion)
