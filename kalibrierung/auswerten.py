@@ -7,7 +7,8 @@ Für jede Haltung kennen wir
 Der Zwilling sagt voraus, wo die Hand sein müsste. Gesucht sind die Werte, mit denen
 Vorhersage und Messung am besten übereinstimmen (Ausgleichsrechnung, kleinste Quadrate):
   - Nullpunkt-Versatz von shoulder_horizontal, upper_arm_rotation, elbow
-  - Lage der Kamera im Rumpf
+  - Lage der Kamera im Kopf (bewegt sich der Kopf, wird seine Stellung mit eingerechnet;
+    die Drehrichtung der Kopfmotoren wird dabei mit bestimmt)
   - Lage des Markers auf der Hand (er klebt nicht exakt dort, wo das Modell ihn vermutet)
 Nicht trennbar und deshalb nicht bestimmt:
   - shoulder_vertical: dreht den ganzen Arm um die Schulterachse – das sieht für die Kamera
@@ -39,6 +40,9 @@ MIT_VERSATZ = ARM[1:4]
 MM_PRO_RAD = 100.0             # Gewichtung: 1 rad Drehfehler zählt wie 100 mm Lagefehler
 kin = Kinematik()
 handflaeche = kin.kette("urdf_palm_right")      # schnell: nur die Kette bis zur Hand
+kamerateil = kin.kette("urdf_camera_link")       # Kette bis zur Kamera (über die Kopfgelenke)
+KOPF = {"turn_head_motor": "head_horizontal", "tilt_forward_motor": "head_vertical"}
+VORZEICHEN_KOMBIS = [(1, 1), (1, -1), (-1, 1), (-1, -1)]   # Drehrichtung der Kopfmotoren noch ungeprüft
 
 
 def matrix(rvec, t):
@@ -58,6 +62,15 @@ def hand(cerebra, versatz_grad):
     return T
 
 
+def kopf(messung, vz):
+    """Lage des Kamera-Bauteils (4x4, mm) für die Kopfstellung einer Messung."""
+    grad = messung.get("kopf_grad", {})
+    w = {KOPF[m]: v * np.radians(grad.get(m, 0.0)) for m, v in zip(KOPF, vz)}
+    T = kamerateil(w, grenzen_beachten=False).copy()
+    T[:3, 3] *= 1000
+    return T
+
+
 def kamera_geschaetzt():
     """Startwert: Kamera am Kamera-Bauteil des Modells, Blick nach vorn (OpenCV: x rechts, y unten, z vorn)."""
     T = kin.lagen()["urdf_camera_link"].copy()
@@ -70,35 +83,53 @@ def zerlegen(x):
     return x[:3], matrix(x[3:6], x[6:9]), matrix(x[9:12], x[12:15])
 
 
-def fehler(x, messungen):
-    versatz, T_bk, T_hm = zerlegen(x)          # Basis->Kamera, Hand->Marker
+SKALIERT = ARM[:5]          # mit --skala: diese Gelenke dürfen mehr/weniger drehen als befohlen
+
+
+def fehler(x, messungen, vz=(1, 1)):
+    versatz, T_tk, T_hm = zerlegen(x)          # Kamerateil->Kamera, Hand->Marker
+    skala = x[15:]                              # leer ohne --skala
     r = []
     for m in messungen:
-        vorhersage = hand(m["cerebra_grad"], versatz) @ T_hm
-        gemessen = T_bk @ matrix(m["rvec"], m["tvec_mm"])
+        c = dict(m["cerebra_grad"])
+        for g, s in zip(SKALIERT, skala):
+            c[g] = c[g] * (1 + s)               # echter Winkel = befohlener Winkel · (1 + s)
+        vorhersage = hand(c, versatz) @ T_hm
+        gemessen = kopf(m, vz) @ T_tk @ matrix(m["rvec"], m["tvec_mm"])
         r.extend(vorhersage[:3, 3] - gemessen[:3, 3])
         dR = vorhersage[:3, :3].T @ gemessen[:3, :3]
         r.extend(cv2.Rodrigues(dR)[0].ravel() * MM_PRO_RAD)
+    r.extend(np.asarray(skala) * 20)            # sanft bei 1 halten: 1 % Abweichung kostet 0,2 mm
     return np.array(r)
 
 
-def startwerte(messungen):
-    T_bk = kamera_geschaetzt()
+def startwerte(messungen, vz):
+    T_tk = np.linalg.inv(kopf({}, vz)) @ kamera_geschaetzt()
     # Marker auf der Hand: aus jeder Messung zurückrechnen und mitteln
-    Ts = [np.linalg.inv(hand(m["cerebra_grad"], np.zeros(3))) @ T_bk @ matrix(m["rvec"], m["tvec_mm"])
+    Ts = [np.linalg.inv(hand(m["cerebra_grad"], np.zeros(3))) @ kopf(m, vz) @ T_tk @ matrix(m["rvec"], m["tvec_mm"])
           for m in messungen]
     t = np.mean([T[:3, 3] for T in Ts], axis=0)
     u, _, vt = np.linalg.svd(np.mean([T[:3, :3] for T in Ts], axis=0))
     r_hm = cv2.Rodrigues(u @ vt)[0].ravel()
-    r_bk = cv2.Rodrigues(T_bk[:3, :3])[0].ravel()
-    return np.concatenate([np.zeros(3), r_bk, T_bk[:3, 3], r_hm, t])
+    r_tk = cv2.Rodrigues(T_tk[:3, :3])[0].ravel()
+    return np.concatenate([np.zeros(3), r_tk, T_tk[:3, 3], r_hm, t])
 
 
-def auswerten(messungen):
-    x0 = startwerte(messungen)
-    los = least_squares(fehler, x0, args=(messungen,), loss="soft_l1", f_scale=10.0)
-    versatz, T_bk, T_hm = zerlegen(los.x)
-    r = fehler(los.x, messungen).reshape(-1, 6)
+def auswerten(messungen, mit_skala=False):
+    # Hat sich der Kopf bewegt, alle vier Drehrichtungen der Kopfmotoren ausprobieren
+    kopf_bewegt = any(any(v != 0 for v in m.get("kopf_grad", {}).values()) for m in messungen)
+    beste = None
+    for vz in (VORZEICHEN_KOMBIS if kopf_bewegt else VORZEICHEN_KOMBIS[:1]):
+        x0 = np.concatenate([startwerte(messungen, vz), np.zeros(len(SKALIERT) if mit_skala else 0)])
+        los = least_squares(fehler, x0, args=(messungen, vz), loss="soft_l1", f_scale=10.0)
+        if kopf_bewegt:
+            print(f"  Kopf-Drehrichtungen {vz}: Restfehler {los.cost:.0f}")
+        if beste is None or los.cost < beste[0].cost:
+            beste = (los, vz)
+    los, vz = beste
+    versatz, T_tk, T_hm = zerlegen(los.x)
+    T_bk = kopf({}, vz) @ T_tk                  # Kameralage bei geradem Kopf
+    r = fehler(los.x, messungen, vz)[:6 * len(messungen)].reshape(-1, 6)
     # Unsicherheit der Versätze aus der Jacobi-Matrix (grobe Schätzung)
     J = los.jac
     s2 = np.sum(los.fun ** 2) / max(1, len(los.fun) - len(los.x))
@@ -107,8 +138,10 @@ def auswerten(messungen):
     except np.linalg.LinAlgError:
         unsicher = np.full(3, np.nan)
     return {"versatz_grad": dict(zip(MIT_VERSATZ, np.round(versatz, 1).tolist())),
+            "skala": dict(zip(SKALIERT, np.round(1 + los.x[15:], 3).tolist())) if mit_skala else "nicht geschätzt",
+            "kopf_vorzeichen": dict(zip(KOPF, vz)) if kopf_bewegt else "Kopf nicht bewegt",
             "unsicherheit_grad": dict(zip(MIT_VERSATZ, np.round(unsicher, 1).tolist())),
-            "kamera_in_basis_mm": np.round(T_bk[:3, 3], 1).tolist(),
+            "kamera_in_basis_mm (Kopf gerade)": np.round(T_bk[:3, 3], 1).tolist(),
             "kamera_drehung": np.round(T_bk[:3, :3], 4).tolist(),
             "marker_in_hand_mm": np.round(T_hm[:3, 3], 1).tolist(),
             "restfehler_lage_mm": np.round(np.linalg.norm(r[:, :3], axis=1), 1).tolist(),
@@ -123,13 +156,16 @@ def simulieren():
     T_bk = kamera_geschaetzt() @ matrix([0.03, -0.05, 0.02], [15, -10, 20])
     T_hm = matrix([0, -np.pi / 2, 0], [-14, -47, -26]) @ matrix([0, 0, 0.2], [3, -5, 2])
     messungen = []
-    for p in posen:
+    vz_wahr = (-1, 1)
+    T_tk = np.linalg.inv(kopf({}, vz_wahr)) @ T_bk
+    for i, p in enumerate(posen):
         c = {m: p[m] for m in ARM}
-        T_km = np.linalg.inv(T_bk) @ hand(c, wahr) @ T_hm
+        k = {"turn_head_motor": [0, -15, 15][i % 3], "tilt_forward_motor": [0, 15, 30][i % 3]}
+        T_km = np.linalg.inv(kopf({"kopf_grad": k}, vz_wahr) @ T_tk) @ hand(c, wahr) @ T_hm
         T_km = T_km @ matrix(rng.normal(0, np.radians(1.0), 3), rng.normal(0, 2.0, 3))   # Messrauschen
-        messungen.append({"cerebra_grad": c, "rvec": cv2.Rodrigues(T_km[:3, :3])[0].ravel().tolist(),
+        messungen.append({"cerebra_grad": c, "kopf_grad": k, "rvec": cv2.Rodrigues(T_km[:3, :3])[0].ravel().tolist(),
                           "tvec_mm": T_km[:3, 3].tolist()})
-    print("wahrer Versatz (Grad):", dict(zip(MIT_VERSATZ, wahr)))
+    print("wahrer Versatz (Grad):", dict(zip(MIT_VERSATZ, wahr)), " Kopf-Drehrichtungen:", vz_wahr)
     return messungen
 
 
@@ -137,13 +173,15 @@ def main():
     a = argparse.ArgumentParser()
     a.add_argument("messung", nargs="?", help="messung.json von kalibrierung_aufnehmen.py")
     a.add_argument("--simulieren", action="store_true")
+    a.add_argument("--skala", action="store_true",
+                   help="zusätzlich schätzen, ob Gelenke mehr oder weniger drehen als befohlen (braucht viele Haltungen)")
     args = a.parse_args()
     if args.simulieren:
         messungen = simulieren()
     else:
         messungen = json.load(open(args.messung, encoding="utf-8"))["messungen"]
     print(f"{len(messungen)} Haltungen")
-    e = auswerten(messungen)
+    e = auswerten(messungen, args.skala)
     print(json.dumps(e, indent=1, ensure_ascii=False))
     if not args.simulieren:
         ziel = os.path.join(os.path.dirname(os.path.abspath(args.messung)), "ergebnis.json")

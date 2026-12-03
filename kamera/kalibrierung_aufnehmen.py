@@ -5,7 +5,8 @@ jedes Mal die Lage des Markers auf dem Handrücken.
 Läuft auf dem Raspberry Pi (Kamera und rosbridge sind dort). Ablauf je Haltung:
   1. Haltung über /apply_joint_trajectory anfahren (wie Cerebra)
   2. warten, bis der Arm ruhig ist
-  3. Marker in vielen Bildern messen, Mittelwert und Streuung speichern
+  3. Marker in vielen Bildern messen, Mittelwert und Streuung speichern.
+     Ist er nicht im Bild, sucht pib ihn mit dem Kopf (Kopfstellung wird mitgespeichert).
 Das Livebild läuft dabei wie bei marker_live.py unter http://pib.local:8080
 
 Ergebnis: messung_<datum>.json (Cerebra-Winkel + Markerlage je Haltung) und je Haltung ein Bild.
@@ -37,6 +38,12 @@ ARM = ["shoulder_vertical_right", "shoulder_horizontal_right", "upper_arm_right_
 GRUNDPOSE = {"shoulder_vertical_right": -90, "shoulder_horizontal_right": -90, "upper_arm_right_rotation": 0,
              "elbow_right": 55, "lower_arm_right_rotation": 0, "wrist_right": 0}
 KOPF = {"turn_head_motor": 0, "tilt_forward_motor": 0}
+# Kopfsuche: ist der Marker nicht im Bild, probiert pib diese Kopfstellungen (Grad, relativ zur
+# letzten, in dieser Reihenfolge). Beide Richtungen, weil die Drehrichtung der Kopfmotoren im
+# Modell noch nicht geprüft ist. Gefundene Kopfstellung bleibt für die nächste Haltung stehen.
+KOPF_SUCHE = [(0, 15), (0, -15), (0, 30), (0, -30), (15, 15), (-15, 15), (15, -15), (-15, -15),
+              (15, 0), (-15, 0), (0, 45), (0, -45), (15, 30), (-15, 30), (15, -30), (-15, -30)]
+KOPF_GRENZE = 50
 
 
 class Arm:
@@ -104,6 +111,22 @@ def messen(bilder, K, D, anzahl, marker_id=0, max_bilder=150):
             "streuung_mm": t.std(axis=0).round(2).tolist(), "bilder": len(tvecs)}, bild
 
 
+def kopf_suchen(arm, bilder, K, D):
+    """Bewegt den Kopf in kleinen Schritten, bis der Marker im Bild ist. Gibt True bei Erfolg."""
+    start = {m: arm.jetzt[m] for m in KOPF}
+    for dreh, neig in KOPF_SUCHE:
+        ziel = {"turn_head_motor": float(np.clip(start["turn_head_motor"] + dreh, -KOPF_GRENZE, KOPF_GRENZE)),
+                "tilt_forward_motor": float(np.clip(start["tilt_forward_motor"] + neig, -KOPF_GRENZE, KOPF_GRENZE))}
+        arm.fahren(ziel, dauer=0.8, schritte=4)
+        time.sleep(0.8)
+        probe, _ = messen(bilder, K, D, anzahl=3, max_bilder=20)
+        if probe is not None:
+            print(f"  Marker gefunden mit Kopf {ziel}")
+            return True
+    arm.fahren(start, dauer=0.8, schritte=4)
+    return False
+
+
 def main():
     a = argparse.ArgumentParser()
     a.add_argument("--posen", default=os.path.join(HIER, "posen_rechts.json"),
@@ -117,6 +140,7 @@ def main():
     a.add_argument("--fokus", type=int, default=None)
     a.add_argument("--schritte", type=int, default=20, help="Zwischenschritte je Bewegung (1 = direkt)")
     a.add_argument("--ausfuehrlich", action="store_true", help="jeden Befehl mit Antwort anzeigen")
+    a.add_argument("--ohne-kopfsuche", action="store_true", help="Kopf bleibt gerade")
     args = a.parse_args()
 
     posen = json.load(open(args.posen, encoding="utf-8"))["posen"]
@@ -143,19 +167,22 @@ def main():
                 break
             arm.fahren(pose)
             time.sleep(args.warten)
-            m, bild = messen(bilder, K, D, args.bilder)
+            m, bild = messen(bilder, K, D, args.bilder, max_bilder=40)
+            if m is None and not args.ohne_kopfsuche and kopf_suchen(arm, bilder, K, D):
+                m, bild = messen(bilder, K, D, args.bilder)
             cv2.imwrite(os.path.join(ordner, f"haltung_{nr:02d}.jpg"), bild)
             if m is None:
                 print("  Marker nicht gesehen – Haltung wird übersprungen")
                 continue
             print(f"  Marker bei {np.round(np.array(m['tvec_mm']) / 10, 1)} cm, Streuung {m['streuung_mm']} mm")
-            ergebnis["messungen"].append({"cerebra_grad": pose, **m})
+            kopf = {k: round(arm.jetzt[k], 1) for k in KOPF}
+            ergebnis["messungen"].append({"cerebra_grad": pose, "kopf_grad": kopf, **m})
             json.dump(ergebnis, open(os.path.join(ordner, "messung.json"), "w"), indent=1)
     except KeyboardInterrupt:
         print("\nAbgebrochen.")
     finally:
         print("Zurück in die Grundpose.")
-        arm.fahren(GRUNDPOSE, dauer=4.0)
+        arm.fahren({**GRUNDPOSE, **KOPF}, dauer=4.0)
         time.sleep(1)
         arm.ros.terminate()
     print(f"\n{len(ergebnis['messungen'])} Haltungen gemessen -> {ordner}/messung.json")

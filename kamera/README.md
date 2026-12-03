@@ -83,6 +83,9 @@ zerlegt, damit alle Gelenke gleichzeitig ankommen und der Arm genau diesen Weg n
    cd ~/pib-kamera && source venv/bin/activate
    python kalibrierung_aufnehmen.py
    ```
+   Mit diesem pib-backend: `python kalibrierung_aufnehmen.py --einheit centi` (siehe unten).
+   Ist der Marker nicht im Bild, sucht pib ihn mit dem Kopf (kleine Schritte nach oben/unten/
+   links/rechts); die Kopfstellung wird mitgespeichert und in der Auswertung eingerechnet.
 3. Vor jeder Haltung fragt das Skript nach (Enter = anfahren, `q` = abbrechen). Beim ersten
    Durchgang danebenstehen und zuschauen! Strg+C bricht ab und fährt zurück in die Grundpose.
    Wenn alles passt, läuft es mit `--auto` ohne Nachfrage durch.
@@ -96,6 +99,9 @@ zerlegt, damit alle Gelenke gleichzeitig ankommen und der Arm genau diesen Weg n
 
 Einheit: Das Skript schickt Radiant (pib-backend ab Oktober 2026). Bei einem älteren Backend
 `--einheit centi` angeben – vorher mit dem Viewer prüfen (siehe `viewer/README.md`).
+
+Mit `--skala` schätzt die Auswertung zusätzlich, ob Gelenke weniger oder mehr drehen als befohlen
+(braucht möglichst alle 15 Haltungen).
 
 Die Auswertung bestimmt die Nullpunkt-Versätze von shoulder_horizontal, upper_arm_rotation und
 elbow sowie die Lage von Kamera und Marker. Probe ohne Messung: `python kalibrierung\auswerten.py

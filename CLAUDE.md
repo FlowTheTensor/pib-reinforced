@@ -140,6 +140,13 @@ Bewegungen werden in Webots per RL gelernt und dann auf den echten pib übertrag
   und Markerlage; shoulder_vertical nicht trennbar von Kameralage (fix 0; Brust-Marker ID 2 könnte
   helfen), lower_arm/wrist stecken in Markerlage. Simulation: findet Versätze auf ~1° genau.
   `pib_kinematik.py`: Vorwärtskinematik aus viewer/modell/pib4.json, `kette()` schnell.
+- Messung 1 (03.12., 8 von 15 Haltungen, Kopf gerade; Rest außerhalb des Bildes): ohne Skala
+  Restfehler bis 60 mm. Mit Skala und ohne Haltungen 5/6 (Ausreißer, 44–55 mm): Restfehler 4–10 mm,
+  2–4°; Ellbogen-Versatz ca. −16° (passt zu Beobachtung 10–20°), Skalen 0,80 (sh_vert) … 0,95 –
+  Gelenke drehen offenbar weniger als befohlen. Kamera blickt laut Schätzung ~15–20° nach oben →
+  Kopfsuche in kalibrierung_aufnehmen.py eingebaut (Kopfwinkel werden gespeichert, auswerten.py
+  rechnet Kopfkette des Zwillings ein und bestimmt die Kopf-Drehrichtungen). Zu wenig Daten für
+  belastbare Werte → kompletter Lauf mit Kopfsuche nötig.
 
 ## Bekannte Stolpersteine (Details in docs/02)
 
