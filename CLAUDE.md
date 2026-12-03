@@ -204,6 +204,9 @@ Bewegungen werden in Webots per RL gelernt und dann auf den echten pib übertrag
   Kamerafehler), Handnormale/Finger, Griff, letzte Aktion (23). Aktion 6 Gelenk-Deltas + Griff.
   Headless getestet: Feder hält (0,1 cm), Würfel in die Hand + Finger zu → meist gehalten, Training läuft
   (~20 Schritte/s inkl. SAC). pib_kinematik-FK stimmt exakt mit Webots überein.
+- Cloud-Training Übergabe (03./04.12.2026, SAC, 200k Schritte ≈ 1,7 h): Testerfolg (10 feste Übergaben) 0 % bis 20k,
+  10–30 % bei 30–60k, 50 % bei 80–100k, 70–80 % bei 120–140k, Einbruch 40–50 % bei 160–180k (eine Selbstkollision),
+  80 % bei 200k; Training success_rate ~0,75–0,8. Checkpoint cloudtest_200000 nur in der Cloud (nicht committet).
 - Headless in der Cloud: xvfb-run webots --batch --mode=fast --no-rendering + webots-controller (USER, WEBOTS_HOME setzen).
 
 ## Bekannte Stolpersteine (Details in docs/02)
