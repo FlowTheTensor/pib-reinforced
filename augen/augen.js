@@ -124,7 +124,7 @@ const augen = [augeBauen(), augeBauen()];
 
 // ------------------------------------------------------------------ Einstellungen
 const einst = {
-  iris: speicher.lesen("iris", PARAM.get("iris") ? "#" + PARAM.get("iris") : "#3f6d8e"),
+  iris: speicher.lesen("iris", PARAM.get("iris") ? "#" + PARAM.get("iris") : "#c8102e"),   // Schulfarbe Rot
   abstand: +speicher.lesen("abstand", 2.35),
   groesse: +speicher.lesen("groesse", 1),
   hoehe: +speicher.lesen("hoehe", 0.1),
@@ -163,20 +163,22 @@ window.addEventListener("dblclick", einstellungenUmschalten);
 
 // ------------------------------------------------------------------ Wohin schauen?
 // Ziel ist ein Punkt im Raum vor dem Bildschirm (Einheiten der Szene: Augapfel-Radius = 1;
-// der Bildschirm ist z = 0, der Betrachter steht bei z ≈ +12 … +25).
-const ziel = new THREE.Vector3(0, 0, 18);           // dorthin schauen die Augen gerade
-const wunsch = new THREE.Vector3(0, 0, 18);         // dorthin sollen sie
+// der Bildschirm ist z = 0, ein Betrachter in 1 m Entfernung steht bei z = 25).
+const PRO_METER = 25;                               // Szeneneinheiten je Meter (Augapfel-Radius 1 ≈ 4 cm)
+const KAMERA_UEBER_AUGEN = 0.08 * PRO_METER;        // die OAK sitzt etwa 8 cm über den Augen
+const ziel = new THREE.Vector3(0, 0, PRO_METER);    // dorthin schauen die Augen gerade
+const wunsch = new THREE.Vector3(0, 0, PRO_METER);  // dorthin sollen sie
 let letzteEingabe = -1e9;                           // Zeitpunkt der letzten Maus/Gesichts-Meldung
 let quelleAktiv = false;
 
 window.addEventListener("pointermove", (e) => {
   if (!$("maus").checked || quelleAktiv) return;
   const x = (e.clientX / innerWidth) * 2 - 1, y = -((e.clientY / innerHeight) * 2 - 1);
-  // Mauszeiger auf eine Ebene vor dem Bildschirm abbilden (dort „steht“ der Betrachter)
-  const strahl = new THREE.Raycaster();
-  strahl.setFromCamera(new THREE.Vector2(x, y), kamera);
-  const p = strahl.ray.intersectPlane(new THREE.Plane(new THREE.Vector3(0, 0, 1), -6), new THREE.Vector3());
-  if (p) { wunsch.copy(p); letzteEingabe = performance.now(); }
+  // Maus wie eine Person in 60 cm Abstand behandeln: Bildschirmrand ≈ 30° zur Seite, 20° nach oben/unten
+  const d = 0.6 * PRO_METER;
+  wunsch.set(x * Math.tan(0.52) * d, y * Math.tan(0.35) * d, d);
+  letzteEingabe = performance.now();
+
 });
 
 // Gesichtsquelle abfragen (falls angegeben), ca. 15-mal pro Sekunde
@@ -188,10 +190,11 @@ async function quelleAbfragen() {
     $("status").textContent = `Gesichtsquelle: ${QUELLE} – ${g ? "Gesicht erkannt" : "niemand"}`;
     quelleAktiv = !!g;
     if (g) {
-      const abstand = (g.abstand_m ?? 1.2) * 12;    // 1 m ≈ 12 Szeneneinheiten (Augapfel ≈ 4 cm)
+      const abstand = (g.abstand_m ?? 1.2) * PRO_METER;
       // Die Kamera schaut in dieselbe Richtung wie der Bildschirm: rechts im Kamerabild
       // ist vom Betrachter aus links → x spiegeln.
-      wunsch.set(-g.u * abstand * 0.55, g.v * abstand * 0.42 + 1.5, abstand);
+      // Bildwinkel der OAK-D Lite (Farbkamera, 16:9): waagerecht ±34,5° (tan = 0,69), senkrecht ±21° (tan = 0,39)
+      wunsch.set(-g.u * abstand * 0.69, g.v * abstand * 0.39 + KAMERA_UEBER_AUGEN, abstand);
       letzteEingabe = performance.now();
     }
   } catch {
@@ -207,7 +210,7 @@ let naechsterBlick = 0;
 function umsehen(jetzt) {
   if (!$("umsehen").checked || jetzt - letzteEingabe < 4000 || jetzt < naechsterBlick) return;
   const geradeaus = Math.random() < 0.35;
-  wunsch.set(geradeaus ? 0 : (Math.random() - 0.5) * 16, geradeaus ? 0.5 : (Math.random() - 0.4) * 7, 14);
+  wunsch.set(geradeaus ? 0 : (Math.random() - 0.5) * 30, geradeaus ? 1 : (Math.random() - 0.4) * 14, PRO_METER);
   naechsterBlick = jetzt + 1500 + Math.random() * 3000;
 }
 
@@ -245,15 +248,17 @@ function bild(jetzt) {
   ziel.lerp(soll, 1 - Math.exp(-k * dt));
 
   const offen = lidOffen(jetzt);
-  const naehe = THREE.MathUtils.clamp((ziel.z - 6) / 14, 0, 1);               // nah = kleine Pupille
+  const naehe = THREE.MathUtils.clamp(1 - (ziel.z - 0.3 * PRO_METER) / (1.5 * PRO_METER), 0, 1);   // nah = kleine Pupille
   const pupille = 0.42 + 0.06 * Math.sin(jetzt / 2300) + 0.05 * naehe;
   for (const a of augen) {
     a.halter.updateMatrixWorld();
     a.apfel.lookAt(ziel);
-    // Blickwinkel begrenzen (Augen sollen nicht „wegkippen“)
+    // Natürliche Grenzen: ein menschliches Auge dreht bequem etwa ±25° zur Seite, 17° nach oben und
+    // 20° nach unten. Weich begrenzt (tanh): je näher an der Grenze, desto langsamer – kein hartes Anschlagen.
     const e = new THREE.Euler().setFromQuaternion(a.apfel.quaternion, "YXZ");
-    e.x = THREE.MathUtils.clamp(e.x, -0.5, 0.5);
-    e.y = THREE.MathUtils.clamp(e.y, -0.65, 0.65);
+    const weich = (w, max) => max * Math.tanh(w / max);
+    e.y = weich(e.y, 0.44);
+    e.x = e.x < 0 ? weich(e.x, 0.3) : weich(e.x, 0.35);         // x < 0: nach oben
     a.apfel.quaternion.setFromEuler(e);
     const g = a.halter.userData.groesse ?? 1;
     a.halter.scale.set(g, g * Math.max(0.06, offen), g);

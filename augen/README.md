@@ -1,7 +1,8 @@
 # pib – Augen
 
 Zwei Augen für pibs Gesichts-Bildschirm: weißer Hintergrund, Augäpfel mit Iris, Pupille und
-Glanzpunkten (three.js). Die Augen schauen auf einen Punkt im Raum, blinzeln von selbst, machen
+Glanzpunkten (three.js), Iris in der Schulfarbe Rot. Blickwinkel in natürlichen Grenzen (seitlich ±25°,
+oben 17°, unten 20°, weich begrenzt). Die Augen schauen auf einen Punkt im Raum, blinzeln von selbst, machen
 kleine Mikrobewegungen und sehen sich um, wenn niemand da ist. Nachfolger von
 [pib-eyes-facetrack](https://github.com/FlowTheTensor/pib-eyes-facetrack) (Pygame).
 
@@ -37,4 +38,10 @@ im Vollbild öffnen:
 chromium-browser --kiosk --noerrdialogs --disable-infobars http://localhost:8000/augen/
 ```
 
-Offen: der Gesichts-Dienst für die OAK-D (liefert `gesicht.json`).
+Die Kamera-Seite liefert `kamera/personen_folgen.py` (Personenerkennung auf der OAK-D, Port 8081):
+
+```bash
+chromium-browser --kiosk --noerrdialogs "http://localhost:8000/augen/?quelle=http://localhost:8081/gesicht.json"
+```
+
+Im Viewer (`viewer/`) zeigt pibs Bildschirm dieselben Augen; dort folgen sie dem Mauszeiger.

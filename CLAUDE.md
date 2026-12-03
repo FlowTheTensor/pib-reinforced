@@ -137,6 +137,19 @@ Bewegungen werden in Webots per RL gelernt und dann auf den echten pib übertrag
   Handfläche (Layer 1/2 = nur Handteile), Blick auf die Handfläche, Finger oben; Finger ziehen = Bildpunkt
   folgt der Maus (Pixel-Jacobi, Daumen: stretch + opposition). Design: Akzent Rot (--akzent), Schullogo, hell/dunkel.
 
+## Augen (03.12.2026)
+
+- `augen/`: three.js-Vollbildseite für pibs Bildschirm (Nachfolger pib-eyes-facetrack): weiß, Augäpfel mit roter
+  Iris (#c8102e, Textur per Canvas), Glanzpunkte, dunkler Rand, Blinzeln, Mikrosakkaden, Umsehen. Blick weich
+  begrenzt (tanh: seitlich 0,44 rad, oben 0,3, unten 0,35). Einheiten: 25 je Meter. Quelle `?quelle=…/gesicht.json`
+  ({"gesicht": {u, v, abstand_m}}), sonst Maus. Iris/Pupille: RingGeometry auf Kugel projiziert (CircleGeometry
+  versinkt in der Kugel). Kiosk: chromium --kiosk.
+- `kamera/personen_folgen.py` (Weg 1 vom Nutzer gewählt): depthai v3 SpatialDetectionNetwork, Modell
+  `luxonis/yolov6-nano:r2-coco-512x288`, Monos 640×480, setDepthAlign(CAM_A), Kopf = oberste 10 % des Kastens,
+  nächste Person mit Vorzug für die bisherige; HTTP 8081 (CORS) /gesicht.json, /personen.json, / Livebild.
+  `--test` ohne Kamera. Mit echter OAK noch NICHT getestet.
+- Viewer: Bildschirm-Augen auf dem Gesicht (Schalter „Augen auf dem Bildschirm“), folgen der Maus.
+
 ## Kamera (03.12.2026)
 
 - Marker kleben dauerhaft auf beiden Handrücken (auch zur Veranschaulichung für Schüler).

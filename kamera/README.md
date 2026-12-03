@@ -7,6 +7,7 @@ Später kommen Würfel (Farbflächen + Tiefe) und die Kalibrierung dazu.
 | --- | --- |
 | `marker_live.py` | Marker erkennen, Lage relativ zur Kamera, Livebild im Browser |
 | `kalibrierung_aufnehmen.py` | rechten Arm automatisch durch 15 Haltungen fahren und den Marker messen |
+| `personen_folgen.py` | Personen erkennen (Netz läuft auf der OAK), Kopf der nächsten Person für die Augen melden |
 
 ## Einmalig auf dem Raspberry Pi einrichten
 
@@ -106,3 +107,29 @@ Mit `--skala` schätzt die Auswertung zusätzlich, ob Gelenke weniger oder mehr 
 Die Auswertung bestimmt die Nullpunkt-Versätze von shoulder_horizontal, upper_arm_rotation und
 elbow sowie die Lage von Kamera und Marker. Probe ohne Messung: `python kalibrierung\auswerten.py
 --simulieren` (findet erfundene Versätze auf ca. 1° genau wieder).
+
+## Personen verfolgen (für die Augen)
+
+`personen_folgen.py` erkennt Personen mit einem YOLOv6-nano-Netz direkt auf der Kamera; die
+Stereokameras messen die Entfernung dazu. Der Pi rechnet nur noch aus, wo der Kopf der nächsten Person
+ist, und stellt das für die Augen-Seite bereit (`augen/`, siehe dort).
+
+```bash
+scp kamera\personen_folgen.py pib@pib.local:~/pib-kamera/          # vom PC aus
+# auf dem Pi (Kamera-Container vorher stoppen):
+cd ~/pib-kamera && source venv/bin/activate
+python personen_folgen.py
+```
+
+- Livebild mit Kästen: `http://pib.local:8081` (rot = wird angeschaut, Punkt = Kopf)
+- Für die Augen: `http://pib.local:8081/gesicht.json`
+- Ohne Kamera ausprobieren: `python personen_folgen.py --test` (künstliche Person läuft hin und her)
+- Beim ersten Start lädt depthai das Netz aus dem Internet und speichert es zwischen.
+
+Augen im Vollbild auf pibs Bildschirm, gesteuert von der Kamera:
+
+```bash
+chromium-browser --kiosk --noerrdialogs "http://localhost:8000/augen/?quelle=http://localhost:8081/gesicht.json"
+```
+(Die Seite liefert der Viewer-Webserver auf Port 8000 aus, siehe `viewer/README.md`; den Ordner
+`augen/` dafür mit nach `~/pib-viewer/` kopieren.)

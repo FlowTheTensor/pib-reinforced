@@ -125,6 +125,7 @@ function aufbauen(knoten, eltern, stlOrdner, hand, gelenk = null) {
     const material = new THREE.MeshStandardMaterial({ color: standard ? 0xffffff : new THREE.Color(...knoten.farbe),
                                                       roughness: 0.75, vertexColors: true });
     if (knoten.stl === "urdf_body.stl") unterhalbGrau(material, -0.405);   // Band unten am Rumpf und Sockel
+    if (knoten.stl === "urdf_head.stl") gesichtGruppe = eltern;             // hier kommen die Bildschirm-Augen hin
     const mesh = new THREE.Mesh(new THREE.BufferGeometry(), material);
     eltern.add(mesh);
     if (hand) { mesh.userData.hand = hand; mesh.userData.gelenk = gelenk; greifbar.push(mesh); }
@@ -157,7 +158,7 @@ function groesseAnpassen() {
   kamera.updateProjectionMatrix();
 }
 window.addEventListener("resize", groesseAnpassen);
-renderer.setAnimationLoop(() => { renderer.render(szene, kamera); handfensterZeichnen(); });
+renderer.setAnimationLoop(() => { gesichtAktualisieren(); renderer.render(szene, kamera); handfensterZeichnen(); });
 
 // ------------------------------------------------------------------ 2. Motoren und Regler
 let zuordnung;
@@ -650,6 +651,108 @@ function fingerLoslassen(f, ev) {
   if ($("autoSenden").checked) senden(z.motoren);
 }
 
+// ------------------------------------------------------------------ 3c. Augen auf pibs Bildschirm
+//
+// Wie die Seite augen/ auf dem echten pib: weißer Bildschirm, zwei Augen mit roter Iris. Hier folgen
+// sie dem Mauszeiger – in natürlichen Grenzen (seitlich ±25°, oben 17°, unten 20°, weich begrenzt).
+// Alles liegt in den Koordinaten der Kopf-STL (x quer, z oben, −y nach vorn).
+
+let gesichtGruppe = null;
+const gesicht = { flaeche: null, augen: [], maus: new THREE.Vector2(), mausZeit: -1e9,
+                  blick: new THREE.Vector2(), blinzelStart: -1, naechstesBlinzeln: 0 };
+const AUGE_R = 0.024;
+
+renderer.domElement.addEventListener("pointermove", (ev) => {
+  const r = renderer.domElement.getBoundingClientRect();
+  gesicht.maus.set(((ev.clientX - r.left) / r.width) * 2 - 1, -((ev.clientY - r.top) / r.height) * 2 + 1);
+  gesicht.mausZeit = performance.now();
+});
+
+function rundesRechteck(x0, y0, x1, y1, r) {
+  const f = new THREE.Shape();
+  f.moveTo(x0 + r, y0); f.lineTo(x1 - r, y0); f.quadraticCurveTo(x1, y0, x1, y0 + r);
+  f.lineTo(x1, y1 - r); f.quadraticCurveTo(x1, y1, x1 - r, y1); f.lineTo(x0 + r, y1);
+  f.quadraticCurveTo(x0, y1, x0, y1 - r); f.lineTo(x0, y0 + r); f.quadraticCurveTo(x0, y0, x0 + r, y0);
+  return f;
+}
+
+function rotIris() {
+  const c = document.createElement("canvas"); c.width = c.height = 128;
+  const g = c.getContext("2d"), v = g.createRadialGradient(64, 64, 10, 64, 64, 64);
+  v.addColorStop(0, "#e2566a"); v.addColorStop(0.5, "#c8102e"); v.addColorStop(0.88, "#6e0a1a"); v.addColorStop(1, "#1a0508");
+  g.fillStyle = v; g.fillRect(0, 0, 128, 128);
+  for (let i = 0; i < 160; i++) {
+    const w = Math.random() * Math.PI * 2;
+    g.strokeStyle = `rgba(${Math.random() < 0.5 ? "255,255,255" : "0,0,0"},${0.08 + Math.random() * 0.1})`;
+    g.beginPath(); g.moveTo(64 + Math.cos(w) * 18, 64 + Math.sin(w) * 18); g.lineTo(64 + Math.cos(w) * 54, 64 + Math.sin(w) * 54); g.stroke();
+  }
+  const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace;
+  return t;
+}
+
+function gesichtBauen() {
+  if (!gesichtGruppe) return;
+  const flaeche = new THREE.Group();                     // Ebene des Bildschirms: lokal x quer, y oben, +z nach vorn
+  flaeche.rotation.x = Math.PI / 2;
+  flaeche.position.y = -0.0937;
+  gesichtGruppe.add(flaeche);
+  const flach = (geo, farbe, z, extra = {}) => {
+    const m = new THREE.Mesh(geo, new THREE.MeshBasicMaterial({ color: farbe, ...extra }));
+    m.position.z = z;
+    return m;
+  };
+  flaeche.add(flach(new THREE.ShapeGeometry(rundesRechteck(-0.0765, 0.108, 0.0765, 0.2265, 0.014)), 0xffffff, 0));
+  const irisTex = rotIris();
+  for (const x of [-0.034, 0.034]) {
+    const auge = new THREE.Group();
+    auge.position.set(x, 0.168, 0);
+    auge.add(flach(new THREE.CircleGeometry(AUGE_R * 1.1, 48), 0x24272c, 0.0003));    // Rand
+    auge.add(flach(new THREE.CircleGeometry(AUGE_R, 48), 0xf4f5f7, 0.0005));           // Augapfel
+    const iris = new THREE.Group();
+    iris.add(flach(new THREE.CircleGeometry(AUGE_R * 0.5, 40), 0xffffff, 0.0007, { map: irisTex }));
+    iris.add(flach(new THREE.CircleGeometry(AUGE_R * 0.22, 32), 0x050607, 0.0009));    // Pupille
+    auge.add(iris);
+    const glanz = flach(new THREE.CircleGeometry(AUGE_R * 0.11, 20), 0xffffff, 0.0011);
+    glanz.position.set(-AUGE_R * 0.22, AUGE_R * 0.26, 0.0011);
+    auge.add(glanz);
+    flaeche.add(auge);
+    gesicht.augen.push({ auge, iris });
+  }
+  gesicht.flaeche = flaeche;
+  $("augenZeigen").onchange = () => { flaeche.visible = $("augenZeigen").checked; };
+  flaeche.visible = $("augenZeigen").checked;
+}
+
+function gesichtAktualisieren() {
+  if (!gesicht.flaeche?.visible) return;
+  const jetzt = performance.now();
+  welt.updateMatrixWorld(true);
+  const kopf = gesicht.flaeche.getWorldPosition(new THREE.Vector3());
+  // Ziel: Punkt auf dem Strahl unter dem Mauszeiger, auf halbem Weg zwischen Betrachter und pib.
+  // Ohne Maus (5 s): pib schaut den Betrachter an.
+  const ziel = kamera.position.clone();
+  if (jetzt - gesicht.mausZeit < 5000) {
+    const strahl = new THREE.Raycaster();
+    strahl.setFromCamera(gesicht.maus, kamera);
+    strahl.ray.at(kamera.position.distanceTo(kopf) * 0.5, ziel);
+  }
+  const inv = gesicht.flaeche.matrixWorld.clone().invert();
+  const d = ziel.applyMatrix4(inv);                      // Ziel in Bildschirm-Koordinaten (+z = nach vorn)
+  const weich = (w, max) => max * Math.tanh(w / max);
+  const seite = weich(Math.atan2(d.x, Math.max(1e-3, d.z)), 0.44);
+  const hoch = Math.atan2(d.y, Math.max(1e-3, d.z));
+  const soll = new THREE.Vector2(seite, hoch > 0 ? weich(hoch, 0.3) : weich(hoch, 0.35));
+  gesicht.blick.lerp(soll, 0.2);
+  // Blinzeln alle 2,5–7 s
+  if (jetzt > gesicht.naechstesBlinzeln) { gesicht.blinzelStart = jetzt; gesicht.naechstesBlinzeln = jetzt + 2500 + Math.random() * 4500; }
+  const t = (jetzt - gesicht.blinzelStart) / 180, offen = t >= 0 && t <= 1 ? Math.abs(1 - 2 * t) ** 1.5 : 1;
+  for (const { auge, iris } of gesicht.augen) {
+    iris.position.set(Math.sin(gesicht.blick.x) * AUGE_R * 0.6, Math.sin(gesicht.blick.y) * AUGE_R * 0.6, 0);
+    iris.scale.set(Math.cos(gesicht.blick.x), Math.cos(gesicht.blick.y), 1);   // schräg gesehen: schmaler
+    auge.scale.y = Math.max(0.08, offen);
+  }
+}
+
 // ------------------------------------------------------------------ 4. rosbridge
 let ros = null, dienst = null, thema = null, sendetGerade = false;
 
@@ -829,6 +932,7 @@ await new Promise((r) => setTimeout(r, 0));  // Geometrien sind jetzt eingesetzt
 kollisionVorbereiten();
 kollisionPruefen();
 handfensterBauen();
+gesichtBauen();
 
 // Für Tests und eigene Experimente in der Browser-Konsole
 window.pib = { kamera, greifbar, handfenster, ikZiehen, motorSetzen, poseSetzen, cerebra, gesendet, ik, handLage, koerper, kollisionPruefen,
