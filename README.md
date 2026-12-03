@@ -27,6 +27,7 @@ ins Spiel, wenn eine gelernte Bewegung auf den echten pib übertragen wird.
 1. [Webots unter Windows installieren](docs/01-webots-windows.md)
 2. [pib-Simulation mit ROS 2 in WSL starten](docs/02-pib-simulation-ros2-wsl.md) – inkl. aller Stolpersteine
 3. [Reinforcement Learning: pib lernt greifen](docs/03-reinforcement-learning.md)
+4. [pib 4 Viewer: 3D-Ansicht im Browser, Steuerung über ROS 2](viewer/README.md)
 
 Für RL allein reichen Schritt 1 und 3.
 

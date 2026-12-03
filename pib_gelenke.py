@@ -33,6 +33,19 @@ RECHTER_ARM = {
 }
 
 
+# Linker Arm: noch NICHT am echten pib geprüft. Vermutung: gleiche Cerebra-Werte ergeben die
+# gespiegelte Pose (also auch elbow_left in Cerebra invertiert). Hergeleitet aus den
+# gespiegelten Gelenkachsen des Zwillings.
+LINKER_ARM = {
+    "shoulder_vertical_left": ("shoulder_vertical_left", -1),
+    "shoulder_horizontal_left": ("shoulder_horizontal_left", +1),
+    "upper_arm_left_rotation": ("upper_arm_left", +1),
+    "elbow_left": ("elbow_left", -1),
+    "lower_arm_left_rotation": ("forearm_left", +1),
+    "wrist_left": ("wrist_left", +1),
+}
+
+
 def cerebra_zu_zwilling(grad):
     """{Cerebra-Motor: Grad} -> {Zwilling-Gelenk: Radiant}"""
     return {RECHTER_ARM[m][0]: RECHTER_ARM[m][1] * math.radians(w) for m, w in grad.items()}

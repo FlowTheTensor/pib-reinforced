@@ -315,7 +315,7 @@ PROTO pib [
                                 RotationalMotor {
                                   name "elbow_left"
                                   maxVelocity 20.0
-                                  minPosition -0.7853981633974483
+                                  minPosition -1.0
                                   maxPosition 1.5707963267948966
                                   maxTorque 10.0
                                 }
@@ -388,8 +388,8 @@ PROTO pib [
                                             RotationalMotor {
                                               name "wrist_left"
                                               maxVelocity 20.0
-                                              minPosition -0.5235987755982988
-                                              maxPosition 0.5235987755982988
+                                              minPosition -1.05
+                                              maxPosition 1.05
                                               maxTorque 10.0
                                             }
                                             PositionSensor {

@@ -108,6 +108,17 @@ Bewegungen werden in Webots per RL gelernt und dann auf den echten pib übertrag
   Fingermotoren über ROS2 `apply_joint_trajectory`; `run-imitation.sh` stoppt `multirepo-ros-camera-1`.
 - ros2_oak_d_lite (Foxy, 2023) veraltet; py-openCV_tutorials = einfache Einstiegsskripte (Farberkennung).
 
+## Viewer (03.12.2026)
+
+- `viewer/`: three.js-Seite, Modell aus `protos/pib_original.proto` (`viewer/modell_erzeugen.py` →
+  `modell/pib4.json`, `modell/zuordnung.json`), Regler in Cerebra-Grad, rosbridge per roslibjs.
+  Zwilling: Topic `/joint_trajectory` (Zwilling-Winkel, rad). Echter pib: Dienst
+  `/apply_joint_trajectory` (`datatypes/ApplyJointTrajectory`), Einheit wählbar rad/Hundertstel Grad.
+  Je Nachricht ein Motor (passt zu altem und neuem Format). Mitlesen von `/joint_trajectory`.
+  Start: im Repo-Ordner `python -m http.server 8000`, `http://localhost:8000/viewer/` (nicht über
+  https, sonst blockiert ws://). Linker Arm gespiegelt vermutet (`LINKER_ARM` in pib_gelenke.py).
+  Onshape-Modell des Nutzers enthält Druckstützen → nicht verwendet. Test: Playwright + Fake-rosbridge.
+
 ## Bekannte Stolpersteine (Details in docs/02)
 
 - pib-backend `pibsim_webots`: Mesh-Pfade `/app/ros2_ws/…` → `resources/`;

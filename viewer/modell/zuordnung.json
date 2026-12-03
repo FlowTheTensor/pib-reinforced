@@ -1,0 +1,284 @@
+{
+ "hinweis": "Cerebra-Grad -> Zwilling: winkel = vorzeichen * cerebra + versatz. Nur 'geprueft' = am echten pib getestet (rechter Arm, 03.12.2026); linker Arm gespiegelt vermutet; Cerebra-Einstellung dabei: nur elbow_right invertiert.",
+ "grundpose": {
+  "shoulder_vertical_right": -90,
+  "shoulder_horizontal_right": -90,
+  "elbow_right": 55,
+  "shoulder_vertical_left": -90,
+  "shoulder_horizontal_left": -90,
+  "elbow_left": 55
+ },
+ "gruppen": [
+  {
+   "name": "Kopf",
+   "motoren": [
+    "turn_head_motor",
+    "tilt_forward_motor"
+   ]
+  },
+  {
+   "name": "Rechter Arm",
+   "motoren": [
+    "shoulder_vertical_right",
+    "shoulder_horizontal_right",
+    "upper_arm_right_rotation",
+    "elbow_right",
+    "lower_arm_right_rotation",
+    "wrist_right"
+   ]
+  },
+  {
+   "name": "Rechte Hand",
+   "motoren": [
+    "thumb_right_opposition",
+    "thumb_right_stretch",
+    "index_right_stretch",
+    "middle_right_stretch",
+    "ring_right_stretch",
+    "pinky_right_stretch"
+   ]
+  },
+  {
+   "name": "Linker Arm",
+   "motoren": [
+    "shoulder_vertical_left",
+    "shoulder_horizontal_left",
+    "upper_arm_left_rotation",
+    "elbow_left",
+    "lower_arm_left_rotation",
+    "wrist_left"
+   ]
+  },
+  {
+   "name": "Linke Hand",
+   "motoren": [
+    "thumb_left_opposition",
+    "thumb_left_stretch",
+    "index_left_stretch",
+    "middle_left_stretch",
+    "ring_left_stretch",
+    "pinky_left_stretch"
+   ]
+  }
+ ],
+ "motoren": {
+  "turn_head_motor": {
+   "gelenke": [
+    "head_horizontal"
+   ],
+   "vorzeichen": 1,
+   "versatz": 0,
+   "geprueft": false
+  },
+  "tilt_forward_motor": {
+   "gelenke": [
+    "head_vertical"
+   ],
+   "vorzeichen": 1,
+   "versatz": 0,
+   "geprueft": false
+  },
+  "shoulder_vertical_right": {
+   "gelenke": [
+    "shoulder_vertical_right"
+   ],
+   "vorzeichen": 1,
+   "versatz": 0,
+   "geprueft": true
+  },
+  "shoulder_horizontal_right": {
+   "gelenke": [
+    "shoulder_horizontal_right"
+   ],
+   "vorzeichen": -1,
+   "versatz": 0,
+   "geprueft": true
+  },
+  "upper_arm_right_rotation": {
+   "gelenke": [
+    "upper_arm_right"
+   ],
+   "vorzeichen": -1,
+   "versatz": 0,
+   "geprueft": true
+  },
+  "elbow_right": {
+   "gelenke": [
+    "elbow_right"
+   ],
+   "vorzeichen": -1,
+   "versatz": 0,
+   "geprueft": true
+  },
+  "lower_arm_right_rotation": {
+   "gelenke": [
+    "forearm_right"
+   ],
+   "vorzeichen": -1,
+   "versatz": 0,
+   "geprueft": true
+  },
+  "wrist_right": {
+   "gelenke": [
+    "wrist_right"
+   ],
+   "vorzeichen": 1,
+   "versatz": 0,
+   "geprueft": true
+  },
+  "shoulder_vertical_left": {
+   "gelenke": [
+    "shoulder_vertical_left"
+   ],
+   "vorzeichen": -1,
+   "versatz": 0,
+   "geprueft": false
+  },
+  "shoulder_horizontal_left": {
+   "gelenke": [
+    "shoulder_horizontal_left"
+   ],
+   "vorzeichen": 1,
+   "versatz": 0,
+   "geprueft": false
+  },
+  "upper_arm_left_rotation": {
+   "gelenke": [
+    "upper_arm_left"
+   ],
+   "vorzeichen": 1,
+   "versatz": 0,
+   "geprueft": false
+  },
+  "elbow_left": {
+   "gelenke": [
+    "elbow_left"
+   ],
+   "vorzeichen": -1,
+   "versatz": 0,
+   "geprueft": false
+  },
+  "lower_arm_left_rotation": {
+   "gelenke": [
+    "forearm_left"
+   ],
+   "vorzeichen": 1,
+   "versatz": 0,
+   "geprueft": false
+  },
+  "wrist_left": {
+   "gelenke": [
+    "wrist_left"
+   ],
+   "vorzeichen": 1,
+   "versatz": 0,
+   "geprueft": false
+  },
+  "thumb_right_opposition": {
+   "gelenke": [
+    "thumb_right_opposition"
+   ],
+   "vorzeichen": 0.5,
+   "versatz": 45,
+   "geprueft": false
+  },
+  "thumb_right_stretch": {
+   "gelenke": [
+    "thumb_right_proximal",
+    "thumb_right_distal"
+   ],
+   "vorzeichen": 0.5,
+   "versatz": 45,
+   "geprueft": false
+  },
+  "index_right_stretch": {
+   "gelenke": [
+    "index_right_proximal",
+    "index_right_distal"
+   ],
+   "vorzeichen": 0.5,
+   "versatz": 45,
+   "geprueft": false
+  },
+  "middle_right_stretch": {
+   "gelenke": [
+    "middle_right_proximal",
+    "middle_right_distal"
+   ],
+   "vorzeichen": 0.5,
+   "versatz": 45,
+   "geprueft": false
+  },
+  "ring_right_stretch": {
+   "gelenke": [
+    "ring_right_proximal",
+    "ring_right_distal"
+   ],
+   "vorzeichen": 0.5,
+   "versatz": 45,
+   "geprueft": false
+  },
+  "pinky_right_stretch": {
+   "gelenke": [
+    "pinky_right_proximal",
+    "pinky_right_distal"
+   ],
+   "vorzeichen": 0.5,
+   "versatz": 45,
+   "geprueft": false
+  },
+  "thumb_left_opposition": {
+   "gelenke": [
+    "thumb_left_opposition"
+   ],
+   "vorzeichen": 0.5,
+   "versatz": 45,
+   "geprueft": false
+  },
+  "thumb_left_stretch": {
+   "gelenke": [
+    "thumb_left_proximal",
+    "thumb_left_distal"
+   ],
+   "vorzeichen": 0.5,
+   "versatz": 45,
+   "geprueft": false
+  },
+  "index_left_stretch": {
+   "gelenke": [
+    "index_left_proximal",
+    "index_left_distal"
+   ],
+   "vorzeichen": 0.5,
+   "versatz": 45,
+   "geprueft": false
+  },
+  "middle_left_stretch": {
+   "gelenke": [
+    "middle_left_proximal",
+    "middle_left_distal"
+   ],
+   "vorzeichen": 0.5,
+   "versatz": 45,
+   "geprueft": false
+  },
+  "ring_left_stretch": {
+   "gelenke": [
+    "ring_left_proximal",
+    "ring_left_distal"
+   ],
+   "vorzeichen": 0.5,
+   "versatz": 45,
+   "geprueft": false
+  },
+  "pinky_left_stretch": {
+   "gelenke": [
+    "pinky_left_proximal",
+    "pinky_left_distal"
+   ],
+   "vorzeichen": 0.5,
+   "versatz": 45,
+   "geprueft": false
+  }
+ }
+}
