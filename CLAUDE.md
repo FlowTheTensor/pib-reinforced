@@ -117,9 +117,11 @@ Bewegungen werden in Webots per RL gelernt und dann auf den echten pib übertrag
 - Workstation: LM Studio belegt Port 1234 → Webots dort auf Port 1235
   (`port="1235"` in `WebotsLauncher` und `WebotsController` von `pib_launch.py`,
   Firewall-Regel für 1235). LM Studio nicht umstellen (Open WebUI hängt daran).
-- Gelenk-Limits rechter Arm (rad): shoulder_vertical/horizontal ±1.57,
-  upper_arm ±1.57, elbow −0.785…1.57, wrist ±0.52 – identisch mit den echten
-  Servos (pib-backend `seed_profiles/pib5advanced.py`).
+- Gelenk-Limits rechter Arm im Zwilling (rad, seit 03.12.2026): shoulder_vertical/horizontal ±1.57,
+  upper_arm ±1.57, elbow −1.0…1.57 (vorher −0.785; Grundpose braucht Cerebra-Ellbogen 55° = −0.96),
+  wrist ±1.05 (vorher ±0.52; echter pib fährt in Cerebra ±90°, mit Spiel). In beiden protos geändert.
+  Grundpose Cerebra rechts: shoulder_vertical −90, shoulder_horizontal −90, elbow 55, Rest 0 →
+  bestätigt die Vorzeichen. Ellbogen-Nullpunkt evtl. 10–20° Versatz (echt gestreckt bei ~55–65°).
 - Drehrichtungen echter pib vs. Zwilling: siehe `pib_gelenke.py` (03.12.2026 geprüft).
 - Webots-Bounding-Objects: keine Pose in Pose erlaubt, Transformationen verrechnen.
 - Selbstkollision: Kontakt-IDs über Motor → Gelenk → endPoint auf Bauteilnamen

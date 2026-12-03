@@ -6,6 +6,11 @@ Abgleich am 03.12.2026 (rechter Arm, pib 4 Edu):
     Unterarm zeigt schräg nach oben, die Handfläche nach vorn – echt wie im Zwilling.
   - Einige Gelenke drehen im Zwilling andersherum. Die Vorzeichen unten stammen aus
     Einzeltests (jedes Gelenk +30°) und wurden mit einer ganzen Pose bestätigt.
+  - Bestätigt mit der Grundpose (Cerebra: shoulder_vertical −90, shoulder_horizontal −90,
+    elbow 55, Rest 0): Arm hängt fast gestreckt, Handfläche zum Körper – im Zwilling ebenso.
+  - Ellbogen: Gestreckt ist der echte Arm bei ca. Cerebra +55…65°, im Zwilling bei −45°
+    (Unterarm bei 0 dort 45° schräg hoch, echt eher 55–65°). Möglicher Versatz 10–20°,
+    noch nicht eingerechnet – klärt die Marker-Kalibrierung.
   - Achtung Handgelenk: Am echten pib bewegt sich die Hand bis ca. ±30° kaum
     (Spiel in der Mechanik), sichtbar erst ab ca. 60°. Das ist hier NICHT
     eingerechnet – das klärt die Kalibrierung mit dem ArUco-Marker.

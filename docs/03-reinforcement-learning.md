@@ -15,7 +15,7 @@ Roboter angelehnt:
 
 | Realismus | Umsetzung |
 | --- | --- |
-| Gelenkgrenzen | wie die echten Servos (Schulter, Oberarm ±90°, Ellbogen −45° bis 90°, Handgelenk ±30°) |
+| Gelenkgrenzen | wie der echte pib (Schulter, Oberarm ±90°, Ellbogen −57° bis 90°, Handgelenk ±60°; Drehrichtungen siehe `pib_gelenke.py`) |
 | Tempo | Servos drehen mit ca. 100 °/s, Befehle ca. 15-mal pro Sekunde |
 | Selbstkollision | einfache Kollisionsquader, Berührung von Rumpf, Kopf oder linkem Arm beendet die Episode |
 | Umwelt | Würfel verschoben oder Podest getroffen: Strafe, Episode endet |
