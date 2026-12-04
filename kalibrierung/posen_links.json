@@ -1,0 +1,216 @@
+{
+ "seite": "links",
+ "hinweis": "Cerebra-Grad, linker Arm; Kopf je Haltung unter 'kopf' (Cerebra-Grad, mit anfahren). Start und Ende in der Grundpose, Reihenfolge einhalten (Wege im Zwilling auf Kollision geprüft).",
+ "posen": [
+  {
+   "shoulder_vertical_left": 25,
+   "shoulder_horizontal_left": 32,
+   "upper_arm_left_rotation": -40,
+   "elbow_left": 31,
+   "lower_arm_left_rotation": -60,
+   "wrist_left": 0,
+   "kopf": {
+    "turn_head_motor": -35.0,
+    "tilt_forward_motor": -5.0
+   },
+   "abstand_cm": 45.7,
+   "schraeg_grad": 41.0
+  },
+  {
+   "shoulder_vertical_left": 85,
+   "shoulder_horizontal_left": 39,
+   "upper_arm_left_rotation": -34,
+   "elbow_left": 15,
+   "lower_arm_left_rotation": -87,
+   "wrist_left": 0,
+   "kopf": {
+    "turn_head_motor": -35.0,
+    "tilt_forward_motor": -25.0
+   },
+   "abstand_cm": 60.6,
+   "schraeg_grad": 49.7
+  },
+  {
+   "shoulder_vertical_left": 89,
+   "shoulder_horizontal_left": 25,
+   "upper_arm_left_rotation": -15,
+   "elbow_left": 54,
+   "lower_arm_left_rotation": -39,
+   "wrist_left": 0,
+   "kopf": {
+    "turn_head_motor": -35.0,
+    "tilt_forward_motor": -25.0
+   },
+   "abstand_cm": 49.6,
+   "schraeg_grad": 52.0
+  },
+  {
+   "shoulder_vertical_left": 84,
+   "shoulder_horizontal_left": -25,
+   "upper_arm_left_rotation": -18,
+   "elbow_left": 28,
+   "lower_arm_left_rotation": -88,
+   "wrist_left": 0,
+   "kopf": {
+    "turn_head_motor": -35.0,
+    "tilt_forward_motor": -5.0
+   },
+   "abstand_cm": 49.8,
+   "schraeg_grad": 54.5
+  },
+  {
+   "shoulder_vertical_left": 42,
+   "shoulder_horizontal_left": -16,
+   "upper_arm_left_rotation": -65,
+   "elbow_left": 57,
+   "lower_arm_left_rotation": -88,
+   "wrist_left": 0,
+   "kopf": {
+    "turn_head_motor": -35.0,
+    "tilt_forward_motor": -15.0
+   },
+   "abstand_cm": 45.1,
+   "schraeg_grad": 37.1
+  },
+  {
+   "shoulder_vertical_left": 4,
+   "shoulder_horizontal_left": -6,
+   "upper_arm_left_rotation": -90,
+   "elbow_left": 57,
+   "lower_arm_left_rotation": -27,
+   "wrist_left": 0,
+   "kopf": {
+    "turn_head_motor": -35.0,
+    "tilt_forward_motor": -15.0
+   },
+   "abstand_cm": 47.6,
+   "schraeg_grad": 52.7
+  },
+  {
+   "shoulder_vertical_left": -38,
+   "shoulder_horizontal_left": 55,
+   "upper_arm_left_rotation": -83,
+   "elbow_left": 45,
+   "lower_arm_left_rotation": -37,
+   "wrist_left": 0,
+   "kopf": {
+    "turn_head_motor": -25.0,
+    "tilt_forward_motor": 35.0
+   },
+   "abstand_cm": 22.4,
+   "schraeg_grad": 50.1
+  },
+  {
+   "shoulder_vertical_left": 28,
+   "shoulder_horizontal_left": 78,
+   "upper_arm_left_rotation": -79,
+   "elbow_left": 44,
+   "lower_arm_left_rotation": -26,
+   "wrist_left": 0,
+   "kopf": {
+    "turn_head_motor": 0.0,
+    "tilt_forward_motor": -25.0
+   },
+   "abstand_cm": 32.5,
+   "schraeg_grad": 51.3
+  },
+  {
+   "shoulder_vertical_left": 39,
+   "shoulder_horizontal_left": 88,
+   "upper_arm_left_rotation": -75,
+   "elbow_left": -16,
+   "lower_arm_left_rotation": -77,
+   "wrist_left": 0,
+   "kopf": {
+    "turn_head_motor": -15.0,
+    "tilt_forward_motor": -25.0
+   },
+   "abstand_cm": 50.8,
+   "schraeg_grad": 52.3
+  },
+  {
+   "shoulder_vertical_left": -11,
+   "shoulder_horizontal_left": 89,
+   "upper_arm_left_rotation": -42,
+   "elbow_left": 24,
+   "lower_arm_left_rotation": -82,
+   "wrist_left": 0,
+   "kopf": {
+    "turn_head_motor": -15.0,
+    "tilt_forward_motor": 35.0
+   },
+   "abstand_cm": 22.4,
+   "schraeg_grad": 42.7
+  },
+  {
+   "shoulder_vertical_left": -52,
+   "shoulder_horizontal_left": 64,
+   "upper_arm_left_rotation": -81,
+   "elbow_left": -23,
+   "lower_arm_left_rotation": -83,
+   "wrist_left": 0,
+   "kopf": {
+    "turn_head_motor": -35.0,
+    "tilt_forward_motor": 35.0
+   },
+   "abstand_cm": 40.0,
+   "schraeg_grad": 52.8
+  },
+  {
+   "shoulder_vertical_left": 72,
+   "shoulder_horizontal_left": 80,
+   "upper_arm_left_rotation": 27,
+   "elbow_left": 54,
+   "lower_arm_left_rotation": -87,
+   "wrist_left": 0,
+   "kopf": {
+    "turn_head_motor": -35.0,
+    "tilt_forward_motor": -5.0
+   },
+   "abstand_cm": 47.3,
+   "schraeg_grad": 43.4
+  },
+  {
+   "shoulder_vertical_left": 88,
+   "shoulder_horizontal_left": -46,
+   "upper_arm_left_rotation": 51,
+   "elbow_left": 26,
+   "lower_arm_left_rotation": -85,
+   "wrist_left": 0,
+   "kopf": {
+    "turn_head_motor": -35.0,
+    "tilt_forward_motor": 35.0
+   },
+   "abstand_cm": 29.6,
+   "schraeg_grad": 28.9
+  },
+  {
+   "shoulder_vertical_left": 85,
+   "shoulder_horizontal_left": -83,
+   "upper_arm_left_rotation": 24,
+   "elbow_left": 31,
+   "lower_arm_left_rotation": -29,
+   "wrist_left": 0,
+   "kopf": {
+    "turn_head_motor": -25.0,
+    "tilt_forward_motor": 35.0
+   },
+   "abstand_cm": 23.4,
+   "schraeg_grad": 49.1
+  },
+  {
+   "shoulder_vertical_left": 79,
+   "shoulder_horizontal_left": -44,
+   "upper_arm_left_rotation": -36,
+   "elbow_left": 59,
+   "lower_arm_left_rotation": -18,
+   "wrist_left": 0,
+   "kopf": {
+    "turn_head_motor": -35.0,
+    "tilt_forward_motor": -5.0
+   },
+   "abstand_cm": 46.4,
+   "schraeg_grad": 53.2
+  }
+ ]
+}

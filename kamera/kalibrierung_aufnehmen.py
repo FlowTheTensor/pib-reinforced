@@ -1,21 +1,26 @@
 """
-kalibrierung_aufnehmen.py – fährt den rechten Arm durch die Kalibrier-Haltungen und misst
-jedes Mal die Lage des Markers auf dem Handrücken.
+kalibrierung_aufnehmen.py – fährt einen Arm (rechts oder links) durch die Kalibrier-Haltungen und
+misst jedes Mal die Lage des Markers auf dem Handrücken (Marker-ID 0 rechts, 1 links).
 
 Läuft auf dem Raspberry Pi (Kamera und rosbridge sind dort). Ablauf je Haltung:
-  1. Haltung über /apply_joint_trajectory anfahren (wie Cerebra)
+  1. Haltung über /apply_joint_trajectory anfahren (wie Cerebra) – der Kopf dreht und neigt sich
+     gleichzeitig zur Hand (Kopfstellung aus posen_<seite>.json, berechnet im Zwilling)
   2. warten, bis der Arm ruhig ist
   3. Marker in vielen Bildern messen, Mittelwert und Streuung speichern.
-     Ist er nicht im Bild, sucht pib ihn mit dem Kopf (Kopfstellung wird mitgespeichert).
+     Ist er nicht im Bild, probiert pib zuerst die Gegenrichtung beim Kopfdrehen (deren Vorzeichen
+     ist noch nicht am echten pib geprüft und wird dabei festgestellt), dann sucht er weiter.
+     Die tatsächliche Kopfstellung wird mitgespeichert.
 Das Livebild läuft dabei wie bei marker_live.py unter http://pib.local:8080
 
-Ergebnis: messung_<datum>.json (Cerebra-Winkel + Markerlage je Haltung) und je Haltung ein Bild.
+Ergebnis: messung_<datum>_<seite>/messung.json (Cerebra-Winkel + Markerlage je Haltung) und je Haltung ein Bild.
 Die Auswertung (Nullpunkte der Gelenke, Lage der Kamera) folgt am PC.
 
 Vorher: isento-Kamera-Container stoppen (docker stop multirepo-ros-camera-1).
 Aufruf:
-  python kalibrierung_aufnehmen.py                 # vor jeder Haltung Enter drücken
+  python kalibrierung_aufnehmen.py                 # rechter Arm, vor jeder Haltung Enter drücken
+  python kalibrierung_aufnehmen.py --seite links   # linker Arm (Haltungen aus posen_links.json)
   python kalibrierung_aufnehmen.py --auto          # alle Haltungen ohne Nachfrage
+posen_rechts.json / posen_links.json neben dieses Skript kopieren (aus kalibrierung/).
 Benötigt zusätzlich: pip install roslibpy
 """
 import argparse
@@ -33,10 +38,16 @@ import roslibpy
 import marker_live as ml
 
 HIER = os.path.dirname(os.path.abspath(__file__))
-ARM = ["shoulder_vertical_right", "shoulder_horizontal_right", "upper_arm_right_rotation",
-       "elbow_right", "lower_arm_right_rotation", "wrist_right"]
-GRUNDPOSE = {"shoulder_vertical_right": -90, "shoulder_horizontal_right": -90, "upper_arm_right_rotation": 0,
-             "elbow_right": 55, "lower_arm_right_rotation": 0, "wrist_right": 0}
+# Grundpose in Cerebra-Grad (wie GRUNDPOSE in pib_gelenke.py). Links aus den Cerebra-Einstellungen
+# hergeleitet (sv und sh dort invertiert) – das Skript fragt vor dem Start nach.
+SEITEN = {
+    "rechts": {"marker_id": 0, "grundpose": {
+        "shoulder_vertical_right": -90, "shoulder_horizontal_right": -90, "upper_arm_right_rotation": 0,
+        "elbow_right": 55, "lower_arm_right_rotation": 0, "wrist_right": 0}},
+    "links": {"marker_id": 1, "grundpose": {
+        "shoulder_vertical_left": 90, "shoulder_horizontal_left": 90, "upper_arm_left_rotation": 0,
+        "elbow_left": -55, "lower_arm_left_rotation": 0, "wrist_left": 0}},
+}
 KOPF = {"turn_head_motor": 0, "tilt_forward_motor": 0}
 # Kopfsuche: ist der Marker nicht im Bild, probiert pib diese Kopfstellungen (Grad, relativ zur
 # letzten, in dieser Reihenfolge). Beide Richtungen, weil die Drehrichtung der Kopfmotoren im
@@ -111,7 +122,7 @@ def messen(bilder, K, D, anzahl, marker_id=0, max_bilder=150):
             "streuung_mm": t.std(axis=0).round(2).tolist(), "bilder": len(tvecs)}, bild
 
 
-def kopf_suchen(arm, bilder, K, D):
+def kopf_suchen(arm, bilder, K, D, marker_id):
     """Bewegt den Kopf in kleinen Schritten, bis der Marker im Bild ist. Gibt True bei Erfolg."""
     start = {m: arm.jetzt[m] for m in KOPF}
     for dreh, neig in KOPF_SUCHE:
@@ -119,7 +130,7 @@ def kopf_suchen(arm, bilder, K, D):
                 "tilt_forward_motor": float(np.clip(start["tilt_forward_motor"] + neig, -KOPF_GRENZE, KOPF_GRENZE))}
         arm.fahren(ziel, dauer=0.8, schritte=4)
         time.sleep(0.8)
-        probe, _ = messen(bilder, K, D, anzahl=3, max_bilder=20)
+        probe, _ = messen(bilder, K, D, anzahl=3, marker_id=marker_id, max_bilder=20)
         if probe is not None:
             print(f"  Marker gefunden mit Kopf {ziel}")
             return True
@@ -129,11 +140,12 @@ def kopf_suchen(arm, bilder, K, D):
 
 def main():
     a = argparse.ArgumentParser()
-    a.add_argument("--posen", default=os.path.join(HIER, "posen_rechts.json"),
-                   help="Haltungen aus kalibrierung/posen_erzeugen.py")
+    a.add_argument("--seite", choices=SEITEN, default="rechts")
+    a.add_argument("--posen", default=None, help="Haltungen aus kalibrierung/posen_erzeugen.py "
+                                                  "(Standard: posen_<seite>.json neben diesem Skript)")
     a.add_argument("--host", default="localhost", help="rosbridge (auf dem Pi: localhost)")
-    a.add_argument("--einheit", choices=["rad", "centi"], default="rad",
-                   help="rad = pib-backend ab Okt. 2026, centi = ältere (Hundertstel Grad)")
+    a.add_argument("--einheit", choices=["rad", "centi"], default="centi",
+                   help="centi = Hundertstel Grad (pib-backend des Nutzers), rad = pib-backend ab Okt. 2026")
     a.add_argument("--auto", action="store_true", help="ohne Enter vor jeder Haltung")
     a.add_argument("--warten", type=float, default=3.0, help="Sekunden Ruhezeit nach dem Anfahren")
     a.add_argument("--bilder", type=int, default=30, help="Messungen je Haltung")
@@ -143,17 +155,26 @@ def main():
     a.add_argument("--ohne-kopfsuche", action="store_true", help="Kopf bleibt gerade")
     args = a.parse_args()
 
-    posen = json.load(open(args.posen, encoding="utf-8"))["posen"]
+    seite = SEITEN[args.seite]
+    grundpose, marker_id = seite["grundpose"], seite["marker_id"]
+    arm_motoren = list(grundpose)
+    datei = json.load(open(args.posen or os.path.join(HIER, f"posen_{args.seite}.json"), encoding="utf-8"))
+    if datei.get("seite", "rechts") != args.seite:
+        raise SystemExit(f"Die Haltungen sind für den Arm '{datei.get('seite', 'rechts')}', nicht '{args.seite}'.")
+    posen = datei["posen"]
     bilder, K, D = ml.kamera_quelle(args.fokus)
     threading.Thread(target=ThreadingHTTPServer(("", 8080), ml.Ansicht).serve_forever, daemon=True).start()
     print("Livebild: http://pib.local:8080")
-    input("pib muss jetzt in der Grundpose stehen (in Cerebra einstellen). Enter = weiter ")
-    arm = Arm(args.host, args.einheit, {**GRUNDPOSE, **KOPF}, args.schritte, args.ausfuehrlich)
+    print(f"Arm: {args.seite}, Marker-ID {marker_id}. Erwartete Grundpose in Cerebra:")
+    print("  " + ", ".join(f"{m} {w}" for m, w in grundpose.items()))
+    input("pib muss jetzt genau so stehen (in Cerebra prüfen!), Kopf gerade. Enter = weiter, Strg+C = Abbruch ")
+    arm = Arm(args.host, args.einheit, {**grundpose, **KOPF}, args.schritte, args.ausfuehrlich)
+    dreh_vz, dreh_geprueft = 1, False          # Drehrichtung des Kopfes: wird beim ersten Treffer festgestellt
 
     stempel = datetime.now().strftime("%Y%m%d_%H%M")
-    ordner = os.path.join(HIER, f"messung_{stempel}")
+    ordner = os.path.join(HIER, f"messung_{stempel}_{args.seite}")
     os.makedirs(ordner, exist_ok=True)
-    ergebnis = {"datum": stempel, "einheit": args.einheit, "kopf": KOPF,
+    ergebnis = {"datum": stempel, "seite": args.seite, "marker_id": marker_id, "einheit": args.einheit, "kopf": KOPF,
                 "K": K.tolist(), "D": D.tolist(), "marker_mm": ml.MARKER_MM, "messungen": []}
 
     try:
@@ -161,28 +182,44 @@ def main():
         arm.fahren(KOPF, dauer=1.5)
         time.sleep(1)
         for nr, p in enumerate(posen, 1):
-            pose = {m: p[m] for m in ARM}
-            print(f"\nHaltung {nr}/{len(posen)}: {pose}")
+            pose = {m: p[m] for m in arm_motoren}
+            kopf_plan = p.get("kopf", KOPF)
+            kopf_ziel = {"turn_head_motor": dreh_vz * kopf_plan["turn_head_motor"],
+                         "tilt_forward_motor": kopf_plan["tilt_forward_motor"]}
+            print(f"\nHaltung {nr}/{len(posen)}: {pose}, Kopf {kopf_ziel}")
             if not args.auto and input("  Enter = anfahren, q = abbrechen: ").strip().lower() == "q":
                 break
-            arm.fahren(pose)
+            arm.fahren({**pose, **kopf_ziel})          # Arm und Kopf gleichzeitig
             time.sleep(args.warten)
-            m, bild = messen(bilder, K, D, args.bilder, max_bilder=40)
-            if m is None and not args.ohne_kopfsuche and kopf_suchen(arm, bilder, K, D):
-                m, bild = messen(bilder, K, D, args.bilder)
+            m, bild = messen(bilder, K, D, args.bilder, marker_id=marker_id, max_bilder=40)
+            if m is not None and kopf_plan["turn_head_motor"] != 0:
+                dreh_geprueft = True
+            if m is None and not dreh_geprueft and kopf_plan["turn_head_motor"] != 0:
+                # vielleicht dreht der Kopf andersherum als im Zwilling angenommen
+                gegen = {**kopf_ziel, "turn_head_motor": -kopf_ziel["turn_head_motor"]}
+                print(f"  Marker nicht im Bild – probiere Kopf andersherum: {gegen}")
+                arm.fahren(gegen, dauer=1.5, schritte=6)
+                time.sleep(1.0)
+                m, bild = messen(bilder, K, D, args.bilder, marker_id=marker_id, max_bilder=40)
+                if m is not None:
+                    dreh_vz, dreh_geprueft = -dreh_vz, True
+                    print("  -> Kopf dreht am echten pib andersherum; gilt ab jetzt für alle Haltungen")
+            if m is None and not args.ohne_kopfsuche and kopf_suchen(arm, bilder, K, D, marker_id):
+                m, bild = messen(bilder, K, D, args.bilder, marker_id=marker_id)
             cv2.imwrite(os.path.join(ordner, f"haltung_{nr:02d}.jpg"), bild)
             if m is None:
                 print("  Marker nicht gesehen – Haltung wird übersprungen")
                 continue
             print(f"  Marker bei {np.round(np.array(m['tvec_mm']) / 10, 1)} cm, Streuung {m['streuung_mm']} mm")
             kopf = {k: round(arm.jetzt[k], 1) for k in KOPF}
+            ergebnis["kopf_dreh_vorzeichen"] = dreh_vz if dreh_geprueft else "ungeprüft"
             ergebnis["messungen"].append({"cerebra_grad": pose, "kopf_grad": kopf, **m})
             json.dump(ergebnis, open(os.path.join(ordner, "messung.json"), "w"), indent=1)
     except KeyboardInterrupt:
         print("\nAbgebrochen.")
     finally:
         print("Zurück in die Grundpose.")
-        arm.fahren({**GRUNDPOSE, **KOPF}, dauer=4.0)
+        arm.fahren({**grundpose, **KOPF}, dauer=4.0)
         time.sleep(1)
         arm.ros.terminate()
     print(f"\n{len(ergebnis['messungen'])} Haltungen gemessen -> {ordner}/messung.json")

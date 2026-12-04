@@ -17,8 +17,9 @@ Nicht trennbar und deshalb nicht bestimmt:
   - lower_arm_rotation und wrist: stecken in der Markerlage auf der Hand.
 
 Aufruf im Repo-Ordner:
-  python kalibrierung/auswerten.py kamera/messung_<datum>/messung.json
-  python kalibrierung/auswerten.py --simulieren      # Probe mit erfundenen Messfehlern
+  python kalibrierung/auswerten.py kamera/messung_<datum>_<seite>/messung.json   # Seite steht in der Datei
+  python kalibrierung/auswerten.py --simulieren                  # Probe mit erfundenen Messfehlern
+  python kalibrierung/auswerten.py --simulieren --seite links
 """
 import argparse
 import json
@@ -31,15 +32,21 @@ from scipy.optimize import least_squares
 
 HIER = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, os.path.dirname(HIER))
-from pib_gelenke import cerebra_zu_zwilling  # noqa: E402
+from pib_gelenke import ARM as ARME, HANDFLAECHE, cerebra_zu_zwilling  # noqa: E402
 from pib_kinematik import Kinematik  # noqa: E402
 
-ARM = ["shoulder_vertical_right", "shoulder_horizontal_right", "upper_arm_right_rotation",
-       "elbow_right", "lower_arm_right_rotation", "wrist_right"]
-MIT_VERSATZ = ARM[1:4]
 MM_PRO_RAD = 100.0             # Gewichtung: 1 rad Drehfehler zählt wie 100 mm Lagefehler
 kin = Kinematik()
-handflaeche = kin.kette("urdf_palm_right")      # schnell: nur die Kette bis zur Hand
+# Welcher Arm, wird in seite_waehlen() gesetzt (aus der Messdatei oder --seite)
+ARM, MIT_VERSATZ, SKALIERT, handflaeche = None, None, None, None
+
+
+def seite_waehlen(seite):
+    global ARM, MIT_VERSATZ, SKALIERT, handflaeche
+    ARM = list(ARME[seite])                     # sv, sh, upper_arm, elbow, lower_arm, wrist
+    MIT_VERSATZ = ARM[1:4]
+    SKALIERT = ARM[:5]                          # mit --skala: diese Gelenke dürfen mehr/weniger drehen als befohlen
+    handflaeche = kin.kette(HANDFLAECHE[seite])  # schnell: nur die Kette bis zur Hand
 kamerateil = kin.kette("urdf_camera_link")       # Kette bis zur Kamera (über die Kopfgelenke)
 KOPF = {"turn_head_motor": "head_horizontal", "tilt_forward_motor": "head_vertical"}
 VORZEICHEN_KOMBIS = [(1, 1), (1, -1), (-1, 1), (-1, -1)]   # Drehrichtung der Kopfmotoren noch ungeprüft
@@ -53,7 +60,7 @@ def matrix(rvec, t):
 
 
 def hand(cerebra, versatz_grad):
-    """Lage der rechten Handfläche (4x4, mm) für Cerebra-Winkel plus Nullpunkt-Versatz."""
+    """Lage der Handfläche (4x4, mm) für Cerebra-Winkel plus Nullpunkt-Versatz."""
     c = dict(cerebra)
     for m, v in zip(MIT_VERSATZ, versatz_grad):
         c[m] = c[m] + v
@@ -81,9 +88,6 @@ def kamera_geschaetzt():
 
 def zerlegen(x):
     return x[:3], matrix(x[3:6], x[6:9]), matrix(x[9:12], x[12:15])
-
-
-SKALIERT = ARM[:5]          # mit --skala: diese Gelenke dürfen mehr/weniger drehen als befohlen
 
 
 def fehler(x, messungen, vz=(1, 1)):
@@ -148,19 +152,19 @@ def auswerten(messungen, mit_skala=False):
             "restfehler_drehung_grad": np.round(np.degrees(np.linalg.norm(r[:, 3:], axis=1) / MM_PRO_RAD), 1).tolist()}
 
 
-def simulieren():
+def simulieren(seite):
     """Erfundene Messungen mit bekannten Fehlern – prüft, ob die Auswertung sie wiederfindet."""
     rng = np.random.default_rng(0)
-    posen = json.load(open(os.path.join(HIER, "posen_rechts.json"), encoding="utf-8"))["posen"]
+    posen = json.load(open(os.path.join(HIER, f"posen_{seite}.json"), encoding="utf-8"))["posen"]
     wahr = np.array([-3.0, 5.0, 15.0])
     T_bk = kamera_geschaetzt() @ matrix([0.03, -0.05, 0.02], [15, -10, 20])
-    T_hm = matrix([0, -np.pi / 2, 0], [-14, -47, -26]) @ matrix([0, 0, 0.2], [3, -5, 2])
+    T_hm = matrix([0, -np.pi / 2, 0], [-14, -47, -26 if seite == "rechts" else 26]) @ matrix([0, 0, 0.2], [3, -5, 2])
     messungen = []
     vz_wahr = (-1, 1)
     T_tk = np.linalg.inv(kopf({}, vz_wahr)) @ T_bk
     for i, p in enumerate(posen):
         c = {m: p[m] for m in ARM}
-        k = {"turn_head_motor": [0, -15, 15][i % 3], "tilt_forward_motor": [0, 15, 30][i % 3]}
+        k = p.get("kopf") or {"turn_head_motor": [0, -15, 15][i % 3], "tilt_forward_motor": [0, 15, 30][i % 3]}
         T_km = np.linalg.inv(kopf({"kopf_grad": k}, vz_wahr) @ T_tk) @ hand(c, wahr) @ T_hm
         T_km = T_km @ matrix(rng.normal(0, np.radians(1.0), 3), rng.normal(0, 2.0, 3))   # Messrauschen
         messungen.append({"cerebra_grad": c, "kopf_grad": k, "rvec": cv2.Rodrigues(T_km[:3, :3])[0].ravel().tolist(),
@@ -173,14 +177,21 @@ def main():
     a = argparse.ArgumentParser()
     a.add_argument("messung", nargs="?", help="messung.json von kalibrierung_aufnehmen.py")
     a.add_argument("--simulieren", action="store_true")
+    a.add_argument("--seite", choices=["rechts", "links"], default=None,
+                   help="nur nötig für --simulieren oder alte Messdateien ohne Seitenangabe (dann rechts)")
     a.add_argument("--skala", action="store_true",
                    help="zusätzlich schätzen, ob Gelenke mehr oder weniger drehen als befohlen (braucht viele Haltungen)")
     args = a.parse_args()
     if args.simulieren:
-        messungen = simulieren()
+        seite = args.seite or "rechts"
+        seite_waehlen(seite)
+        messungen = simulieren(seite)
     else:
-        messungen = json.load(open(args.messung, encoding="utf-8"))["messungen"]
-    print(f"{len(messungen)} Haltungen")
+        daten = json.load(open(args.messung, encoding="utf-8"))
+        seite = args.seite or daten.get("seite", "rechts")
+        seite_waehlen(seite)
+        messungen = daten["messungen"]
+    print(f"{len(messungen)} Haltungen, Arm {seite}")
     e = auswerten(messungen, args.skala)
     print(json.dumps(e, indent=1, ensure_ascii=False))
     if not args.simulieren:

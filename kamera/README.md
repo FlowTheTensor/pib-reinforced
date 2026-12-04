@@ -6,7 +6,7 @@ Später kommen Würfel (Farbflächen + Tiefe) und die Kalibrierung dazu.
 | Datei | Zweck |
 | --- | --- |
 | `marker_live.py` | Marker erkennen, Lage relativ zur Kamera, Livebild im Browser |
-| `kalibrierung_aufnehmen.py` | rechten Arm automatisch durch 15 Haltungen fahren und den Marker messen |
+| `kalibrierung_aufnehmen.py` | einen Arm (rechts oder links) automatisch durch 15 Haltungen fahren, Kopf folgt der Hand, Marker messen |
 | `personen_folgen.py` | Personen erkennen (Netz läuft auf der OAK), Kopf der nächsten Person für die Augen melden |
 
 ## Einmalig auf dem Raspberry Pi einrichten
@@ -29,7 +29,7 @@ Per SSH auf den Pi (`ssh pib@pib.local`, Passwort wie bei der isento-Installatio
    Danach die Kamera einmal kurz ab- und wieder anstecken (oder den Pi neu starten).
 3. **Skript auf den Pi kopieren** – vom PC aus im Repo-Ordner:
    ```powershell
-   scp kamera\marker_live.py kamera\kalibrierung_aufnehmen.py kalibrierung\posen_rechts.json pib@pib.local:~/pib-kamera/
+   scp kamera\marker_live.py kamera\kalibrierung_aufnehmen.py kalibrierung\posen_rechts.json kalibrierung\posen_links.json pib@pib.local:~/pib-kamera/
    ```
 
 ## Starten
@@ -73,40 +73,50 @@ Marker in 50 cm Entfernung.
 
 ## Kalibrierung: Arm automatisch durch die Haltungen fahren
 
-Die 15 Haltungen in `posen_rechts.json` hat `kalibrierung/posen_erzeugen.py` im Zwilling
-ausgesucht: Marker im Blickfeld und zur Kamera gedreht, kein Kontakt mit Rumpf oder Kopf –
-auch nicht auf dem Weg von einer Haltung zur nächsten. Die Bewegungen werden in kleine Schritte
-zerlegt, damit alle Gelenke gleichzeitig ankommen und der Arm genau diesen Weg nimmt.
+Für jeden Arm gibt es 15 Haltungen: `posen_rechts.json` (Marker-ID 0) und `posen_links.json`
+(Marker-ID 1). Ausgesucht hat sie `kalibrierung/posen_erzeugen.py` (`--seite links|rechts`) im Zwilling:
+Marker im Blickfeld und höchstens 55° schräg zur Kamera, kein Kontakt mit Rumpf oder Kopf – auch nicht
+auf dem Weg von einer Haltung zur nächsten.
 
-1. pib in Cerebra in die **Grundpose** bringen (Arme hängen), Kopf gerade.
+**Der Kopf folgt der Hand:** Zu jeder Haltung gehört eine Kopfstellung (drehen ±35°, neigen −25…+35°),
+die den Marker in die Bildmitte holt. Arm und Kopf fahren gleichzeitig, in kleinen Schritten, damit alle
+Gelenke zusammen ankommen. So sind auch Haltungen weit außen möglich, und die Kalibrierung wird genauer
+(Probe mit erfundenen Fehlern: Versätze auf 0,1–0,3° genau statt ca. 1° mit geradem Kopf). Die
+Drehrichtung von turn_head_motor ist am echten pib noch nicht geprüft: Sieht pib den Marker bei der
+ersten seitlichen Kopfstellung nicht, probiert das Skript die Gegenrichtung und merkt sie sich.
+
+1. pib in Cerebra in die **Grundpose** bringen (Arme hängen), Kopf gerade. Das Skript zeigt vor dem
+   Start die erwarteten Cerebra-Werte – **beim linken Arm unbedingt vergleichen** (hergeleitet aus
+   den Cerebra-Einstellungen: shoulder_vertical_left 90, shoulder_horizontal_left 90, elbow_left −55).
+   Stimmt das nicht, abbrechen – sonst fährt der Arm falsch.
 2. Kamera-Container stoppen (siehe oben), dann auf dem Pi:
    ```bash
    cd ~/pib-kamera && source venv/bin/activate
-   python kalibrierung_aufnehmen.py
+   python kalibrierung_aufnehmen.py                  # rechter Arm
+   python kalibrierung_aufnehmen.py --seite links    # linker Arm
    ```
-   Mit diesem pib-backend: `python kalibrierung_aufnehmen.py --einheit centi` (siehe unten).
-   Ist der Marker nicht im Bild, sucht pib ihn mit dem Kopf (kleine Schritte nach oben/unten/
-   links/rechts); die Kopfstellung wird mitgespeichert und in der Auswertung eingerechnet.
+   Ist der Marker trotzdem nicht im Bild, sucht pib ihn mit dem Kopf (kleine Schritte); die
+   tatsächliche Kopfstellung wird mitgespeichert und in der Auswertung eingerechnet.
 3. Vor jeder Haltung fragt das Skript nach (Enter = anfahren, `q` = abbrechen). Beim ersten
    Durchgang danebenstehen und zuschauen! Strg+C bricht ab und fährt zurück in die Grundpose.
    Wenn alles passt, läuft es mit `--auto` ohne Nachfrage durch.
 4. Livebild nebenbei: `http://pib.local:8080`
-5. Ergebnis liegt in `~/pib-kamera/messung_<datum>/` (`messung.json` + ein Bild je Haltung).
-   Auf den PC holen und auswerten:
+5. Ergebnis liegt in `~/pib-kamera/messung_<datum>_<seite>/` (`messung.json` + ein Bild je Haltung).
+   Auf den PC holen und auswerten (die Seite steht in der Datei):
    ```powershell
-   scp -r pib@pib.local:~/pib-kamera/messung_<datum> kamera\
-   python kalibrierung\auswerten.py kamera\messung_<datum>\messung.json
+   scp -r pib@pib.local:~/pib-kamera/messung_<datum>_<seite> kamera\
+   python kalibrierung\auswerten.py kamera\messung_<datum>_<seite>\messung.json --skala
    ```
 
-Einheit: Das Skript schickt Radiant (pib-backend ab Oktober 2026). Bei einem älteren Backend
-`--einheit centi` angeben – vorher mit dem Viewer prüfen (siehe `viewer/README.md`).
+Einheit: Das Skript schickt jetzt standardmäßig Hundertstel Grad (`--einheit centi`), wie das
+pib-backend auf diesem pib es erwartet. Neuere Backends (ab Oktober 2026) wollen Radiant: `--einheit rad`.
 
 Mit `--skala` schätzt die Auswertung zusätzlich, ob Gelenke weniger oder mehr drehen als befohlen
 (braucht möglichst alle 15 Haltungen).
 
 Die Auswertung bestimmt die Nullpunkt-Versätze von shoulder_horizontal, upper_arm_rotation und
-elbow sowie die Lage von Kamera und Marker. Probe ohne Messung: `python kalibrierung\auswerten.py
---simulieren` (findet erfundene Versätze auf ca. 1° genau wieder).
+elbow, die Lage von Kamera und Marker sowie die Drehrichtungen der Kopfmotoren. Probe ohne Messung:
+`python kalibrierung\auswerten.py --simulieren --seite links`.
 
 ## Personen verfolgen (für die Augen)
 

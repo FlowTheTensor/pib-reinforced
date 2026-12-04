@@ -305,10 +305,27 @@ function fehlerVektor(lage, ziel, zielQ) {
 // Bei gestrecktem Arm kann die Rechnung die Hand nur heranholen, indem sie den Ellbogen beugt – in
 // beide Richtungen gleich gut. Wählt sie das Überstrecken, läuft der Ellbogen in den Anschlag (57°)
 // und bleibt dort hängen. Darum beim Ziehen höchstens 30° (deutlich gebeugt, auch links sicher).
+// Gemeint sind Zwilling-Winkel (Ellbogen ≥ −30°, gebeugt ist bei beiden Armen positiv). In Cerebra hängt
+// die Richtung davon ab, ob der Motor dort invertiert ist (rechts: höchstens +30°, links: mindestens −30°).
 const ELLBOGEN_IK_MAX = 30;
 function ikGrenzen(m) {
   const [lo, hi] = grenzen[m];
-  return m.startsWith("elbow_") ? [lo, Math.min(hi, ELLBOGEN_IK_MAX)] : [lo, hi];
+  if (!m.startsWith("elbow_")) return [lo, hi];
+  const vz = zuordnung.motoren[m].vorzeichen;
+  return vz < 0 ? [lo, Math.min(hi, ELLBOGEN_IK_MAX)] : [Math.max(lo, -ELLBOGEN_IK_MAX), hi];
+}
+
+// Spiegelung der Gelenkachsen im Zwilling (Geometrie des Modells, unabhängig von Cerebra):
+// Für die gespiegelte Haltung gilt Zwilling links = SPIEGEL · Zwilling rechts (sv, sh, ua, el, la, wr).
+const SPIEGEL = [-1, -1, -1, 1, -1, 1];
+function rechtsZuLinks(pose) {             // Cerebra-Werte für den rechten Arm -> gespiegelte für links
+  const aus = {};
+  ARME.rechts.motoren.forEach((m, i) => {
+    if (!(m in pose)) return;
+    const l = ARME.links.motoren[i];
+    aus[l] = pose[m] * zuordnung.motoren[m].vorzeichen * SPIEGEL[i] / zuordnung.motoren[l].vorzeichen;
+  });
+  return aus;
 }
 
 function ik(arm, lokal, ziel, zielQ, runden = 15) {
@@ -378,9 +395,11 @@ function ikZiehen(arm, lokal, ziel, zielQ) {
   ik(arm, lokal, ziel, zielQ);
   if (arm === "kopf" || fehler() < 0.01) return;   // Kopf: zwei Gelenke, keine Neustarts nötig
   let beste = { pose: merken(), wert: fehler() };
-  const [sv, sh, ua, el, la] = motoren;
-  const starts = [{ [ua]: 0, [el]: -30 }, { [ua]: -45, [el]: -45 }, { [ua]: 45, [el]: -45 },
-                  { [sh]: -45, [ua]: 0, [el]: -60 }, { [sv]: -45, [ua]: 0, [el]: -45, [la]: 0 }];
+  // Startstellungen für Neustarts, für den rechten Arm in Cerebra-Grad; links gespiegelt umgerechnet
+  const [sv, sh, ua, el, la] = ARME.rechts.motoren;
+  let starts = [{ [ua]: 0, [el]: -30 }, { [ua]: -45, [el]: -45 }, { [ua]: 45, [el]: -45 },
+                { [sh]: -45, [ua]: 0, [el]: -60 }, { [sv]: -45, [ua]: 0, [el]: -45, [la]: 0 }];
+  if (arm === "links") starts = starts.map(rechtsZuLinks);
   for (const s of starts) {
     setzen({ ...vorher, ...s });
     ik(arm, lokal, ziel, zielQ, 40);

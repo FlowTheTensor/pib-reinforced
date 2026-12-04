@@ -20,7 +20,7 @@ import sys
 HIER = os.path.dirname(os.path.abspath(__file__))
 REPO = os.path.dirname(HIER)
 sys.path.insert(0, REPO)
-from pib_gelenke import LINKER_ARM, RECHTER_ARM  # noqa: E402  (Vorzeichen, rechts geprüft)
+from pib_gelenke import GRUNDPOSE, LINKER_ARM, RECHTER_ARM  # noqa: E402  (Vorzeichen, rechts geprüft)
 
 PROTO = os.path.join(REPO, "protos", "pib_original.proto")
 
@@ -185,10 +185,10 @@ def zuordnung(gelenke):
         }
     return {
         "hinweis": "Cerebra-Grad -> Zwilling: winkel = vorzeichen * cerebra + versatz. "
-                   "Nur 'geprueft' = am echten pib getestet (rechter Arm, 03.12.2026); linker Arm gespiegelt vermutet; "
-                   "Cerebra-Einstellung dabei: nur elbow_right invertiert.",
-        "grundpose": {"shoulder_vertical_right": -90, "shoulder_horizontal_right": -90, "elbow_right": 55,
-                      "shoulder_vertical_left": -90, "shoulder_horizontal_left": -90, "elbow_left": 55},
+                   "Nur 'geprueft' = am echten pib getestet (rechter Arm, 03.12.2026); linker Arm aus den Cerebra-"
+                   "Einstellungen hergeleitet (04.12.2026). Cerebra: rechts nur elbow_right invertiert, links "
+                   "shoulder_vertical_left und shoulder_horizontal_left invertiert.",
+        "grundpose": {m: w for seite in GRUNDPOSE.values() for m, w in seite.items() if w != 0},
         "gruppen": [{"name": n, "motoren": m} for n, m in GRUPPEN],
         "motoren": motoren,
     }

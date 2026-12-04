@@ -196,6 +196,21 @@ Bewegungen werden in Webots per RL gelernt und dann auf den echten pib übertrag
   Folgerung: offene Steuerung nach Modell nur auf ~1–3 cm genau → Greifen braucht Rückkopplung über
   die Kamera (Hand-Marker + Würfel, wie im isento-Video); RL-Beobachtung relativ Hand↔Würfel aus Kamera.
 
+- Linker Arm (04.12.2026): Cerebra links: shoulder_vertical_left + shoulder_horizontal_left invertiert, upper_arm/
+  elbow/lower_arm/wrist nicht. Daraus (Annahme: Servos spiegelbildlich, jede Invertierung dreht das Vorzeichen)
+  LINKER_ARM sv +1, sh −1, ua +1, el +1, la +1, wr +1 und Grundpose links in Cerebra sv +90, sh +90, elbow −55
+  (`GRUNDPOSE` in pib_gelenke.py) – noch NICHT einzeln am echten pib getestet. Zwilling-Achsen gespiegelt:
+  links = SPIEGEL·rechts mit SPIEGEL = [−1,−1,−1,1,−1,1] (sv, sh, ua, el, la, wr; Geometrie, unabhängig von Cerebra).
+  Modell nicht exakt symmetrisch: Körpermitte bei x ≈ −0,013, Bauteil-Ursprünge links anders → Kollisionsprüfung
+  in posen_erzeugen.py mit Bauteilmitten. Linkes Handflächen-Bauteil = gespiegelt mit z umgekehrt (Marker links
+  bei (−0,014; −0,047; +0,026)). Viewer: Ellbogen-Grenze beim Ziehen und Neustarts in Zwilling-Richtung,
+  beide Arme folgen < 1 mm.
+- Kalibrierung beide Seiten (04.12.2026): `posen_erzeugen.py --seite`, `kalibrierung_aufnehmen.py --seite`
+  (Marker-ID 0/1, fragt Grundpose ab, Einheit Standard jetzt centi), `auswerten.py` liest die Seite aus der Datei.
+  Kopf folgt der Hand (Nutzer-Idee): je Haltung Kopfwinkel per Newton auf Bildmitte (±35° drehen, −25…+35°
+  neigen, 5°-Raster), fährt mit; turn-Vorzeichen ungeprüft → Gegenrichtung wird automatisch probiert und gemerkt.
+  Simulation: Versätze auf 0,1–0,3° (vorher ~1°). Marker ≤ 55° schräg.
+
 ## RL neu ausgerichtet (03.12.2026 abends, mit Nutzer besprochen)
 
 - Hand zu einem Kamerapunkt bringen = IK + Kamera-Rückkopplung, kein RL nötig. RL nur für das, was keine
