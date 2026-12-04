@@ -213,7 +213,7 @@ Bewegungen werden in Webots per RL gelernt und dann auf den echten pib übertrag
   Schulter gespiegelt. Zweiter Test (Kalibrierskript): Ober- und Unterarm drehten falsch herum. Regel, die alles
   erklärt: Servos drehen links wie rechts, gespiegelt nur, wo ein Motor auf genau einer Seite in Cerebra invertiert
   ist (sv, sh, elbow); ua, la, wrist auf keiner Seite invertiert → nicht gespiegelt. LINKER_ARM sv −1, sh +1, ua −1,
-  el −1, la −1, wr −1 (wrist nur nach Regel); Grundpose links = rechts (−90, −90, elbow 55). Hinweis: shoulder_vertical hebt den hängenden Arm nach vorn; nur
+  el −1, la −1, wr −1 (wrist nur nach Regel); Grundpose links = rechts (−90, −90, elbow 55). Damit läuft die linke Kalibrierung am echten pib (Nutzer bestätigt 04.12.2026, 14:10). Hinweis: shoulder_vertical hebt den hängenden Arm nach vorn; nur
   aus der Nullstellung (Arm waagerecht seitlich) wirkt es wie Drehen um die Längsachse. Zwilling-Achsen gespiegelt:
   links = SPIEGEL·rechts mit SPIEGEL = [−1,−1,−1,1,−1,1] (sv, sh, ua, el, la, wr; Geometrie, unabhängig von Cerebra).
   Modell nicht exakt symmetrisch: Körpermitte bei x ≈ −0,013, Bauteil-Ursprünge links anders → Kollisionsprüfung
