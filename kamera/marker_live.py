@@ -22,6 +22,10 @@ import time
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 
 import cv2
+try:    # OpenCV-Warnungen ausblenden (z. B. „axes endpoints are out of frame“, wenn die Hand am Bildrand ist)
+    cv2.utils.logging.setLogLevel(cv2.utils.logging.LOG_LEVEL_ERROR)
+except AttributeError:
+    pass
 import numpy as np
 
 MARKER_MM = 40.0                      # Kantenlänge des schwarzen Quadrats
