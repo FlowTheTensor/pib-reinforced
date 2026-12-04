@@ -2,8 +2,8 @@
 abspielen.py – zeigt einen gespeicherten Trainingsstand in Echtzeit.
 
 Start (Webots mit der passenden Welt muss offen sein), PowerShell:
-  & $WC --robot-name=pib abspielen.py checkpoints\\uebergabe_50000.zip
-  & $WC --robot-name=pib abspielen.py checkpoints\\greifen_50000.zip --aufgabe greifen
+  & $WC --robot-name=pib rl\\abspielen.py checkpoints\\uebergabe_50000.zip
+  & $WC --robot-name=pib rl\\abspielen.py checkpoints\\greifen_50000.zip --aufgabe greifen
 
 Optionen hinter dem Modellpfad:
   --laeufe 5          Anzahl Versuche (Standard 5)
@@ -43,8 +43,9 @@ def main():
         optionen = {"ziel_seed": TEST_ZIEL_SEED} if args.testziel else None
         obs, _ = env.reset(options=optionen)
         if args.aufnehmen:
-            os.makedirs("galerie", exist_ok=True)
-            sup.animationStartRecording(os.path.abspath(f"galerie/{name}_lauf{lauf}.html"))
+            galerie = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "galerie")
+            os.makedirs(galerie, exist_ok=True)
+            sup.animationStartRecording(os.path.join(galerie, f"{name}_lauf{lauf}.html"))
         erreicht = False
         while True:
             aktion, _ = modell.predict(obs, deterministic=True)

@@ -32,8 +32,8 @@ from scipy.optimize import least_squares
 
 HIER = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, os.path.dirname(HIER))
-from pib_gelenke import ARM as ARME, HANDFLAECHE, cerebra_zu_zwilling  # noqa: E402
-from pib_kinematik import Kinematik  # noqa: E402
+from gemeinsam.pib_gelenke import ARM as ARME, HANDFLAECHE, cerebra_zu_zwilling  # noqa: E402
+from gemeinsam.pib_kinematik import Kinematik  # noqa: E402
 
 MM_PRO_RAD = 100.0             # Gewichtung: 1 rad Drehfehler zählt wie 100 mm Lagefehler
 kin = Kinematik()

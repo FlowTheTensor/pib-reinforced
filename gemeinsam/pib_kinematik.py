@@ -7,8 +7,8 @@ gegebene Gelenkwinkel, wo jedes Bauteil von pib sitzt.
 Koordinaten wie im Zwilling: Meter, x = pibs linke Seite, vorne = −y, z = oben.
 
 Beispiel:
-    from pib_kinematik import Kinematik
-    from pib_gelenke import cerebra_zu_zwilling
+    from gemeinsam.pib_kinematik import Kinematik
+    from gemeinsam.pib_gelenke import cerebra_zu_zwilling
     k = Kinematik()
     lagen = k.lagen(cerebra_zu_zwilling({"elbow_right": 30}))
     print(lagen["urdf_palm_right"][:3, 3])      # Position der rechten Handfläche
@@ -18,7 +18,7 @@ import os
 
 import numpy as np
 
-HIER = os.path.dirname(os.path.abspath(__file__))
+HIER = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))   # Repo-Hauptordner
 
 
 def drehung(achse, winkel):

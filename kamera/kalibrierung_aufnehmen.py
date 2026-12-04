@@ -38,7 +38,7 @@ import roslibpy
 import marker_live as ml
 
 HIER = os.path.dirname(os.path.abspath(__file__))
-# Grundpose in Cerebra-Grad (wie GRUNDPOSE in pib_gelenke.py). Links aus den Cerebra-Einstellungen
+# Grundpose in Cerebra-Grad (wie GRUNDPOSE in gemeinsam/pib_gelenke.py). Links aus den Cerebra-Einstellungen
 # hergeleitet (sv und sh dort invertiert) – das Skript fragt vor dem Start nach.
 SEITEN = {
     "rechts": {"marker_id": 0, "grundpose": {

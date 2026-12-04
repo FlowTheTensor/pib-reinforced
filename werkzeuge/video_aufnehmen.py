@@ -1,7 +1,7 @@
 """Nimmt Übergaben mit einem trainierten Modell als Einzelbilder auf (je Regelschritt ein Bild = 64 ms)."""
 import sys, os, json, numpy as np
 # Aufruf (externer Controller): video_aufnehmen.py <modell.zip> <bildordner> <anzahl>, Umgebungsvariable VERSATZ = Kamera relativ zum Ziel
-sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
+sys.path.insert(0, os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "rl"))
 from scipy.spatial.transform import Rotation as Rr
 from stable_baselines3 import SAC
 from pib_uebergabe_env import PibUebergabeEnv, GELENKE

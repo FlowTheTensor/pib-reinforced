@@ -29,7 +29,7 @@ schickt Arme und Kopf. Drehrichtung von turn_head_motor am echten pib noch ungep
 | `modell/zuordnung.json` | Cerebra-Motor → Gelenke im Modell, mit Drehrichtung |
 | `uebergabe.js` | Würfel hinhalten: rechnet das gelernte Netz nach und steuert damit den rechten Arm |
 | `modell/uebergabe_netz.json` | Gewichte des Netzes (aus `werkzeuge/netz_exportieren.py`) |
-| `modell_erzeugen.py` | erzeugt die beiden JSON-Dateien neu aus `protos/pib_original.proto` und `pib_gelenke.py` |
+| `modell_erzeugen.py` | erzeugt die beiden JSON-Dateien neu aus `protos/pib_original.proto` und `gemeinsam/pib_gelenke.py` |
 
 Die 3D-Teile (STL) liegen in `protos/resources/` und werden von dort geladen.
 
@@ -86,7 +86,7 @@ den Arm, alle 64 ms ein Schritt wie im Training. Die Balken zeigen, was das Netz
 3. Im Viewer: Ziel „Zwilling“, Adresse `ws://localhost:9090`, **Verbinden**, Pose einstellen, **Pose senden**.
 
 Der Viewer rechnet die Cerebra-Winkel in die Drehrichtungen des Zwillings um
-(`pib_gelenke.py`) und schickt sie auf `/joint_trajectory`. Gleiche Regler-Stellung =
+(`gemeinsam/pib_gelenke.py`) und schickt sie auf `/joint_trajectory`. Gleiche Regler-Stellung =
 gleiche Pose am echten pib und im Zwilling.
 
 ## Mit dem echten pib
@@ -170,7 +170,7 @@ von Januar 2026) bewegt sich pib damit kaum – dann pib-backend aktualisieren.
 
 Achtung: `robot.write.set(..., default=True)` setzt die Motoreinstellungen auf Werkseinstellung
 zurück – dabei geht z. B. die Invertierung von `elbow_right` verloren. Nicht benutzen, solange
-die Drehrichtungen in `pib_gelenke.py` darauf beruhen.
+die Drehrichtungen in `gemeinsam/pib_gelenke.py` darauf beruhen.
 
 ## Grenzen
 
@@ -185,7 +185,7 @@ die Drehrichtungen in `pib_gelenke.py` darauf beruhen.
 - Das Modell stammt aus isentos Zwilling: Handfläche ca. 0,5–1 cm kleiner als beim gedruckten
   pib 4, der Block unter dem Rumpf ist höher als der echte Sockel.
 
-## Nach Änderungen am Zwilling oder an `pib_gelenke.py`
+## Nach Änderungen am Zwilling oder an `gemeinsam/pib_gelenke.py`
 
 ```powershell
 python viewer/modell_erzeugen.py

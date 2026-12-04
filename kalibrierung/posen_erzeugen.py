@@ -21,7 +21,7 @@ Aufruf im Repo-Ordner:
   python kalibrierung/posen_erzeugen.py                 # rechter Arm
   python kalibrierung/posen_erzeugen.py --seite links   # linker Arm (Marker-ID 1)
 
-Linker Arm: Drehrichtungen aus LINKER_ARM in pib_gelenke.py (noch nicht am echten pib geprüft –
+Linker Arm: Drehrichtungen aus LINKER_ARM in gemeinsam/pib_gelenke.py (noch nicht am echten pib geprüft –
 vor dem ersten Lauf einzelne Gelenke in Cerebra testen). Der Marker liegt gespiegelt zur rechten Hand.
 """
 import argparse
@@ -35,8 +35,8 @@ import trimesh
 HIER = os.path.dirname(os.path.abspath(__file__))
 REPO = os.path.dirname(HIER)
 sys.path.insert(0, REPO)
-from pib_gelenke import GRUNDPOSE as GRUNDPOSEN, cerebra_zu_zwilling  # noqa: E402
-from pib_kinematik import Kinematik, transform  # noqa: E402
+from gemeinsam.pib_gelenke import GRUNDPOSE as GRUNDPOSEN, cerebra_zu_zwilling  # noqa: E402
+from gemeinsam.pib_kinematik import Kinematik, transform  # noqa: E402
 
 ANZAHL = 15
 # Je Seite: Motoren (Handgelenk bleibt 0), Markermitte im Handflächen-Bauteil, Armteile für die Kollision.

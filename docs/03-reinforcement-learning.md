@@ -19,7 +19,7 @@ Würfel in der Hand bleibt, steht in keiner Formel. Deshalb die Arbeitsteilung:
 1. Kamera + inverse Kinematik bringen die offene Hand grob vor den Würfel (kein Lernen).
 2. RL lernt den Rest: die letzten Zentimeter mit einem Arm, der durchhängt, und den Griff.
 
-### Die Umgebung (`pib_uebergabe_env.py`, Welt `worlds/pib_uebergabe.wbt`)
+### Die Umgebung (`rl/pib_uebergabe_env.py`, Welt `worlds/pib_uebergabe.wbt`)
 
 | Teil | Umsetzung |
 | --- | --- |
@@ -44,9 +44,9 @@ in der Simulation, am echten pib nachjustieren.
 Wie unten beschrieben, nur mit `worlds/pib_uebergabe.wbt`:
 
 ```powershell
-& $WC --robot-name=pib test_umgebung.py
-& $WC --robot-name=pib trainieren.py --schritte 200000
-& $WC --robot-name=pib abspielen.py checkpoints\uebergabe_200000.zip
+& $WC --robot-name=pib rl\test_umgebung.py
+& $WC --robot-name=pib rl\trainieren.py --schritte 200000
+& $WC --robot-name=pib rl\abspielen.py checkpoints\uebergabe_200000.zip
 ```
 
 ## Aufgabe Greifen vom Podest
@@ -61,7 +61,7 @@ Roboter angelehnt:
 
 | Realismus | Umsetzung |
 | --- | --- |
-| Gelenkgrenzen | wie der echte pib (Schulter, Oberarm ±90°, Ellbogen −57° bis 90°, Handgelenk ±60°; Drehrichtungen siehe `pib_gelenke.py`) |
+| Gelenkgrenzen | wie der echte pib (Schulter, Oberarm ±90°, Ellbogen −57° bis 90°, Handgelenk ±60°; Drehrichtungen siehe `gemeinsam/pib_gelenke.py`) |
 | Tempo | Servos drehen mit ca. 100 °/s, Befehle ca. 15-mal pro Sekunde |
 | Selbstkollision | einfache Kollisionsquader, Berührung von Rumpf, Kopf oder linkem Arm beendet die Episode |
 | Umwelt | Würfel verschoben oder Podest getroffen: Strafe, Episode endet |
@@ -76,15 +76,15 @@ Stufe 2 (Finger schließen, Würfel anheben) folgt.
 | Datei | Zweck |
 | --- | --- |
 | `worlds/pib_uebergabe.wbt` | Welt Übergabe: pib, Würfel in der „Menschenhand“ |
-| `pib_uebergabe_env.py` | Umgebung Übergabe (Servomodell, Mensch, Belohnung in `_belohnung()`) |
+| `rl/pib_uebergabe_env.py` | Umgebung Übergabe (Servomodell, Mensch, Belohnung in `_belohnung()`) |
 | `worlds/pib_greifen.wbt` | Welt: pib, Podest, Würfel, grüner Punkt = Griffpunkt |
 | `protos/pib.proto` | pib-Modell mit einfachen Kollisionsquadern |
 | `protos/pib_original.proto` | isentos Modell (nur Mesh-Pfade korrigiert), Grundlage für den Generator |
 | `werkzeuge/kollisionskoerper_erzeugen.py` | erzeugt `pib.proto` aus dem Original, Sicherheitsabstand einstellbar |
-| `pib_greifen_env.py` | Gymnasium-Umgebung: Aufgabe oben als Konstanten, Belohnung in `_belohnung()` |
-| `test_umgebung.py` | Funktionstest ohne KI |
-| `trainieren.py` | Training mit Checkpoints, HTML-Animationen, Erfolgsquote, Lernkurve |
-| `abspielen.py` | Trainingsstand in Echtzeit zeigen |
+| `rl/pib_greifen_env.py` | Gymnasium-Umgebung: Aufgabe oben als Konstanten, Belohnung in `_belohnung()` |
+| `rl/test_umgebung.py` | Funktionstest ohne KI |
+| `rl/trainieren.py` | Training mit Checkpoints, HTML-Animationen, Erfolgsquote, Lernkurve |
+| `rl/abspielen.py` | Trainingsstand in Echtzeit zeigen |
 
 ## Kollisionskörper anzeigen
 
@@ -117,12 +117,12 @@ Zuerst alle anderen Webots-Fenster schließen, dann in Webots `worlds\pib_greife
 
 **1. Testen** – Würfel wechselt dreimal, Arm bewegt sich zufällig, keine Selbstkollision in der Grundhaltung:
 ```powershell
-& $WC --robot-name=pib test_umgebung.py
+& $WC --robot-name=pib rl\test_umgebung.py
 ```
 
 **2. Trainieren:**
 ```powershell
-& $WC --robot-name=pib trainieren.py --schritte 300000 --alle 20000
+& $WC --robot-name=pib rl\trainieren.py --schritte 300000 --alle 20000
 ```
 Rendering in Webots ausschalten (Strg+4) macht es deutlich schneller. Richtwert: ca.
 35 Schritte pro Sekunde auf einer CPU, also gut eine Stunde für 100.000 Schritte.
@@ -132,7 +132,7 @@ zuverlässig mit der Handfläche nach unten in Richtung Würfel, im Mittel bis a
 7 cm, ohne Selbstkollision und fast ohne den Würfel zu verschieben. Für die geforderte
 Genauigkeit (2,5 cm) braucht es deutlich länger – 200.000 bis 300.000 Schritte
 einplanen. Die Lernkurve schwankt zwischendurch, das ist bei SAC normal.
-Fortsetzen: `trainieren.py --weiter checkpoints\greifen_100000.zip`
+Fortsetzen: `rl\trainieren.py --weiter checkpoints\greifen_100000.zip`
 
 **3. Lernkurve** in einer zweiten PowerShell:
 ```powershell
@@ -142,7 +142,7 @@ Im Browser `http://localhost:6006`, Wert `rollout/ep_rew_mean`.
 
 **4. Ergebnis anschauen:**
 ```powershell
-& $WC --robot-name=pib abspielen.py checkpoints\greifen_100000.zip --laeufe 5
+& $WC --robot-name=pib rl\abspielen.py checkpoints\greifen_100000.zip --laeufe 5
 ```
 
 ## Galerie
@@ -157,7 +157,7 @@ die Erfolgsquote auf 10 festen Würfeln.
 Das Podest steht in der Simulation 66 cm über pibs Standfläche, also **ca. 18 cm unter
 pibs Schultergelenk**, mittig rechts vor pib (20–30 cm vor dem Rumpf). Für den echten
 Aufbau eine Kiste oder einen Bücherstapel in dieser Höhe vor pib stellen. Weicht die
-Höhe ab, `PODEST_OBEN` in `pib_greifen_env.py` und die Podesthöhe in der Welt anpassen.
+Höhe ab, `PODEST_OBEN` in `rl/pib_greifen_env.py` und die Podesthöhe in der Welt anpassen.
 
 ## Ideen für Schüler
 

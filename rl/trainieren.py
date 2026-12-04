@@ -6,12 +6,12 @@ Zwei Aufgaben (--aufgabe):
   greifen    Hand in Griffposition über einen Würfel auf dem Podest (worlds/pib_greifen.wbt)
 
 Start (Webots mit der passenden Welt muss offen sein), PowerShell:
-  & $WC --robot-name=pib trainieren.py
-  & $WC --robot-name=pib trainieren.py --aufgabe greifen
+  & $WC --robot-name=pib rl\\trainieren.py
+  & $WC --robot-name=pib rl\\trainieren.py --aufgabe greifen
 
 Optionen hinter dem Skriptnamen, z. B.:
-  trainieren.py --schritte 100000 --alle 10000 --name greifen
-  trainieren.py --weiter checkpoints/greifen_50000.zip
+  rl\\trainieren.py --schritte 100000 --alle 10000 --name greifen
+  rl\\trainieren.py --weiter checkpoints/greifen_50000.zip
 
 Pro Checkpoint entstehen:
   checkpoints/<name>_<schritt>.zip     das gelernte Modell
@@ -71,7 +71,7 @@ def main():
     args = p.parse_args()
     args.name = args.name or args.aufgabe
 
-    basis = os.path.dirname(os.path.abspath(__file__))
+    basis = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))   # Repo-Hauptordner
     ordner_ck = os.path.join(basis, "checkpoints")
     ordner_gal = os.path.join(basis, "galerie")
     os.makedirs(ordner_ck, exist_ok=True)

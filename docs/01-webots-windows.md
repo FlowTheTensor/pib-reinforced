@@ -36,9 +36,9 @@ where /r "C:\Program Files\Webots" webots-controller.exe
 In **PowerShell** braucht ein Programmpfad in Anführungszeichen ein `&` davor,
 sonst kommt „Unerwartetes Token“:
 ```powershell
-& "C:\Program Files\Webots\msys64\mingw64\bin\webots-controller.exe" --robot-name=pib test_umgebung.py
+& "C:\Program Files\Webots\msys64\mingw64\bin\webots-controller.exe" --robot-name=pib rl\test_umgebung.py
 ```
-Bequem in PowerShell: `$WC = "<gefundener Pfad>"`, danach `& $WC --robot-name=pib test_umgebung.py`.
+Bequem in PowerShell: `$WC = "<gefundener Pfad>"`, danach `& $WC --robot-name=pib rl\test_umgebung.py`.
 
 Den Pfad merken, in den weiteren Anleitungen heißt er `WC`. In der Eingabeaufforderung (cmd):
 ```

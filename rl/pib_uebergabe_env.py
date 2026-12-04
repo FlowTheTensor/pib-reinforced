@@ -30,12 +30,16 @@ Koordinaten: relativ zu pib, x = pibs linke Seite, vorne = −y, z = oben, Urspr
 Für Schüler: Belohnung in _belohnung(), Aufgabe und Servomodell in den Konstanten unten.
 """
 
+import os
+import sys
+
 import numpy as np
 import gymnasium as gym
 from gymnasium import spaces
 from controller import Supervisor
 
-from pib_kinematik import Kinematik
+sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))   # Repo-Hauptordner
+from gemeinsam.pib_kinematik import Kinematik  # noqa: E402
 
 # ---------------- Aufgabe ----------------
 GELENKE = ["shoulder_vertical_right", "shoulder_horizontal_right", "upper_arm_right",

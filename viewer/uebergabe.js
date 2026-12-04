@@ -1,6 +1,6 @@
 // uebergabe.js – Würfel hinhalten, pib nimmt ihn mit dem gelernten Netz (Reinforcement Learning).
 //
-// Das Netz wurde in Webots trainiert (pib_uebergabe_env.py, SAC, 200.000 Schritte) und mit
+// Das Netz wurde in Webots trainiert (rl/pib_uebergabe_env.py, SAC, 200.000 Schritte) und mit
 // werkzeuge/netz_exportieren.py nach modell/uebergabe_netz.json exportiert. Hier rechnet der Browser
 // es selbst nach: 23 Zahlen rein, 7 Zahlen raus – alle 64 ms, genau wie im Training.
 //
@@ -21,7 +21,7 @@
 import * as THREE from "three";
 
 const GRAD = Math.PI / 180;
-// --- wie in pib_uebergabe_env.py ---
+// --- wie in rl/pib_uebergabe_env.py ---
 const GELENKE = ["shoulder_vertical_right", "shoulder_horizontal_right", "upper_arm_right",
                  "elbow_right", "forearm_right", "wrist_right"];
 const KURZ = ["Schulter ↕", "Schulter ↔", "Oberarm", "Ellbogen", "Unterarm", "Handgelenk", "Griff"];

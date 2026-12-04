@@ -13,6 +13,16 @@ Langfristig: lokales LLM (DGX Spark, geplant ab Januar) steuert pib über Tools
 (MCP-Server), Sprache per Audio-Streaming, Agent-Schritte für Schüler sichtbar.
 Bewegungen werden in Webots per RL gelernt und dann auf den echten pib übertragen.
 
+## Ordnerstruktur (seit 04.12.2026, Nutzerwunsch: keine .py/.json im Hauptordner)
+
+- `rl/`: pib_uebergabe_env.py, pib_greifen_env.py, trainieren.py, abspielen.py, test_umgebung.py
+  (Start im Hauptordner: `webots-controller --robot-name=pib rl\trainieren.py`; Ausgaben weiter in
+  `checkpoints/`, `galerie/`, `logs/` im Hauptordner).
+- `gemeinsam/`: pib_gelenke.py, pib_kinematik.py (Paket; Import `from gemeinsam.pib_gelenke import …`,
+  Repo-Hauptordner in sys.path). Im Hauptordner bleiben nur README, CLAUDE.md, requirements.txt,
+  index.html (GitHub-Pages-Weiterleitung), .nojekyll.
+- Erwähnungen von `pib_gelenke.py` usw. weiter unten meinen diese Ordner.
+
 ## Architekturentscheidungen
 
 - **Kein Port des alten pib-SDK** (ROS 1). Steuerung direkt über ROS-2-Topics.

@@ -20,7 +20,7 @@ import sys
 HIER = os.path.dirname(os.path.abspath(__file__))
 REPO = os.path.dirname(HIER)
 sys.path.insert(0, REPO)
-from pib_gelenke import GRUNDPOSE, LINKER_ARM, RECHTER_ARM  # noqa: E402  (Vorzeichen, rechts geprüft)
+from gemeinsam.pib_gelenke import GRUNDPOSE, LINKER_ARM, RECHTER_ARM  # noqa: E402  (Vorzeichen, rechts geprüft)
 
 PROTO = os.path.join(REPO, "protos", "pib_original.proto")
 

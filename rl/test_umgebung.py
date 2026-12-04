@@ -2,8 +2,8 @@
 test_umgebung.py – prüft die Umgebung vor dem ersten Training (ohne KI).
 
 Start (Webots mit der passenden Welt muss offen sein), PowerShell:
-  & $WC --robot-name=pib test_umgebung.py            # Übergabe (worlds/pib_uebergabe.wbt)
-  & $WC --robot-name=pib test_umgebung.py greifen    # Podest-Aufgabe (worlds/pib_greifen.wbt)
+  & $WC --robot-name=pib rl\\test_umgebung.py            # Übergabe (worlds/pib_uebergabe.wbt)
+  & $WC --robot-name=pib rl\\test_umgebung.py greifen    # Podest-Aufgabe (worlds/pib_greifen.wbt)
 
 Übergabe – Erwartung: Der Würfel schwebt ruhig in der „Menschenhand“; einmal wird er direkt auf
 pibs Handfläche gelegt und pib schließt die Finger (meist gehalten); danach zufällige Bewegungen.

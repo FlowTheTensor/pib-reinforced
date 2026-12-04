@@ -35,7 +35,7 @@ Nächster Schritt: die Übertragung auf den echten pib.
 hinhalten – pibs Arm wird dann vom gelernten Netz gesteuert, das der Browser selbst nachrechnet
 (23 Zahlen rein, 7 raus, alle 64 ms). Dort sieht man auch, was das Netz in jedem Schritt tut.
 
-**Für den Unterricht:** Die Belohnungsfunktion (`_belohnung()` in `pib_uebergabe_env.py`) ist
+**Für den Unterricht:** Die Belohnungsfunktion (`_belohnung()` in `rl/pib_uebergabe_env.py`) ist
 kurz und lesbar, jeder Trainingsstand lässt sich als Video oder 3D-Animation ansehen, und das Netz
 ist klein genug, um es Zeile für Zeile nachzuvollziehen.
 
@@ -46,7 +46,7 @@ ist klein genug, um es Zeile für Zeile nachzuvollziehen.
 | Wofür | Reinforcement Learning | Steuerung wie am echten pib |
 | Braucht | Webots, Python | Webots, WSL, Ubuntu 24.04, ROS 2 Jazzy |
 | Steuerung über | Webots-API direkt | Topic `/joint_trajectory` |
-| Start | `trainieren.py` | `ros/pib_bewegen.py` |
+| Start | `rl/trainieren.py` | `ros/pib_bewegen.py` |
 
 Für RL wird nicht über ROS trainiert: RL braucht einen festen Takt (Aktion → genau
 ein Simulationsschritt → Belohnung), den ROS nicht garantiert. ROS kommt erst wieder
@@ -66,22 +66,29 @@ Für RL allein reichen Schritt 1 und 3.
 
 ```
 pib-reinforced/
-├── worlds/pib_uebergabe.wbt   Webots-Welt: Mensch hält pib einen Würfel hin (aktuelle Aufgabe)
-├── worlds/pib_greifen.wbt     Webots-Welt: pib, Podest, Schaumstoffwürfel
+├── rl/                        Reinforcement Learning (Webots-Controller)
+│   ├── pib_uebergabe_env.py   Umgebung Übergabe (Servomodell, Belohnung in _belohnung())
+│   ├── pib_greifen_env.py     Umgebung Greifen vom Podest
+│   ├── test_umgebung.py       Funktionstest ohne KI
+│   ├── trainieren.py          Training mit Checkpoints, Galerie, Lernkurve
+│   └── abspielen.py           Trainingsstand in Echtzeit zeigen
+├── gemeinsam/                 von mehreren Teilen genutzt
+│   ├── pib_gelenke.py         Umrechnung Cerebra-Winkel ↔ Zwilling (Drehrichtungen, Grundpose)
+│   └── pib_kinematik.py       Vorwärtskinematik des Zwillings ohne Webots
+├── worlds/                    Webots-Welten: Übergabe (aktuell), Greifen vom Podest
 ├── protos/                    pib-Modell aus pib-backend, einfache Kollisionsquader
-├── werkzeuge/                 Kollisionsquader, Netz-Export für den Viewer, Video aufnehmen/schneiden
 ├── viewer/                    3D-Viewer im Browser (Hand ziehen, Würfel übergeben, ROS 2)
-├── augen/, kamera/            Augen für pibs Bildschirm, eigene OAK-D-Pipelines
+├── augen/, kamera/            Augen für pibs Bildschirm, eigene OAK-D-Pipelines (laufen auf dem Pi)
 ├── kalibrierung/              Marker-Kalibrierung Kamera ↔ Arm
-├── pib_uebergabe_env.py       Gymnasium-Umgebung Übergabe (Servomodell, Belohnung in _belohnung())
-├── pib_greifen_env.py         Gymnasium-Umgebung Greifen vom Podest
-├── test_umgebung.py           Funktionstest ohne KI
-├── trainieren.py              Training mit Checkpoints, Galerie, Lernkurve
-├── abspielen.py               Trainingsstand in Echtzeit zeigen
-├── requirements.txt
+├── werkzeuge/                 Kollisionsquader, Netz-Export für den Viewer, Video aufnehmen/schneiden
 ├── ros/pib_bewegen.py         Erste eigene Bewegungen über ROS 2
-└── docs/                      Anleitungen
+├── docs/                      Anleitungen
+├── requirements.txt           Python-Pakete für RL
+└── index.html                 leitet GitHub Pages auf den Viewer weiter
 ```
+
+Alle Befehle werden im Repo-Hauptordner gestartet, z. B. `& $WC --robot-name=pib rl\trainieren.py`.
+Trainingsstände landen in `checkpoints/`, `galerie/` und `logs/` im Hauptordner.
 
 Nicht im Repo (siehe `.gitignore`): `checkpoints/`, `galerie/`, `logs/`.
 

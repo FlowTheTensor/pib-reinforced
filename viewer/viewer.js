@@ -4,7 +4,7 @@
 // Aufbau
 //   1. Szene und Modell (modell/pib4.json)
 //   2. Motoren und Regler (modell/zuordnung.json), Umrechnung Cerebra -> Zwilling:
-//        winkel_zwilling = vorzeichen * winkel_cerebra + versatz   (Grad, siehe pib_gelenke.py)
+//        winkel_zwilling = vorzeichen * winkel_cerebra + versatz   (Grad, siehe gemeinsam/pib_gelenke.py)
 //   3. Hand ziehen: inverse Kinematik (gedämpfte kleinste Quadrate) + Kollisionswarnung
 //   4. rosbridge: Pose weich an den Roboter schicken, Befehle mitlesen
 
