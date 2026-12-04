@@ -1,5 +1,5 @@
 {
- "hinweis": "Cerebra-Grad -> Zwilling: winkel = vorzeichen * cerebra + versatz. Nur 'geprueft' = am echten pib getestet (rechter Arm, 03.12.2026); linker Arm: gleiche Cerebra-Werte = gespiegelte Haltung, Schulter geprüft (04.12.2026). Cerebra: rechts nur elbow_right invertiert, links shoulder_vertical_left und shoulder_horizontal_left invertiert.",
+ "hinweis": "Cerebra-Grad -> Zwilling: winkel = vorzeichen * cerebra + versatz. Nur 'geprueft' = am echten pib getestet (rechter Arm, 03.12.2026); linker Arm: Servos drehen wie rechts, gespiegelt nur über Cerebra-Invertierungen (geprüft 04.12.2026, wrist angenommen). Cerebra: rechts nur elbow_right invertiert, links shoulder_vertical_left und shoulder_horizontal_left invertiert.",
  "grundpose": {
   "shoulder_vertical_right": -90,
   "shoulder_horizontal_right": -90,
@@ -146,7 +146,7 @@
    "gelenke": [
     "upper_arm_left"
    ],
-   "vorzeichen": 1,
+   "vorzeichen": -1,
    "versatz": 0,
    "geprueft": false
   },
@@ -162,7 +162,7 @@
    "gelenke": [
     "forearm_left"
    ],
-   "vorzeichen": 1,
+   "vorzeichen": -1,
    "versatz": 0,
    "geprueft": false
   },
@@ -170,7 +170,7 @@
    "gelenke": [
     "wrist_left"
    ],
-   "vorzeichen": 1,
+   "vorzeichen": -1,
    "versatz": 0,
    "geprueft": false
   },

@@ -33,18 +33,19 @@ RECHTER_ARM = {
 }
 
 
-# Linker Arm (04.12.2026): Gleiche Cerebra-Werte ergeben die gespiegelte Haltung – die Invertierungen in
-# Cerebra (links shoulder_vertical_left und shoulder_horizontal_left) gleichen den spiegelbildlichen Einbau aus.
-# Am echten pib geprüft: shoulder_vertical_left −90 = Arm hängt, +30 = Arm nach vorn gehoben (Foto 04.12.).
-# Daraus folgen sv und sh eindeutig (nur diese Vorzeichen passen im Zwilling zu beiden Beobachtungen).
-# Ellbogen, upper_arm, lower_arm, wrist: nach derselben Regel angenommen, noch nicht einzeln getestet.
+# Linker Arm (04.12.2026, am echten pib geprüft): Die Servos drehen links und rechts gleich herum; gespiegelt
+# wird nur dort, wo ein Motor auf genau einer Seite in Cerebra invertiert ist.
+#   - shoulder_vertical/horizontal: links invertiert, rechts nicht → gespiegelt (geprüft: sv −90 hängt, +30 vorn)
+#   - elbow: rechts invertiert, links nicht → gespiegelt (Grundpose 55 wie rechts)
+#   - upper_arm, lower_arm_rotation, wrist: auf keiner Seite invertiert → NICHT gespiegelt
+#     (geprüft: mit gespiegelten Richtungen drehten Ober- und Unterarm falsch herum; wrist nach derselben Regel)
 LINKER_ARM = {
-    "shoulder_vertical_left": ("shoulder_vertical_left", -1),      # geprüft
-    "shoulder_horizontal_left": ("shoulder_horizontal_left", +1),  # geprüft (zusammen mit sv)
-    "upper_arm_left_rotation": ("upper_arm_left", +1),
-    "elbow_left": ("elbow_left", -1),                              # Annahme: gestreckt bei Cerebra +55 wie rechts
-    "lower_arm_left_rotation": ("forearm_left", +1),
-    "wrist_left": ("wrist_left", +1),
+    "shoulder_vertical_left": ("shoulder_vertical_left", -1),
+    "shoulder_horizontal_left": ("shoulder_horizontal_left", +1),
+    "upper_arm_left_rotation": ("upper_arm_left", -1),
+    "elbow_left": ("elbow_left", -1),
+    "lower_arm_left_rotation": ("forearm_left", -1),
+    "wrist_left": ("wrist_left", -1),                              # nach der Regel, noch nicht einzeln getestet
 }
 
 # Grundpose in Cerebra-Grad (Arme hängen). Rechts bestätigt; links gleiche Werte (sv −90 bestätigt).

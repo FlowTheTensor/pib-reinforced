@@ -210,9 +210,10 @@ Bewegungen werden in Webots per RL gelernt und dann auf den echten pib übertrag
 - Linker Arm (04.12.2026): Cerebra links: shoulder_vertical_left + shoulder_horizontal_left invertiert, upper_arm/
   elbow/lower_arm/wrist nicht. Erste Herleitung daraus (sv +1, sh −1, Grundpose sv/sh +90) war FALSCH: Arm fuhr
   nach hinten. Test am echten pib: sv_left −90 = hängt, +30 = nach vorn gehoben → nur sv −1, sh +1 passt, d. h.
-  gleiche Cerebra-Werte = gespiegelte Haltung (Invertierungen gleichen den Einbau aus). LINKER_ARM sv −1, sh +1,
-  ua +1, el −1 (angenommen), la +1, wr +1; Grundpose links = rechts (−90, −90, elbow 55). Ellbogen/Unterarm/
-  Handgelenk links noch nicht einzeln getestet. Hinweis: shoulder_vertical hebt den hängenden Arm nach vorn; nur
+  Schulter gespiegelt. Zweiter Test (Kalibrierskript): Ober- und Unterarm drehten falsch herum. Regel, die alles
+  erklärt: Servos drehen links wie rechts, gespiegelt nur, wo ein Motor auf genau einer Seite in Cerebra invertiert
+  ist (sv, sh, elbow); ua, la, wrist auf keiner Seite invertiert → nicht gespiegelt. LINKER_ARM sv −1, sh +1, ua −1,
+  el −1, la −1, wr −1 (wrist nur nach Regel); Grundpose links = rechts (−90, −90, elbow 55). Hinweis: shoulder_vertical hebt den hängenden Arm nach vorn; nur
   aus der Nullstellung (Arm waagerecht seitlich) wirkt es wie Drehen um die Längsachse. Zwilling-Achsen gespiegelt:
   links = SPIEGEL·rechts mit SPIEGEL = [−1,−1,−1,1,−1,1] (sv, sh, ua, el, la, wr; Geometrie, unabhängig von Cerebra).
   Modell nicht exakt symmetrisch: Körpermitte bei x ≈ −0,013, Bauteil-Ursprünge links anders → Kollisionsprüfung
