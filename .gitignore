@@ -8,3 +8,6 @@ venv/
 .vscode/
 # Von Webots angelegte Projektdateien
 *.wbproj
+
+# Kalibrier-Messungen auf dem Pi (fertige Messungen nach kalibrierung/messungen/ kopieren)
+kamera/messung_*/

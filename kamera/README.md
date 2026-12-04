@@ -27,7 +27,14 @@ Per SSH auf den Pi (`ssh pib@pib.local`, Passwort wie bei der isento-Installatio
    sudo udevadm control --reload-rules && sudo udevadm trigger
    ```
    Danach die Kamera einmal kurz ab- und wieder anstecken (oder den Pi neu starten).
-3. **Skript auf den Pi kopieren** – vom PC aus im Repo-Ordner:
+3. **Skripte auf den Pi holen** – am einfachsten als git-Clone (einmalig, auf dem Pi):
+   ```bash
+   cd ~ && git clone https://github.com/FlowTheTensor/pib-reinforced.git
+   ```
+   Später aktualisieren mit `cd ~/pib-reinforced && git pull`. Gestartet wird dann aus
+   `~/pib-reinforced/kamera/` (die venv bleibt in `~/pib-kamera/venv`), die Haltungen findet das
+   Skript selbst unter `kalibrierung/`.
+   Alternativ vom PC aus im Repo-Ordner kopieren:
    ```powershell
    scp kamera\marker_live.py kamera\kalibrierung_aufnehmen.py kalibrierung\posen_rechts.json kalibrierung\posen_links.json pib@pib.local:~/pib-kamera/
    ```
@@ -91,7 +98,8 @@ ersten seitlichen Kopfstellung nicht, probiert das Skript die Gegenrichtung und 
    Stimmt das nicht, abbrechen – sonst fährt der Arm falsch.
 2. Kamera-Container stoppen (siehe oben), dann auf dem Pi:
    ```bash
-   cd ~/pib-kamera && source venv/bin/activate
+   source ~/pib-kamera/venv/bin/activate
+   cd ~/pib-reinforced/kamera        # bzw. ~/pib-kamera, wenn per scp kopiert
    python kalibrierung_aufnehmen.py                  # rechter Arm
    python kalibrierung_aufnehmen.py --seite links    # linker Arm
    ```
@@ -101,10 +109,11 @@ ersten seitlichen Kopfstellung nicht, probiert das Skript die Gegenrichtung und 
    Durchgang danebenstehen und zuschauen! Strg+C bricht ab und fährt zurück in die Grundpose.
    Wenn alles passt, läuft es mit `--auto` ohne Nachfrage durch.
 4. Livebild nebenbei: `http://pib.local:8080`
-5. Ergebnis liegt in `~/pib-kamera/messung_<datum>_<seite>/` (`messung.json` + ein Bild je Haltung).
+5. Ergebnis liegt neben dem Skript in `messung_<datum>_<seite>/` (`messung.json` + ein Bild je Haltung),
+   also in `~/pib-reinforced/kamera/` bzw. `~/pib-kamera/`.
    Auf den PC holen und auswerten (die Seite steht in der Datei):
    ```powershell
-   scp -r pib@pib.local:~/pib-kamera/messung_<datum>_<seite> kamera\
+   scp -r pib@pib.local:~/pib-reinforced/kamera/messung_<datum>_<seite> kamera\
    python kalibrierung\auswerten.py kamera\messung_<datum>_<seite>\messung.json --skala
    ```
 

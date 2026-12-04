@@ -20,7 +20,7 @@ Aufruf:
   python kalibrierung_aufnehmen.py                 # rechter Arm, vor jeder Haltung Enter drücken
   python kalibrierung_aufnehmen.py --seite links   # linker Arm (Haltungen aus posen_links.json)
   python kalibrierung_aufnehmen.py --auto          # alle Haltungen ohne Nachfrage
-posen_rechts.json / posen_links.json neben dieses Skript kopieren (aus kalibrierung/).
+Haltungen: posen_<seite>.json neben diesem Skript oder (im git-Clone) unter ../kalibrierung/.
 Benötigt zusätzlich: pip install roslibpy
 """
 import argparse
@@ -158,7 +158,12 @@ def main():
     seite = SEITEN[args.seite]
     grundpose, marker_id = seite["grundpose"], seite["marker_id"]
     arm_motoren = list(grundpose)
-    datei = json.load(open(args.posen or os.path.join(HIER, f"posen_{args.seite}.json"), encoding="utf-8"))
+    # Haltungen: neben diesem Skript (per scp kopiert) oder im Repo unter kalibrierung/ (git clone)
+    kandidaten = [os.path.join(HIER, f"posen_{args.seite}.json"),
+                  os.path.join(os.path.dirname(HIER), "kalibrierung", f"posen_{args.seite}.json")]
+    pfad = args.posen or next((k for k in kandidaten if os.path.exists(k)), kandidaten[-1])
+    print("Haltungen aus", pfad)
+    datei = json.load(open(pfad, encoding="utf-8"))
     if datei.get("seite", "rechts") != args.seite:
         raise SystemExit(f"Die Haltungen sind für den Arm '{datei.get('seite', 'rechts')}', nicht '{args.seite}'.")
     posen = datei["posen"]
