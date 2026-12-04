@@ -137,6 +137,14 @@ Bewegungen werden in Webots per RL gelernt und dann auf den echten pib übertrag
   Handfläche (Layer 1/2 = nur Handteile), Blick auf die Handfläche, Finger oben; Finger ziehen = Bildpunkt
   folgt der Maus (Pixel-Jacobi, Daumen: stretch + opposition). Design: Akzent Rot (--akzent), Schullogo, hell/dunkel.
 
+- Würfel übergeben im Viewer (04.12.2026): `viewer/uebergabe.js` rechnet den SAC-Actor (23→256→256→7, ReLU, tanh)
+  selbst nach, Gewichte `viewer/modell/uebergabe_netz.json` aus `werkzeuge/netz_exportieren.py` (Base64-Float32 +
+  Probe für Selbsttest). Beobachtung wie in der Env (Koordinaten von `welt` = Env-lokal, auf 0,1 mm geprüft),
+  Servomodell nachgebildet, Würfel nur im 15-cm-Bereich verschiebbar, starrer Mensch, Loslassen bei Griff ≥ 0,6 und
+  ≤ 4,5 cm, danach haftet der Würfel. Test (Playwright, je 40): mit Durchhang 25/40, ohne 22/40. Takt holt
+  verpasste Schritte nach (langsame Grafik). Video-Werkzeuge: `werkzeuge/video_aufnehmen.py` (exportImage
+  während movieStartRecording → 1280×720) + `video_schneiden.py`.
+
 ## Augen (03.12.2026)
 
 - `augen/`: three.js-Vollbildseite für pibs Bildschirm (Nachfolger pib-eyes-facetrack): weiß, Augäpfel mit roter

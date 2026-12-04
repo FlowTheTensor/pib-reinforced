@@ -11,6 +11,7 @@
 import * as THREE from "three";
 import { OrbitControls } from "three/addons/controls/OrbitControls.js";
 import { STLLoader } from "three/addons/loaders/STLLoader.js";
+import { uebergabeEinrichten } from "./uebergabe.js";
 
 const GRAD = Math.PI / 180;
 const $ = (id) => document.getElementById(id);
@@ -933,7 +934,10 @@ kollisionVorbereiten();
 kollisionPruefen();
 handfensterBauen();
 gesichtBauen();
+// Würfel hinhalten – pib nimmt ihn mit dem gelernten Netz (eigene Datei, siehe uebergabe.js)
+const uebergabe = await uebergabeEinrichten({ szene, welt, kamera, renderer, steuerung, koerper, gelenkDrehung,
+                                              zuordnung, motorRoh, anzeigen, gelenkSetzen });
 
 // Für Tests und eigene Experimente in der Browser-Konsole
-window.pib = { kamera, greifbar, handfenster, ikZiehen, motorSetzen, poseSetzen, cerebra, gesendet, ik, handLage, koerper, kollisionPruefen,
+window.pib = { uebergabe, steuerung, kamera, greifbar, handfenster, ikZiehen, motorSetzen, poseSetzen, cerebra, gesendet, ik, handLage, koerper, kollisionPruefen,
                get kollision() { return kollision; } };

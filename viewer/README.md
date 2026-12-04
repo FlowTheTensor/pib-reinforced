@@ -27,6 +27,8 @@ schickt Arme und Kopf. Drehrichtung von turn_head_motor am echten pib noch ungep
 | `img/` | Schullogo (alle Rechte bei der Jakob-Preh-Schule), Favicon |
 | `modell/pib4.json` | Aufbau von pib: Körper, Gelenke, 3D-Teile (aus dem Zwilling) |
 | `modell/zuordnung.json` | Cerebra-Motor → Gelenke im Modell, mit Drehrichtung |
+| `uebergabe.js` | Würfel hinhalten: rechnet das gelernte Netz nach und steuert damit den rechten Arm |
+| `modell/uebergabe_netz.json` | Gewichte des Netzes (aus `werkzeuge/netz_exportieren.py`) |
 | `modell_erzeugen.py` | erzeugt die beiden JSON-Dateien neu aus `protos/pib_original.proto` und `pib_gelenke.py` |
 
 Die 3D-Teile (STL) liegen in `protos/resources/` und werden von dort geladen.
@@ -51,6 +53,26 @@ leitet auf `viewer/` weiter. Chrome fragt beim ersten
 Verbinden eventuell, ob die Seite auf Geräte im lokalen Netzwerk zugreifen darf → erlauben.
 
 Ohne Verbindung funktioniert die Seite als reine 3D-Ansicht: Regler bewegen, Posen anschauen.
+
+## Würfel hinhalten (gelerntes Netz)
+
+Feld **Würfel übergeben (gelernt)**: **Würfel hinhalten** zeigt einen 7-cm-Würfel in einer Menschenhand vor
+pibs rechter Hand. Mit der Maus lässt er sich verschieben – nur im rot getönten Bereich (15 cm um die
+Handfläche), denn nur dort hat pib geübt. **Übergabe starten**: Ab jetzt steuert das in Webots trainierte Netz
+den Arm, alle 64 ms ein Schritt wie im Training. Die Balken zeigen, was das Netz gerade tut (6 Gelenke + Griff).
+
+- Das Netz (23 → 256 → 256 → 7) wird im Browser selbst nachgerechnet (`netzRechnen()` in `uebergabe.js`,
+  ohne Bibliothek). Beim Laden prüft ein Selbsttest, dass dieselbe Eingabe dieselbe Aktion ergibt wie in Python.
+- **Servos hängen durch:** Wie im Training gibt jedes Gelenk unter dem Gewicht des Arms nach (Last ÷
+  Steifigkeit, dazu ±1,5° Spiel, je Versuch zufällig). Das Netz kennt den Durchhang nicht, es sieht nur Hand
+  und Würfel – und gleicht ihn trotzdem aus. Ohne Haken ist der Arm ideal steif; das hat pib nie geübt.
+- Vereinfachungen gegenüber Webots (keine Physik im Browser): Der Mensch hält den Würfel starr; er lässt los,
+  wenn der Griff ≥ 60 % ist und der Würfel höchstens 4,5 cm von der Auflagestelle entfernt ist; danach haftet
+  der Würfel an der Hand und fällt, wenn pib die Hand öffnet. Finger gehen durch den Würfel hindurch.
+- Erfolgsquote im Browser (automatischer Test, je 40 zufällige Würfelstellen): mit Durchhang 25 von 40,
+  ohne Durchhang 22 von 40 – also etwas schlechter als in Webots (8 von 10), vermutlich weil der Würfel hier
+  nicht nachgibt, wenn die Hand dagegen stößt, und weil Loslassen anders erkannt wird.
+- Neues Netz nach weiterem Training: `python werkzeuge/netz_exportieren.py checkpoints/<name>.zip`.
 
 ## Mit dem Zwilling
 

@@ -128,6 +128,12 @@
   button.haupt { color: #fff; background: var(--akzent); }
   html.hellmodus button.haupt { color: #fff; }
   button:disabled { opacity: .4; cursor: default; box-shadow: none; }
+  .ue-status { margin-top: .6rem; font-weight: 600; color: var(--akzent); font-size: 13.5px; }
+  .ue-zeile { display: grid; grid-template-columns: 6.5rem 1fr 3rem; gap: .4rem; align-items: center; font-size: 12.5px; margin-top: .2rem; }
+  .ue-spur { position: relative; height: 10px; background: var(--line); border-radius: 2px; }
+  .ue-spur::after { content: ""; position: absolute; left: 50%; top: -2px; bottom: -2px; width: 1px; background: var(--text); opacity: .5; }
+  .ue-wert { position: absolute; top: 0; bottom: 0; background: var(--akzent); border-radius: 2px; }
+  .ue-zeile code { text-align: right; font-size: 12px; }
   .schalter { display: flex; gap: .5rem; align-items: flex-start; margin: .45rem 0 0; font-size: 13.5px; }
   .schalter input { margin-top: .2rem; }
   .schalter label { margin: 0; font: inherit; color: var(--text); }
@@ -216,6 +222,26 @@
       <div class="schalter"><input id="ausrichtung" type="checkbox"><label for="ausrichtung">Handausrichtung beibehalten (Handgelenk dreht mit)</label></div>
       <div class="klein" style="margin-top:.3rem">Ohne Haken bewegen sich nur Schulter, Oberarm, Ellbogen und Unterarm.</div>
       <div class="schalter"><input id="augenZeigen" type="checkbox" checked><label for="augenZeigen">Augen auf dem Bildschirm (folgen der Maus)</label></div>
+    </section>
+
+    <section class="feld">
+      <h2>Würfel übergeben (gelernt)</h2>
+      <div class="klein">Ein Mensch hält pib einen Würfel hin. Gesteuert wird pibs rechter Arm vom Netz, das in Webots
+        per Reinforcement Learning gelernt hat: Es sieht nur seine Befehle und (wie die Kamera) Hand und Würfel – nicht,
+        wie weit der Arm wirklich durchhängt.</div>
+      <div class="zeile">
+        <button id="ueSetzen">Würfel hinhalten</button>
+        <button id="ueStart" class="haupt">Übergabe starten</button>
+        <button id="ueEntfernen">Weg</button>
+      </div>
+      <div class="schalter"><input id="ueDurchhang" type="checkbox" checked><label for="ueDurchhang">Servos hängen durch (wie im Training: Last ÷ Steifigkeit + Spiel, je Versuch zufällig)</label></div>
+      <label for="ueTempo" style="margin-top:.5rem">Tempo</label>
+      <select id="ueTempo"><option value="0.5">halb</option><option value="1" selected>Echtzeit (64 ms je Schritt)</option><option value="2">doppelt</option></select>
+      <div id="ueStatus" class="ue-status">Würfel hinhalten, mit der Maus im roten Bereich verschieben, dann starten.</div>
+      <div id="ueWerte" class="klein"></div>
+      <div class="klein" style="margin-top:.5rem">Was das Netz gerade tut (Aktion, je −1 … 1):</div>
+      <div id="ueBalken"></div>
+      <div id="ueNetz" class="klein" style="margin-top:.4rem"></div>
     </section>
 
     <section class="feld">
