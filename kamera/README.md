@@ -19,7 +19,7 @@ Per SSH auf den Pi (`ssh pib@pib.local`, Passwort wie bei der isento-Installatio
    mkdir -p ~/pib-kamera && cd ~/pib-kamera
    python3 -m venv venv
    source venv/bin/activate
-   pip install depthai opencv-python-headless numpy roslibpy
+   pip install depthai opencv-python-headless numpy roslibpy     # oder: pip install -r kamera/requirements.txt
    ```
 2. **USB-Rechte für die OAK** (sonst findet ein normaler Benutzer die Kamera nicht):
    ```bash
