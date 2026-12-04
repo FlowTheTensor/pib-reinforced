@@ -208,9 +208,12 @@ Bewegungen werden in Webots per RL gelernt und dann auf den echten pib übertrag
   die Kamera (Hand-Marker + Würfel, wie im isento-Video); RL-Beobachtung relativ Hand↔Würfel aus Kamera.
 
 - Linker Arm (04.12.2026): Cerebra links: shoulder_vertical_left + shoulder_horizontal_left invertiert, upper_arm/
-  elbow/lower_arm/wrist nicht. Daraus (Annahme: Servos spiegelbildlich, jede Invertierung dreht das Vorzeichen)
-  LINKER_ARM sv +1, sh −1, ua +1, el +1, la +1, wr +1 und Grundpose links in Cerebra sv +90, sh +90, elbow −55
-  (`GRUNDPOSE` in pib_gelenke.py) – noch NICHT einzeln am echten pib getestet. Zwilling-Achsen gespiegelt:
+  elbow/lower_arm/wrist nicht. Erste Herleitung daraus (sv +1, sh −1, Grundpose sv/sh +90) war FALSCH: Arm fuhr
+  nach hinten. Test am echten pib: sv_left −90 = hängt, +30 = nach vorn gehoben → nur sv −1, sh +1 passt, d. h.
+  gleiche Cerebra-Werte = gespiegelte Haltung (Invertierungen gleichen den Einbau aus). LINKER_ARM sv −1, sh +1,
+  ua +1, el −1 (angenommen), la +1, wr +1; Grundpose links = rechts (−90, −90, elbow 55). Ellbogen/Unterarm/
+  Handgelenk links noch nicht einzeln getestet. Hinweis: shoulder_vertical hebt den hängenden Arm nach vorn; nur
+  aus der Nullstellung (Arm waagerecht seitlich) wirkt es wie Drehen um die Längsachse. Zwilling-Achsen gespiegelt:
   links = SPIEGEL·rechts mit SPIEGEL = [−1,−1,−1,1,−1,1] (sv, sh, ua, el, la, wr; Geometrie, unabhängig von Cerebra).
   Modell nicht exakt symmetrisch: Körpermitte bei x ≈ −0,013, Bauteil-Ursprünge links anders → Kollisionsprüfung
   in posen_erzeugen.py mit Bauteilmitten. Linkes Handflächen-Bauteil = gespiegelt mit z umgekehrt (Marker links

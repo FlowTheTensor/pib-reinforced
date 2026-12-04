@@ -33,28 +33,26 @@ RECHTER_ARM = {
 }
 
 
-# Linker Arm (04.12.2026): Cerebra-Einstellung des Nutzers links: shoulder_vertical_left und
-# shoulder_horizontal_left invertiert; upper_arm, elbow, lower_arm_rotation, wrist nicht invertiert.
-# Hergeleitet (noch NICHT einzeln am echten pib getestet): Die Servos sitzen links spiegelbildlich, also
-# ergibt derselbe Rohbefehl die gespiegelte Bewegung (Zwilling-Achsen links gespiegelt). Jede Invertierung
-# in Cerebra dreht das Vorzeichen um. Gegenüber rechts (nur elbow invertiert) unterscheiden sich daher
-# shoulder_vertical, shoulder_horizontal und elbow.
-# Folge: Die Grundpose links heißt in Cerebra vermutlich sv +90, sh +90, elbow −55 (siehe GRUNDPOSE).
+# Linker Arm (04.12.2026): Gleiche Cerebra-Werte ergeben die gespiegelte Haltung – die Invertierungen in
+# Cerebra (links shoulder_vertical_left und shoulder_horizontal_left) gleichen den spiegelbildlichen Einbau aus.
+# Am echten pib geprüft: shoulder_vertical_left −90 = Arm hängt, +30 = Arm nach vorn gehoben (Foto 04.12.).
+# Daraus folgen sv und sh eindeutig (nur diese Vorzeichen passen im Zwilling zu beiden Beobachtungen).
+# Ellbogen, upper_arm, lower_arm, wrist: nach derselben Regel angenommen, noch nicht einzeln getestet.
 LINKER_ARM = {
-    "shoulder_vertical_left": ("shoulder_vertical_left", +1),      # in Cerebra invertiert
-    "shoulder_horizontal_left": ("shoulder_horizontal_left", -1),  # in Cerebra invertiert
+    "shoulder_vertical_left": ("shoulder_vertical_left", -1),      # geprüft
+    "shoulder_horizontal_left": ("shoulder_horizontal_left", +1),  # geprüft (zusammen mit sv)
     "upper_arm_left_rotation": ("upper_arm_left", +1),
-    "elbow_left": ("elbow_left", +1),
+    "elbow_left": ("elbow_left", -1),                              # Annahme: gestreckt bei Cerebra +55 wie rechts
     "lower_arm_left_rotation": ("forearm_left", +1),
     "wrist_left": ("wrist_left", +1),
 }
 
-# Grundpose in Cerebra-Grad (Arme hängen). Rechts am echten pib bestätigt, links hergeleitet.
+# Grundpose in Cerebra-Grad (Arme hängen). Rechts bestätigt; links gleiche Werte (sv −90 bestätigt).
 GRUNDPOSE = {
     "rechts": {"shoulder_vertical_right": -90, "shoulder_horizontal_right": -90, "upper_arm_right_rotation": 0,
                "elbow_right": 55, "lower_arm_right_rotation": 0, "wrist_right": 0},
-    "links": {"shoulder_vertical_left": 90, "shoulder_horizontal_left": 90, "upper_arm_left_rotation": 0,
-              "elbow_left": -55, "lower_arm_left_rotation": 0, "wrist_left": 0},
+    "links": {"shoulder_vertical_left": -90, "shoulder_horizontal_left": -90, "upper_arm_left_rotation": 0,
+              "elbow_left": 55, "lower_arm_left_rotation": 0, "wrist_left": 0},
 }
 
 

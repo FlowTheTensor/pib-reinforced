@@ -175,9 +175,9 @@ die Drehrichtungen in `gemeinsam/pib_gelenke.py` darauf beruhen.
 ## Grenzen
 
 - **Rechter Arm:** Drehrichtungen am echten pib geprüft (03.12.2026).
-  **Linker Arm:** Drehrichtungen aus den Cerebra-Einstellungen hergeleitet (links sind shoulder_vertical
-  und shoulder_horizontal invertiert), noch nicht einzeln getestet. Grundpose links in Cerebra damit:
-  shoulder_vertical 90, shoulder_horizontal 90, elbow −55.
+  **Linker Arm:** gleiche Cerebra-Werte ergeben die gespiegelte Haltung (Grundpose links wie rechts:
+  shoulder_vertical −90, shoulder_horizontal −90, elbow 55). Schulter am echten pib geprüft (04.12.2026),
+  Ellbogen, Unterarm und Handgelenk noch angenommen.
   **Kopf, Finger:** noch nicht geprüft (im Viewer markiert).
 - Finger: Cerebra −90 (offen) … +90 (zu) wird im Modell auf 0 … 90° Beugung abgebildet.
 - Ellbogen-Nullpunkt evtl. 10–20° verschoben, Handgelenk hat am echten pib Spiel – beides

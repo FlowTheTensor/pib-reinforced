@@ -185,9 +185,9 @@ def zuordnung(gelenke):
         }
     return {
         "hinweis": "Cerebra-Grad -> Zwilling: winkel = vorzeichen * cerebra + versatz. "
-                   "Nur 'geprueft' = am echten pib getestet (rechter Arm, 03.12.2026); linker Arm aus den Cerebra-"
-                   "Einstellungen hergeleitet (04.12.2026). Cerebra: rechts nur elbow_right invertiert, links "
-                   "shoulder_vertical_left und shoulder_horizontal_left invertiert.",
+                   "Nur 'geprueft' = am echten pib getestet (rechter Arm, 03.12.2026); linker Arm: gleiche Cerebra-"
+                   "Werte = gespiegelte Haltung, Schulter geprüft (04.12.2026). Cerebra: rechts nur elbow_right "
+                   "invertiert, links shoulder_vertical_left und shoulder_horizontal_left invertiert.",
         "grundpose": {m: w for seite in GRUNDPOSE.values() for m, w in seite.items() if w != 0},
         "gruppen": [{"name": n, "motoren": m} for n, m in GRUPPEN],
         "motoren": motoren,

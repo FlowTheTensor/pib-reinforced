@@ -38,15 +38,15 @@ import roslibpy
 import marker_live as ml
 
 HIER = os.path.dirname(os.path.abspath(__file__))
-# Grundpose in Cerebra-Grad (wie GRUNDPOSE in gemeinsam/pib_gelenke.py). Links aus den Cerebra-Einstellungen
-# hergeleitet (sv und sh dort invertiert) – das Skript fragt vor dem Start nach.
+# Grundpose in Cerebra-Grad (wie GRUNDPOSE in gemeinsam/pib_gelenke.py). Links gleiche Werte wie rechts
+# (shoulder_vertical_left −90 am echten pib bestätigt) – das Skript fragt vor dem Start trotzdem nach.
 SEITEN = {
     "rechts": {"marker_id": 0, "grundpose": {
         "shoulder_vertical_right": -90, "shoulder_horizontal_right": -90, "upper_arm_right_rotation": 0,
         "elbow_right": 55, "lower_arm_right_rotation": 0, "wrist_right": 0}},
     "links": {"marker_id": 1, "grundpose": {
-        "shoulder_vertical_left": 90, "shoulder_horizontal_left": 90, "upper_arm_left_rotation": 0,
-        "elbow_left": -55, "lower_arm_left_rotation": 0, "wrist_left": 0}},
+        "shoulder_vertical_left": -90, "shoulder_horizontal_left": -90, "upper_arm_left_rotation": 0,
+        "elbow_left": 55, "lower_arm_left_rotation": 0, "wrist_left": 0}},
 }
 KOPF = {"turn_head_motor": 0, "tilt_forward_motor": 0}
 # Kopfsuche: ist der Marker nicht im Bild, probiert pib diese Kopfstellungen (Grad, relativ zur

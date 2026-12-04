@@ -88,9 +88,8 @@ Drehrichtung von turn_head_motor ist am echten pib noch nicht geprüft: Sieht pi
 ersten seitlichen Kopfstellung nicht, probiert das Skript die Gegenrichtung und merkt sie sich.
 
 1. pib in Cerebra in die **Grundpose** bringen (Arme hängen), Kopf gerade. Das Skript zeigt vor dem
-   Start die erwarteten Cerebra-Werte – **beim linken Arm unbedingt vergleichen** (hergeleitet aus
-   den Cerebra-Einstellungen: shoulder_vertical_left 90, shoulder_horizontal_left 90, elbow_left −55).
-   Stimmt das nicht, abbrechen – sonst fährt der Arm falsch.
+   Start die erwarteten Cerebra-Werte – bitte vergleichen (links wie rechts: shoulder_vertical −90,
+   shoulder_horizontal −90, elbow 55). Stimmt das nicht, abbrechen – sonst fährt der Arm falsch.
 2. Kamera-Container stoppen (siehe oben), dann auf dem Pi:
    ```bash
    cd ~/pib-reinforced && source .venv/bin/activate
