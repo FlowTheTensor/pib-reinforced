@@ -20,7 +20,7 @@ import sys
 HIER = os.path.dirname(os.path.abspath(__file__))
 REPO = os.path.dirname(HIER)
 sys.path.insert(0, REPO)
-from gemeinsam.pib_gelenke import GRUNDPOSE, LINKER_ARM, RECHTER_ARM  # noqa: E402  (Vorzeichen, rechts geprüft)
+from gemeinsam.pib_gelenke import GRUNDPOSE, KOPF, LINKER_ARM, RECHTER_ARM  # noqa: E402  (Vorzeichen, rechts geprüft)
 
 PROTO = os.path.join(REPO, "protos", "pib_original.proto")
 
@@ -174,8 +174,8 @@ def zuordnung(gelenke):
     motoren = {}
     for motor, namen in MOTOREN.items():
         finger = motor.endswith("_stretch") or motor.endswith("_opposition")
-        geprueft = motor in RECHTER_ARM
-        vz = (RECHTER_ARM.get(motor) or LINKER_ARM.get(motor) or (None, 1))[1]
+        geprueft = motor in RECHTER_ARM or motor in LINKER_ARM or motor in KOPF
+        vz = (RECHTER_ARM.get(motor) or LINKER_ARM.get(motor) or KOPF.get(motor) or (None, 1))[1]
         motoren[motor] = {
             "gelenke": [n for n in namen if n in gelenke],
             # Zwilling-Winkel = vorzeichen * Cerebra + versatz (Grad); Finger: −90 offen … +90 zu -> 0 … 90

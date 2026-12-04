@@ -225,6 +225,15 @@ Bewegungen werden in Webots per RL gelernt und dann auf den echten pib übertrag
   Kopf folgt der Hand (Nutzer-Idee): je Haltung Kopfwinkel per Newton auf Bildmitte (±35° drehen, −25…+35°
   neigen, 5°-Raster), fährt mit; turn-Vorzeichen ungeprüft → Gegenrichtung wird automatisch probiert und gemerkt.
   Simulation: Versätze auf 0,1–0,3° (vorher ~1°). Marker ≤ 55° schräg.
+- Messung links (04.12.2026 14:10, `kalibrierung/messungen/20261204_1410_links.json`, 14/15 Haltungen): Vorzeichen-
+  Test aller Kombinationen sh/ua/el/la → aktuelle LINKER_ARM am besten. turn_head_motor dreht andersherum als im
+  Zwilling (eindeutig) → `KOPF` in pib_gelenke.py (turn −1, tilt +1), Viewer und Haltungen angepasst. Restfehler
+  Median 35 mm, aber fast nur durch 3 Haltungen mit Kopfneigung −40 (per Kopfsuche erreicht); ohne sie Median 18,
+  max 27 mm (mit Skala). shoulder_horizontal_left-Versatz stabil ca. −8…−9°, übrige Versätze unsicher. Kopfsuche
+  jetzt auf Neigung −30…+40 begrenzt. Linker Marker-Halter wackelt (Drehfehler bis 15–19°) – Klebeband prüfen.
+- Haltungen natürlicher (Nutzer: Pose 11 links „sehr unnatürlich“): Ellbogen höchstens auf Schulterhöhe, Hand nicht
+  über Kopfhöhe (Schulter + 15 cm), Drehgelenke ±70, sv/sh ≤ 60; Kollision wie im Viewer (Oberflächenpunkte, 1 cm,
+  Kopf in seiner Stellung). Aufnahme: `s` überspringt eine Haltung.
 
 ## RL neu ausgerichtet (03.12.2026 abends, mit Nutzer besprochen)
 

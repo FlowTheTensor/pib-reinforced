@@ -99,7 +99,7 @@ ersten seitlichen Kopfstellung nicht, probiert das Skript die Gegenrichtung und 
    ```
    Ist der Marker trotzdem nicht im Bild, sucht pib ihn mit dem Kopf (kleine Schritte); die
    tatsächliche Kopfstellung wird mitgespeichert und in der Auswertung eingerechnet.
-3. Vor jeder Haltung fragt das Skript nach (Enter = anfahren, `q` = abbrechen). Beim ersten
+3. Vor jeder Haltung fragt das Skript nach (Enter = anfahren, `s` = überspringen, `q` = abbrechen). Beim ersten
    Durchgang danebenstehen und zuschauen! Strg+C bricht ab und fährt zurück in die Grundpose.
    Wenn alles passt, läuft es mit `--auto` ohne Nachfrage durch.
 4. Livebild nebenbei: `http://pib.local:8080`

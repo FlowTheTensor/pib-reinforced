@@ -4,7 +4,11 @@ posen_erzeugen.py – wählt Armhaltungen für die Marker-Kalibrierung (rechter 
 Im Zwilling werden zufällige Haltungen durchprobiert. Behalten werden nur solche, bei denen
   - der Marker auf dem Handrücken im Blickfeld der Kamera liegt (22–70 cm entfernt),
   - der Marker zur Kamera zeigt (höchstens 55° schräg),
-  - der Arm weder Rumpf noch Kopf berührt – auch nicht auf dem Weg dorthin.
+  - der Arm weder Rumpf noch Kopf berührt (Punkte auf der Oberfläche, 1 cm Abstand wie im Viewer, Kopf in seiner
+    jeweiligen Stellung) – auch nicht auf dem Weg dorthin,
+  - die Haltung natürlich bleibt: Ellbogen nicht über Schulterhöhe, Hand nicht über Kopfhöhe, Drehgelenke (Oberarm, Unterarm)
+    nicht näher als 20° am Anschlag (schont die schwachen Schulter-Servos und die Kabel; am Anschlag
+    misst man außerdem eher Anstoßen als Kinematik).
 Aus den gültigen Haltungen werden 15 möglichst verschiedene ausgesucht und in eine sichere
 Reihenfolge gebracht. Ergebnis: kalibrierung/posen_<seite>.json (Cerebra-Grad).
 
@@ -15,7 +19,7 @@ mit an, und die Auswertung rechnet sie ein. Vorteil: viel mehr Haltungen sind m�
 außen – das macht die Kalibrierung genauer.
 
 Annahmen (werden in der Kalibrierung selbst nachgemessen): Kamera blickt bei geradem Kopf geradeaus
-nach vorn, Drehrichtung der Kopfmotoren wie in KOPF_VZ, Handgelenk bleibt auf 0 (es hat Spiel).
+nach vorn, Drehrichtung der Kopfmotoren wie KOPF in gemeinsam/pib_gelenke.py, Handgelenk bleibt auf 0 (es hat Spiel).
 
 Aufruf im Repo-Ordner:
   python kalibrierung/posen_erzeugen.py                 # rechter Arm
@@ -35,20 +39,20 @@ import trimesh
 HIER = os.path.dirname(os.path.abspath(__file__))
 REPO = os.path.dirname(HIER)
 sys.path.insert(0, REPO)
-from gemeinsam.pib_gelenke import GRUNDPOSE as GRUNDPOSEN, cerebra_zu_zwilling  # noqa: E402
+from gemeinsam.pib_gelenke import GRUNDPOSE as GRUNDPOSEN, KOPF as KOPF_VZ, cerebra_zu_zwilling  # noqa: E402
 from gemeinsam.pib_kinematik import Kinematik, transform  # noqa: E402
 
 ANZAHL = 15
 # Je Seite: Motoren (Handgelenk bleibt 0), Markermitte im Handflächen-Bauteil, Armteile für die Kollision.
 # Das linke Handflächen-Bauteil ist gespiegelt zum rechten, seine z-Achse zeigt andersherum.
 SEITEN = {
-    "rechts": {"motoren": ["shoulder_vertical_right", "shoulder_horizontal_right", "upper_arm_right_rotation",
+    "rechts": {"schulter": "urdf_shoulder_vertical_2", "ellbogen": "urdf_elbow-lower_2", "motoren": ["shoulder_vertical_right", "shoulder_horizontal_right", "upper_arm_right_rotation",
                            "elbow_right", "lower_arm_right_rotation"], "handgelenk": "wrist_right",
                "hand": "urdf_palm_right", "marker": [-0.014, -0.047, -0.026],
                "armteile": ["urdf_elbow-upper_2", "urdf_elbow-lower_2", "urdf_forearm_2", "urdf_palm_right",
                             "urdf_finger_distal_6", "urdf_finger_distal_7", "urdf_finger_distal_8",
                             "urdf_finger_distal_9", "urdf_finger_distal_10", "urdf_thumb_rotator_right"]},
-    "links": {"motoren": ["shoulder_vertical_left", "shoulder_horizontal_left", "upper_arm_left_rotation",
+    "links": {"schulter": "urdf_shoulder_vertical", "ellbogen": "urdf_elbow-lower", "motoren": ["shoulder_vertical_left", "shoulder_horizontal_left", "upper_arm_left_rotation",
                           "elbow_left", "lower_arm_left_rotation"], "handgelenk": "wrist_left",
               "hand": "urdf_palm_left", "marker": [-0.014, -0.047, 0.026],
               "armteile": ["urdf_elbow-upper", "urdf_elbow-lower", "urdf_forearm", "urdf_palm_left",
@@ -59,16 +63,15 @@ SEITE = "rechts"                                     # wird in main() aus --seit
 MOTOREN = SEITEN[SEITE]["motoren"]
 ARMTEILE = SEITEN[SEITE]["armteile"]
 MARKER_IN_HAND = np.array(SEITEN[SEITE]["marker"])  # Markermitte im Handflächen-Bauteil (Handrücken = −x)
-GRENZEN = [(-90, 90), (-90, 90), (-90, 90), (-60, 60), (-90, 90)]   # Ellbogen: nicht überstrecken
+GRENZEN = [(-90, 60), (-90, 60), (-70, 70), (-60, 60), (-70, 70)]   # Ellbogen: nicht überstrecken
+ELLBOGEN_UEBER_SCHULTER = 0.03                       # m: Oberarm höchstens waagerecht (Ellbogen-Bauteil liegt dann 2 cm über der Schulter)
 MARKER_NORMALE = np.array([-1.0, 0, 0])
 BLICK = np.array([0, -1.0, 0])                       # Kamera schaut nach vorn
 HALB_FOV_H, HALB_FOV_V = np.radians(31), np.radians(24)   # etwas enger als die OAK (69° x 55°)
 GRUNDPOSE = [GRUNDPOSEN[SEITE][m] for m in MOTOREN]  # Arm hängt (wie Cerebra-Grundpose)
-# Kopf: Cerebra-Motor -> (Gelenk im Zwilling, Vorzeichen). Neigen am echten pib geprüft (+1),
-# Drehen noch nicht – stimmt es nicht, findet kalibrierung_aufnehmen.py die Hand mit der Gegenrichtung.
-KOPF_VZ = {"turn_head_motor": ("head_horizontal", 1), "tilt_forward_motor": ("head_vertical", 1)}
 KOPF_GRENZEN = {"turn_head_motor": (-35, 35), "tilt_forward_motor": (-25, 35)}   # nicht bis zum Anschlag
-ABSTAND = 0.03                                       # Sicherheitsabstand zu Rumpf und Kopf (m)
+ABSTAND = 0.01                                       # Sicherheitsabstand zu Rumpf und Kopf (m), wie im Viewer (der hängende Arm der Grundpose ist nur 1–1,5 cm vom Rumpf entfernt)
+HAND_UEBER_SCHULTER = 0.15                           # m: Hand höchstens so weit über der Schulter (nicht über den Kopf)
 
 kin = Kinematik()
 
@@ -104,29 +107,39 @@ def kasten(name):
     return v.min(0) - ABSTAND, v.max(0) + ABSTAND
 
 
-def teilmitte(name):
-    """Mitte eines Bauteils in seinem eigenen Koordinatensystem. (Die Ursprünge der Bauteile liegen
-    links und rechts nicht spiegelbildlich – geprüft wird darum die Mitte, nicht der Ursprung.)"""
+def im_teil(name, anzahl=None, seed=0):
+    """Eckpunkte eines Bauteils in seinem eigenen Koordinatensystem (optional zufällig ausgedünnt)."""
+    v = punkte(name)
+    if anzahl and len(v) > anzahl:
+        v = v[np.random.default_rng(seed).choice(len(v), anzahl, replace=False)]
     W0 = kin.lagen()[name]
-    return (np.linalg.inv(W0) @ np.append(punkte(name).mean(0), 1))[:3]
+    return (np.linalg.inv(W0) @ np.c_[v, np.ones(len(v))].T).T[:, :3]
 
 
-MITTEN = {}
+# Kollision wie im Viewer: Stichpunkte auf der Oberfläche der Armteile gegen Quader um Rumpf und Kopf.
+# Der Kopf-Quader wird für die jeweilige Kopfstellung neu berechnet (der Kopf dreht sich zur Hand).
+STICHPUNKTE = {}
+KOPF_PUNKTE = None
 
 
 def kollision(L):
-    """Liegt die Mitte eines Armteils im (vergrößerten) Quader von Rumpf oder Kopf?"""
+    """Berührt ein Armteil (mit Sicherheitsabstand) Rumpf oder Kopf?"""
+    global KOPF_PUNKTE
+    if KOPF_PUNKTE is None:
+        KOPF_PUNKTE = im_teil("urdf_head", 3000)
+    k = L["urdf_head"][:3, :3] @ KOPF_PUNKTE.T + L["urdf_head"][:3, 3:4]
+    hindernisse = [RUMPF, (k.min(1) - ABSTAND, k.max(1) + ABSTAND)]
     for teil in ARMTEILE:
-        if teil not in MITTEN:
-            MITTEN[teil] = teilmitte(teil)
-        p = L[teil][:3, :3] @ MITTEN[teil] + L[teil][:3, 3]
-        for lo, hi in HINDERNISSE:
-            if np.all(p > lo) and np.all(p < hi):
+        if teil not in STICHPUNKTE:
+            STICHPUNKTE[teil] = im_teil(teil, 80)
+        p = (L[teil][:3, :3] @ STICHPUNKTE[teil].T).T + L[teil][:3, 3]
+        for lo, hi in hindernisse:
+            if np.any(np.all((p > lo) & (p < hi), axis=1)):
                 return True
     return False
 
 
-HINDERNISSE = [kasten("urdf_body"), kasten("urdf_head")]
+RUMPF = kasten("urdf_body")
 
 
 kamerakette = kin.kette("urdf_camera_link")
@@ -170,7 +183,12 @@ def bewerten(grad):
     """Prüft eine Haltung (Kopf darf sich zur Hand drehen). Gibt (gültig, Info) zurück."""
     cer = dict(zip(MOTOREN, grad))
     L = kin.lagen(cerebra_zu_zwilling(cer))
-    if kollision(L):
+    schulter_z = L[SEITEN[SEITE]["schulter"]][2, 3]
+    if L[SEITEN[SEITE]["ellbogen"]][2, 3] > schulter_z + ELLBOGEN_UEBER_SCHULTER:
+        return False, None                        # Oberarm über die Waagerechte gehoben: unnatürlich, belastet
+    if L[SEITEN[SEITE]["hand"]][2, 3] > schulter_z + HAND_UEBER_SCHULTER:
+        return False, None                        # Hand über Kopfhöhe
+    if kollision(L):                              # erst grob mit geradem Kopf …
         return False, None
     H = L[SEITEN[SEITE]["hand"]]
     m = H[:3, :3] @ MARKER_IN_HAND + H[:3, 3]
@@ -187,6 +205,10 @@ def bewerten(grad):
     schraeg = np.degrees(np.arccos(np.clip(n @ (c - m) / abstand, -1, 1)))
     if schraeg > 55:
         return False, None
+    if any(kopf.values()):                        # … dann mit zur Hand gedrehtem Kopf
+        w = {g: v * np.radians(kopf[mk]) for mk, (g, v) in KOPF_VZ.items()}
+        if kollision(kin.lagen({**cerebra_zu_zwilling(cer), **w})):
+            return False, None
     return True, {"kopf": kopf, "abstand_cm": round(abstand * 100, 1), "schraeg_grad": round(schraeg, 1)}
 
 

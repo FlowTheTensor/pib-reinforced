@@ -66,9 +66,9 @@
    "gelenke": [
     "head_horizontal"
    ],
-   "vorzeichen": 1,
+   "vorzeichen": -1,
    "versatz": 0,
-   "geprueft": false
+   "geprueft": true
   },
   "tilt_forward_motor": {
    "gelenke": [
@@ -76,7 +76,7 @@
    ],
    "vorzeichen": 1,
    "versatz": 0,
-   "geprueft": false
+   "geprueft": true
   },
   "shoulder_vertical_right": {
    "gelenke": [
@@ -132,7 +132,7 @@
    ],
    "vorzeichen": -1,
    "versatz": 0,
-   "geprueft": false
+   "geprueft": true
   },
   "shoulder_horizontal_left": {
    "gelenke": [
@@ -140,7 +140,7 @@
    ],
    "vorzeichen": 1,
    "versatz": 0,
-   "geprueft": false
+   "geprueft": true
   },
   "upper_arm_left_rotation": {
    "gelenke": [
@@ -148,7 +148,7 @@
    ],
    "vorzeichen": -1,
    "versatz": 0,
-   "geprueft": false
+   "geprueft": true
   },
   "elbow_left": {
    "gelenke": [
@@ -156,7 +156,7 @@
    ],
    "vorzeichen": -1,
    "versatz": 0,
-   "geprueft": false
+   "geprueft": true
   },
   "lower_arm_left_rotation": {
    "gelenke": [
@@ -164,7 +164,7 @@
    ],
    "vorzeichen": -1,
    "versatz": 0,
-   "geprueft": false
+   "geprueft": true
   },
   "wrist_left": {
    "gelenke": [
@@ -172,7 +172,7 @@
    ],
    "vorzeichen": -1,
    "versatz": 0,
-   "geprueft": false
+   "geprueft": true
   },
   "thumb_right_opposition": {
    "gelenke": [

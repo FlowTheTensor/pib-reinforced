@@ -55,6 +55,7 @@ KOPF = {"turn_head_motor": 0, "tilt_forward_motor": 0}
 KOPF_SUCHE = [(0, 15), (0, -15), (0, 30), (0, -30), (15, 15), (-15, 15), (15, -15), (-15, -15),
               (15, 0), (-15, 0), (0, 45), (0, -45), (15, 30), (-15, 30), (15, -30), (-15, -30)]
 KOPF_GRENZE = 50
+KOPF_NEIGEN = (-30, 40)        # nicht stärker nach unten: bei −40 passten die Messungen links schlecht zum Modell
 
 
 class Arm:
@@ -127,7 +128,7 @@ def kopf_suchen(arm, bilder, K, D, marker_id):
     start = {m: arm.jetzt[m] for m in KOPF}
     for dreh, neig in KOPF_SUCHE:
         ziel = {"turn_head_motor": float(np.clip(start["turn_head_motor"] + dreh, -KOPF_GRENZE, KOPF_GRENZE)),
-                "tilt_forward_motor": float(np.clip(start["tilt_forward_motor"] + neig, -KOPF_GRENZE, KOPF_GRENZE))}
+                "tilt_forward_motor": float(np.clip(start["tilt_forward_motor"] + neig, *KOPF_NEIGEN))}
         arm.fahren(ziel, dauer=0.8, schritte=4)
         time.sleep(0.8)
         probe, _ = messen(bilder, K, D, anzahl=3, marker_id=marker_id, max_bilder=20)
@@ -192,8 +193,13 @@ def main():
             kopf_ziel = {"turn_head_motor": dreh_vz * kopf_plan["turn_head_motor"],
                          "tilt_forward_motor": kopf_plan["tilt_forward_motor"]}
             print(f"\nHaltung {nr}/{len(posen)}: {pose}, Kopf {kopf_ziel}")
-            if not args.auto and input("  Enter = anfahren, q = abbrechen: ").strip().lower() == "q":
-                break
+            if not args.auto:
+                wahl = input("  Enter = anfahren, s = überspringen, q = abbrechen: ").strip().lower()
+                if wahl == "q":
+                    break
+                if wahl == "s":
+                    print("  übersprungen")
+                    continue
             arm.fahren({**pose, **kopf_ziel})          # Arm und Kopf gleichzeitig
             time.sleep(args.warten)
             m, bild = messen(bilder, K, D, args.bilder, marker_id=marker_id, max_bilder=40)

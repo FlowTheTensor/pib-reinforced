@@ -57,6 +57,13 @@ GRUNDPOSE = {
 }
 
 
+# Kopf: Cerebra-Motor -> (Gelenk im Zwilling, Vorzeichen). Neigen am 03.12. geprüft; Drehen aus der linken
+# Kalibrierung vom 04.12. (eindeutig: Restfehler 7649 gegenüber ≥ 23895 mit der anderen Richtung).
+KOPF = {
+    "turn_head_motor": ("head_horizontal", -1),
+    "tilt_forward_motor": ("head_vertical", +1),
+}
+
 BEIDE_ARME = {**RECHTER_ARM, **LINKER_ARM}
 ARM = {"rechts": RECHTER_ARM, "links": LINKER_ARM}               # Motoren je Seite (Cerebra-Namen)
 HANDFLAECHE = {"rechts": "urdf_palm_right", "links": "urdf_palm_left"}   # Bauteil im Zwilling

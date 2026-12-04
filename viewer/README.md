@@ -18,7 +18,7 @@ Fingermotoren am echten pib noch ungeprüft.
 
 **Kopf ziehen:** Kopf anklicken und ziehen – er dreht und neigt sich so, dass der angefasste
 Punkt dem Mauszeiger folgt (zieht man weit weg, „schaut“ pib in diese Richtung). „Pose senden“
-schickt Arme und Kopf. Drehrichtung von turn_head_motor am echten pib noch ungeprüft.
+schickt Arme und Kopf. Drehrichtung von turn_head_motor aus der Kalibrierung vom 04.12.2026 (dreht andersherum als im Zwilling).
 
 | Datei | Zweck |
 | --- | --- |
