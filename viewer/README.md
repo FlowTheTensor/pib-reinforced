@@ -121,15 +121,13 @@ Dann reicht im Unterricht ein Browser: `http://pib.local:8000/viewer/` – von j
 Tablet oder Handy im selben Netz, ohne Installation. Der Pi liefert nur Dateien aus, gerechnet
 wird im Browser.
 
-1. Dateien auf den Pi kopieren – vom PC aus im Repo-Ordner:
-   ```powershell
-   ssh pib@pib.local "mkdir -p ~/pib-viewer/protos"
-   scp -r viewer pib@pib.local:~/pib-viewer/
-   scp -r protos/resources pib@pib.local:~/pib-viewer/protos/
-   ```
-2. Probelauf auf dem Pi:
+1. Repo auf dem Pi (falls noch nicht da, siehe `kamera/README.md`):
    ```bash
-   cd ~/pib-viewer && python3 -m http.server 8000
+   cd ~ && git clone https://github.com/FlowTheTensor/pib-reinforced.git
+   ```
+2. Probelauf auf dem Pi – der Webserver läuft im Repo-Ordner (Viewer und Augen-Seite zugleich):
+   ```bash
+   cd ~/pib-reinforced && python3 -m http.server 8000
    ```
    Im Browser `http://pib.local:8000/viewer/` öffnen. Ziel steht dann schon auf „Echter pib“ mit
    der Adresse des Pi.
@@ -142,7 +140,7 @@ wird im Browser.
 
    [Service]
    User=pib
-   WorkingDirectory=/home/pib/pib-viewer
+   WorkingDirectory=/home/pib/pib-reinforced
    ExecStart=/usr/bin/python3 -m http.server 8000
    Restart=on-failure
 
@@ -151,8 +149,10 @@ wird im Browser.
    EOT
    sudo systemctl enable --now pib-viewer
    ```
-   Abschalten: `sudo systemctl disable --now pib-viewer`. Nach Änderungen am Viewer nur Schritt 1
-   wiederholen (Browser neu laden mit Strg+F5).
+   Abschalten: `sudo systemctl disable --now pib-viewer`. Aktualisieren: `cd ~/pib-reinforced && git pull`,
+   dann im Browser neu laden (Strg+F5). War der Dienst schon mit dem alten Ordner `~/pib-viewer`
+   eingerichtet: Schritt 3 einfach noch einmal ausführen, dann `sudo systemctl daemon-reload` und
+   `sudo systemctl restart pib-viewer`; `~/pib-viewer` kann danach weg.
 
 Hinweis: Jeder im Netz, der die Seite öffnet, kann pib bewegen – genau wie mit Cerebra.
 

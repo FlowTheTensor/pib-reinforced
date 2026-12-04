@@ -1,5 +1,5 @@
 # Nur für Reinforcement Learning am PC (Webots). NICHT auf dem Raspberry Pi installieren –
-# dort reicht kamera/requirements.txt (in der venv ~/pib-kamera/venv).
+# dort reicht kamera/requirements.txt (venv ~/pib-reinforced/.venv, siehe kamera/README.md).
 gymnasium
 stable-baselines3
 tensorboard

@@ -1,6 +1,6 @@
-# Pakete für die Kamera-Skripte auf dem Raspberry Pi (in der venv ~/pib-kamera/venv):
-#   source ~/pib-kamera/venv/bin/activate
-#   pip install -r ~/pib-reinforced/kamera/requirements.txt
+# Pakete für die Kamera-Skripte auf dem Raspberry Pi (venv im Repo, von git ignoriert):
+#   cd ~/pib-reinforced && python3 -m venv .venv && source .venv/bin/activate
+#   pip install -r kamera/requirements.txt
 depthai
 opencv-python-headless
 numpy

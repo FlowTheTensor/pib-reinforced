@@ -31,8 +31,8 @@ die Augen folgen der Maus. Online: <https://flowthetensor.github.io/pib-reinforc
 ## Auf dem pib
 
 Die Seite läuft im Browser auf dem Raspberry Pi und braucht kein Internet (three.js liegt in
-`viewer/lib/`). Dateien wie beim Viewer kopieren (`augen/` und `viewer/` nach `~/pib-viewer/`), dann
-im Vollbild öffnen:
+`viewer/lib/`). Der Webserver läuft im Repo-Ordner `~/pib-reinforced` (wie beim Viewer, siehe
+`viewer/README.md`), dann im Vollbild öffnen:
 
 ```bash
 chromium-browser --kiosk --noerrdialogs --disable-infobars http://localhost:8000/augen/

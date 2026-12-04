@@ -13,31 +13,26 @@ Später kommen Würfel (Farbflächen + Tiefe) und die Kalibrierung dazu.
 
 Per SSH auf den Pi (`ssh pib@pib.local`, Passwort wie bei der isento-Installation).
 
-1. **Ordner und Python-Umgebung** (auf dem Pi ist eine eigene Umgebung nötig, Raspberry Pi OS
-   lässt `pip` sonst nicht zu):
+Alles liegt in einem Ordner: dem Repo `~/pib-reinforced`, auch die Python-Umgebung.
+
+1. **Repo holen** (später aktualisieren mit `cd ~/pib-reinforced && git pull`):
    ```bash
-   mkdir -p ~/pib-kamera && cd ~/pib-kamera
-   python3 -m venv venv
-   source venv/bin/activate
-   pip install depthai opencv-python-headless numpy roslibpy     # oder: pip install -r kamera/requirements.txt
+   cd ~ && git clone https://github.com/FlowTheTensor/pib-reinforced.git
    ```
-2. **USB-Rechte für die OAK** (sonst findet ein normaler Benutzer die Kamera nicht):
+2. **Python-Umgebung im Repo** (Raspberry Pi OS lässt `pip` nur in einer eigenen Umgebung zu; der
+   Ordner `.venv` wird von git ignoriert):
+   ```bash
+   cd ~/pib-reinforced
+   python3 -m venv .venv
+   source .venv/bin/activate
+   pip install -r kamera/requirements.txt
+   ```
+3. **USB-Rechte für die OAK** (sonst findet ein normaler Benutzer die Kamera nicht):
    ```bash
    echo 'SUBSYSTEM=="usb", ATTRS{idVendor}=="03e7", MODE="0666"' | sudo tee /etc/udev/rules.d/80-movidius.rules
    sudo udevadm control --reload-rules && sudo udevadm trigger
    ```
    Danach die Kamera einmal kurz ab- und wieder anstecken (oder den Pi neu starten).
-3. **Skripte auf den Pi holen** – am einfachsten als git-Clone (einmalig, auf dem Pi):
-   ```bash
-   cd ~ && git clone https://github.com/FlowTheTensor/pib-reinforced.git
-   ```
-   Später aktualisieren mit `cd ~/pib-reinforced && git pull`. Gestartet wird dann aus
-   `~/pib-reinforced/kamera/` (die venv bleibt in `~/pib-kamera/venv`), die Haltungen findet das
-   Skript selbst unter `kalibrierung/`.
-   Alternativ vom PC aus im Repo-Ordner kopieren:
-   ```powershell
-   scp kamera\marker_live.py kamera\kalibrierung_aufnehmen.py kalibrierung\posen_rechts.json kalibrierung\posen_links.json pib@pib.local:~/pib-kamera/
-   ```
 
 ## Starten
 
@@ -52,8 +47,8 @@ Per SSH auf den Pi (`ssh pib@pib.local`, Passwort wie bei der isento-Installatio
    die isento-Kamera gar nicht mehr brauchen.)
 2. **Skript starten:**
    ```bash
-   cd ~/pib-kamera && source venv/bin/activate
-   python marker_live.py
+   cd ~/pib-reinforced && source .venv/bin/activate
+   cd kamera && python marker_live.py
    ```
 3. Im Browser am PC: `http://pib.local:8080` – Livebild mit eingezeichneten Markern, darunter die
    gemessenen Werte. Im Terminal stehen sie zweimal pro Sekunde.
@@ -98,8 +93,8 @@ ersten seitlichen Kopfstellung nicht, probiert das Skript die Gegenrichtung und 
    Stimmt das nicht, abbrechen – sonst fährt der Arm falsch.
 2. Kamera-Container stoppen (siehe oben), dann auf dem Pi:
    ```bash
-   source ~/pib-kamera/venv/bin/activate
-   cd ~/pib-reinforced/kamera        # bzw. ~/pib-kamera, wenn per scp kopiert
+   cd ~/pib-reinforced && source .venv/bin/activate
+   cd kamera
    python kalibrierung_aufnehmen.py                  # rechter Arm
    python kalibrierung_aufnehmen.py --seite links    # linker Arm
    ```
@@ -110,7 +105,7 @@ ersten seitlichen Kopfstellung nicht, probiert das Skript die Gegenrichtung und 
    Wenn alles passt, läuft es mit `--auto` ohne Nachfrage durch.
 4. Livebild nebenbei: `http://pib.local:8080`
 5. Ergebnis liegt neben dem Skript in `messung_<datum>_<seite>/` (`messung.json` + ein Bild je Haltung),
-   also in `~/pib-reinforced/kamera/` bzw. `~/pib-kamera/`.
+   also in `~/pib-reinforced/kamera/` (von git ignoriert).
    Auf den PC holen und auswerten (die Seite steht in der Datei):
    ```powershell
    scp -r pib@pib.local:~/pib-reinforced/kamera/messung_<datum>_<seite> kamera\
@@ -134,10 +129,9 @@ Stereokameras messen die Entfernung dazu. Der Pi rechnet nur noch aus, wo der Ko
 ist, und stellt das für die Augen-Seite bereit (`augen/`, siehe dort).
 
 ```bash
-scp kamera\personen_folgen.py pib@pib.local:~/pib-kamera/          # vom PC aus
 # auf dem Pi (Kamera-Container vorher stoppen):
-cd ~/pib-kamera && source venv/bin/activate
-python personen_folgen.py
+cd ~/pib-reinforced && source .venv/bin/activate
+cd kamera && python personen_folgen.py
 ```
 
 - Livebild mit Kästen: `http://pib.local:8081` (rot = wird angeschaut, Punkt = Kopf)
@@ -150,5 +144,4 @@ Augen im Vollbild auf pibs Bildschirm, gesteuert von der Kamera:
 ```bash
 chromium-browser --kiosk --noerrdialogs "http://localhost:8000/augen/?quelle=http://localhost:8081/gesicht.json"
 ```
-(Die Seite liefert der Viewer-Webserver auf Port 8000 aus, siehe `viewer/README.md`; den Ordner
-`augen/` dafür mit nach `~/pib-viewer/` kopieren.)
+(Die Seite liefert der Webserver auf Port 8000 aus dem Repo-Ordner aus, siehe `viewer/README.md`.)

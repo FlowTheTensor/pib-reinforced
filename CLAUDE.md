@@ -134,7 +134,7 @@ Bewegungen werden in Webots per RL gelernt und dann auf den echten pib übertrag
   Ellbogen/Unterarm/Hand gegen Quader Rumpf/Kopf (+1 cm) → Senden gesperrt, auch der Weg wird geprüft.
   „Pose senden“: von zuletzt gesendeter Pose (Start = Grundpose angenommen) in ~3°-Schritten, Tempo-Regler.
   Einheit Standard centi. Bibliotheken lokal in `viewer/lib/` (offline). Auf dem Pi hostbar:
-  `~/pib-viewer/{viewer,protos/resources}`, `python3 -m http.server 8000`, systemd `pib-viewer`;
+  git-Clone `~/pib-reinforced`, dort `python3 -m http.server 8000`, systemd `pib-viewer` (WorkingDirectory = Clone);
   von dort geladen → Ziel „echt“ und `ws://<host>:9090` voreingestellt.
   IK-Fix (03.12. abends): Ellbogen überstreckte beim Ziehen bis zum Anschlag (57°) und hing fest. Ursache:
   im Modell ist der Arm bei Cerebra-Ellbogen ~45° gerade, Grundpose 55° ist darin 10° überstreckt; am
@@ -171,7 +171,8 @@ Bewegungen werden in Webots per RL gelernt und dann auf den echten pib übertrag
 ## Kamera (03.12.2026)
 
 - Marker kleben dauerhaft auf beiden Handrücken (auch zur Veranschaulichung für Schüler).
-- `kamera/marker_live.py`: läuft auf dem Pi (venv ~/pib-kamera, depthai v3 + opencv-headless),
+- `kamera/marker_live.py`: läuft auf dem Pi (alles im git-Clone ~/pib-reinforced, venv ~/pib-reinforced/.venv aus
+  kamera/requirements.txt – Nutzer will alles in einem Repo, keine Extra-Ordner wie ~/pib-kamera; depthai v3 + opencv-headless),
   OAK Camera CAM_A 1280×960 (4:3, kein Beschnitt), K/D aus Werkskalibrierung, ArUco 4X4_50,
   40 mm, solvePnP IPPE_SQUARE, MJPEG + /pose.json auf Port 8080; `--test` ohne Kamera
   (künstlicher Marker, Lage auf 1 mm genau zurückgerechnet). Vorher isento-Container stoppen.
