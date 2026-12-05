@@ -75,9 +75,12 @@ Marker in 50 cm Entfernung.
 
 ## Kalibrierung: Arm automatisch durch die Haltungen fahren
 
-Für jeden Arm gibt es 15 Haltungen: `posen_rechts.json` (Marker-ID 0) und `posen_links.json`
-(Marker-ID 1). Ausgesucht hat sie `kalibrierung/posen_erzeugen.py` (`--seite links|rechts`) im Zwilling:
-Marker im Blickfeld und höchstens 55° schräg zur Kamera, kein Kontakt mit Rumpf oder Kopf – auch nicht
+Ein Durchgang kalibriert **beide Arme**: erst 15 Haltungen rechts (`posen_rechts.json`, Marker-ID 0),
+dann 15 links (`posen_links.json`, Marker-ID 1) – der jeweils andere Arm hängt dabei in der Grundpose –
+und zum Schluss 4 Haltungen, bei denen **beide Hände gleichzeitig vor der Kamera** sind (`posen_beide.json`,
+beide Marker in einem Bild; jede wird aus der Grundpose angefahren, die Arme bleiben im Zwilling mindestens
+5 cm auseinander, auch auf dem Weg). Erzeugt mit `kalibrierung/posen_erzeugen.py --seite rechts|links|beide`.
+Geprüft wurde im Zwilling: Marker im Blickfeld und höchstens 55° schräg zur Kamera, kein Kontakt mit Rumpf oder Kopf – auch nicht
 auf dem Weg von einer Haltung zur nächsten.
 
 **Sanft und zügig:** Arm und Kopf fahren mit einem ruckfreien Verlauf (langsam anfahren, sanft
@@ -99,11 +102,11 @@ ersten seitlichen Kopfstellung nicht, probiert das Skript die Gegenrichtung und 
    ```bash
    cd ~/pib-reinforced && source .venv/bin/activate
    cd kamera
-   python kalibrierung_aufnehmen.py                  # rechter Arm
-   python kalibrierung_aufnehmen.py --seite links    # linker Arm
+   python kalibrierung_aufnehmen.py                  # beide Arme + beide Hände zugleich
+   python kalibrierung_aufnehmen.py --seite links    # nur ein Arm
    ```
-   Ist der Marker trotzdem nicht im Bild, sucht pib ihn mit dem Kopf (kleine Schritte); die
-   tatsächliche Kopfstellung wird mitgespeichert und in der Auswertung eingerechnet.
+   Ist der Marker trotzdem nicht im Bild, sucht pib ihn mit dem Kopf (kleine Schritte, nicht bei den
+   Haltungen mit beiden Händen); die tatsächliche Kopfstellung wird mitgespeichert und eingerechnet.
 3. Vor jeder Haltung fragt das Skript nach (Enter = anfahren, `s` = überspringen, `q` = abbrechen). Beim ersten
    Durchgang danebenstehen und zuschauen! Strg+C bricht ab und fährt zurück in die Grundpose.
    Wenn alles passt, läuft es mit `--auto` ohne Nachfrage durch.
@@ -117,7 +120,7 @@ ersten seitlichen Kopfstellung nicht, probiert das Skript die Gegenrichtung und 
    Auf den PC holen und auswerten (die Seite steht in der Datei):
    ```powershell
    scp -r pib@pib.local:~/pib-reinforced/kamera/messung_<datum>_<seite> kamera\
-   python kalibrierung\auswerten.py kamera\messung_<datum>_<seite>\messung.json --skala
+   python kalibrierung\auswerten.py kamera\messung_<datum>_beide\messung.json --skala
    ```
 
 Einheit: Das Skript schickt jetzt standardmäßig Hundertstel Grad (`--einheit centi`), wie das

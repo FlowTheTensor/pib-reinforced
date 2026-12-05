@@ -24,6 +24,7 @@ nach vorn, Drehrichtung der Kopfmotoren wie KOPF in gemeinsam/pib_gelenke.py, Ha
 Aufruf im Repo-Ordner:
   python kalibrierung/posen_erzeugen.py                 # rechter Arm
   python kalibrierung/posen_erzeugen.py --seite links   # linker Arm (Marker-ID 1)
+  python kalibrierung/posen_erzeugen.py --seite beide   # beide Hände zugleich vor der Kamera → posen_beide.json
 
 Linker Arm: Drehrichtungen aus LINKER_ARM in gemeinsam/pib_gelenke.py (noch nicht am echten pib geprüft –
 vor dem ersten Lauf einzelne Gelenke in Cerebra testen). Der Marker liegt gespiegelt zur rechten Hand.
@@ -222,14 +223,144 @@ def weg_frei(a, b, schritte=25):
     return True
 
 
-def main():
+def seite_setzen(seite):
+    """Stellt die globalen Angaben (Motoren, Armteile, Marker, Grundpose) auf einen Arm ein."""
     global SEITE, MOTOREN, ARMTEILE, MARKER_IN_HAND, GRUNDPOSE
+    SEITE = seite
+    MOTOREN, ARMTEILE = SEITEN[seite]["motoren"], SEITEN[seite]["armteile"]
+    MARKER_IN_HAND = np.array(SEITEN[seite]["marker"])
+    GRUNDPOSE = [GRUNDPOSEN[seite][m] for m in MOTOREN]
+
+
+def armpunkte(L):
+    """Stichpunkte auf der Oberfläche des aktuellen Arms (für den Abstand der Arme zueinander)."""
+    pkt = []
+    for teil in ARMTEILE:
+        if teil not in STICHPUNKTE:
+            STICHPUNKTE[teil] = im_teil(teil, 80)
+        pkt.append((L[teil][:3, :3] @ STICHPUNKTE[teil].T).T + L[teil][:3, 3])
+    return np.vstack(pkt)
+
+
+def armabstand(pa, pb):
+    """Kleinster Abstand zwischen zwei Punktwolken (m)."""
+    return float(np.sqrt(np.min(np.sum((pa[:, None, :] - pb[None, :, :]) ** 2, axis=2))))
+
+
+ARME_ABSTAND = 0.05      # m: so weit müssen die beiden Arme mindestens voneinander entfernt bleiben
+
+
+def zugleich_kandidaten(seite, rng, anzahl=30000):
+    """Haltungen eines Arms, bei denen die Hand grob vor der Kamera liegt (Kopf wird später ausgerichtet)."""
+    seite_setzen(seite)
+    lo, hi = np.array(GRENZEN).T
+    aus = []
+    for _ in range(anzahl):
+        g = rng.uniform(lo, hi).round()
+        L = kin.lagen(cerebra_zu_zwilling(dict(zip(MOTOREN, g))))
+        schulter_z = L[SEITEN[seite]["schulter"]][2, 3]
+        if (L[SEITEN[seite]["ellbogen"]][2, 3] > schulter_z + ELLBOGEN_UEBER_SCHULTER
+                or L[SEITEN[seite]["hand"]][2, 3] > schulter_z + HAND_UEBER_SCHULTER or kollision(L)):
+            continue
+        H = L[SEITEN[seite]["hand"]]
+        m, n = H[:3, :3] @ MARKER_IN_HAND + H[:3, 3], H[:3, :3] @ MARKER_NORMALE
+        c, vorn, _, _ = kamera({})
+        if (m - c) @ vorn < 0.15:                    # hinter oder neben dem Kopf
+            continue
+        aus.append({"g": g, "m": m, "n": n, "punkte": armpunkte(L)})
+    return aus
+
+
+def zugleich_erzeugen(anzahl=4):
+    """Haltungen, bei denen BEIDE Hände gleichzeitig vor der Kamera sind (beide Marker im Bild).
+    Geprüft: Kopf auf die Mitte zwischen den Markern, beide im Bild und höchstens 55° schräg, kein Arm
+    berührt Rumpf oder Kopf, die Arme bleiben mindestens 5 cm voneinander entfernt – auch auf dem Weg
+    aus der Grundpose (beide Arme fahren gleichzeitig) und zurück."""
+    rng = np.random.default_rng(2)
+    R, L_ = zugleich_kandidaten("rechts", rng), zugleich_kandidaten("links", rng)
+    print(f"Kandidaten: {len(R)} rechts, {len(L_)} links")
+    ML = np.array([l["m"] for l in L_])
+    gut = []
+    for _ in range(40000):
+        r = R[rng.integers(len(R))]
+        # nur linke Hände, die zusammen mit der rechten ins Bild passen können (12–30 cm Abstand, ähnliche Höhe)
+        d = ML - r["m"]
+        passend = np.flatnonzero((np.linalg.norm(d, axis=1) > 0.12) & (np.linalg.norm(d, axis=1) < 0.30)
+                                 & (np.abs(d[:, 2]) < 0.15))
+        if not len(passend):
+            continue
+        l = L_[rng.choice(passend)]
+        kopf = kopf_ausrichten((r["m"] + l["m"]) / 2)
+        info = []
+        for a in (r, l):
+            wh, wv, abstand, vor, c = bildwinkel(a["m"], kopf)
+            schraeg = np.degrees(np.arccos(np.clip(a["n"] @ (c - a["m"]) / abstand, -1, 1)))
+            if vor <= 0 or abs(wh) > HALB_FOV_H or abs(wv) > HALB_FOV_V or not 0.22 < abstand < 0.70 or schraeg > 55:
+                break
+            info.append((round(abstand * 100, 1), round(schraeg, 1)))
+        else:
+            if armabstand(r["punkte"], l["punkte"]) < ARME_ABSTAND:
+                continue
+            w = {g: v * np.radians(kopf[mk]) for mk, (g, v) in KOPF_VZ.items()}
+            ok = True
+            for seite, a in (("rechts", r), ("links", l)):      # mit zur Mitte gedrehtem Kopf
+                seite_setzen(seite)
+                if kollision(kin.lagen({**cerebra_zu_zwilling(dict(zip(MOTOREN, a["g"]))), **w})):
+                    ok = False
+            if ok and zugleich_weg_frei(r["g"], l["g"]):
+                gut.append((r, l, kopf, info))
+                if len(gut) >= 60:
+                    break
+    if len(gut) < anzahl:
+        raise SystemExit(f"Nur {len(gut)} Haltungen mit beiden Händen gefunden")
+    X = np.array([np.concatenate([r["g"], l["g"]]) for r, l, _, _ in gut]) / 90.0
+    wahl = [0]
+    while len(wahl) < anzahl:                      # möglichst verschieden
+        d = np.min(np.linalg.norm(X[:, None] - X[wahl][None], axis=2), axis=1)
+        wahl.append(int(np.argmax(d)))
+    posen = []
+    for i in wahl:
+        r, l, kopf, info = gut[i]
+        p = {}
+        for seite, a in (("rechts", r), ("links", l)):
+            p.update({mo: int(v) for mo, v in zip(SEITEN[seite]["motoren"], a["g"])})
+            p[SEITEN[seite]["handgelenk"]] = 0
+        p.update({"kopf": kopf, "abstand_cm": [info[0][0], info[1][0]], "schraeg_grad": [info[0][1], info[1][1]]})
+        posen.append(p)
+    ziel = os.path.join(HIER, "posen_beide.json")
+    json.dump({"seite": "beide", "hinweis": "Cerebra-Grad, beide Arme gleichzeitig, Kopf unter 'kopf'. Jede Haltung "
+                                            "wird aus der Grundpose angefahren und danach wieder verlassen "
+                                            "(Wege im Zwilling geprüft, Arme mind. 5 cm auseinander).",
+               "posen": posen}, open(ziel, "w", encoding="utf-8"), indent=1, ensure_ascii=False)
+    for p in posen:
+        print({k: v for k, v in p.items() if k not in ("kopf", "abstand_cm", "schraeg_grad")}, "Kopf", p["kopf"],
+              p["abstand_cm"], "cm")
+    print(f"{len(posen)} Haltungen mit beiden Händen gespeichert: {ziel}")
+
+
+def zugleich_weg_frei(gr, gl, schritte=12):
+    """Beide Arme fahren gleichzeitig aus der Grundpose zur Haltung (und zurück): frei?"""
+    for s in np.linspace(0, 1, schritte)[1:]:
+        punkte = []
+        for seite, g in (("rechts", gr), ("links", gl)):
+            seite_setzen(seite)
+            L = kin.lagen(cerebra_zu_zwilling(dict(zip(MOTOREN, (1 - s) * np.asarray(GRUNDPOSE) + s * g))))
+            if kollision(L):
+                return False
+            punkte.append(armpunkte(L))
+        if armabstand(*punkte) < ARME_ABSTAND:
+            return False
+    return True
+
+
+def main():
     a = argparse.ArgumentParser()
-    a.add_argument("--seite", choices=SEITEN, default="rechts")
-    SEITE = a.parse_args().seite
-    MOTOREN, ARMTEILE = SEITEN[SEITE]["motoren"], SEITEN[SEITE]["armteile"]
-    MARKER_IN_HAND = np.array(SEITEN[SEITE]["marker"])
-    GRUNDPOSE = [GRUNDPOSEN[SEITE][m] for m in MOTOREN]
+    a.add_argument("--seite", choices=[*SEITEN, "beide"], default="rechts",
+                   help="beide = Haltungen, bei denen beide Hände gleichzeitig vor der Kamera sind")
+    seite = a.parse_args().seite
+    if seite == "beide":
+        return zugleich_erzeugen()
+    seite_setzen(seite)
     rng = np.random.default_rng(1)
     lo, hi = np.array(GRENZEN).T
     gueltig = []

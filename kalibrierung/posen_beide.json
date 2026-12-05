@@ -1,0 +1,110 @@
+{
+ "seite": "beide",
+ "hinweis": "Cerebra-Grad, beide Arme gleichzeitig, Kopf unter 'kopf'. Jede Haltung wird aus der Grundpose angefahren und danach wieder verlassen (Wege im Zwilling geprüft, Arme mind. 5 cm auseinander).",
+ "posen": [
+  {
+   "shoulder_vertical_right": -29,
+   "shoulder_horizontal_right": -46,
+   "upper_arm_right_rotation": -59,
+   "elbow_right": -49,
+   "lower_arm_right_rotation": -62,
+   "wrist_right": 0,
+   "shoulder_vertical_left": -26,
+   "shoulder_horizontal_left": -80,
+   "upper_arm_left_rotation": 48,
+   "elbow_left": -35,
+   "lower_arm_left_rotation": 67,
+   "wrist_left": 0,
+   "kopf": {
+    "turn_head_motor": -5.0,
+    "tilt_forward_motor": -20.0
+   },
+   "abstand_cm": [
+    34.7,
+    31.4
+   ],
+   "schraeg_grad": [
+    21.6,
+    40.5
+   ]
+  },
+  {
+   "shoulder_vertical_right": -48,
+   "shoulder_horizontal_right": -78,
+   "upper_arm_right_rotation": -47,
+   "elbow_right": -10,
+   "lower_arm_right_rotation": -57,
+   "wrist_right": 0,
+   "shoulder_vertical_left": -50,
+   "shoulder_horizontal_left": -57,
+   "upper_arm_left_rotation": 62,
+   "elbow_left": -45,
+   "lower_arm_left_rotation": 39,
+   "wrist_left": 0,
+   "kopf": {
+    "turn_head_motor": 0.0,
+    "tilt_forward_motor": -25.0
+   },
+   "abstand_cm": [
+    47.2,
+    43.3
+   ],
+   "schraeg_grad": [
+    49.9,
+    50.3
+   ]
+  },
+  {
+   "shoulder_vertical_right": -41,
+   "shoulder_horizontal_right": -71,
+   "upper_arm_right_rotation": -15,
+   "elbow_right": -55,
+   "lower_arm_right_rotation": -70,
+   "wrist_right": 0,
+   "shoulder_vertical_left": -14,
+   "shoulder_horizontal_left": -82,
+   "upper_arm_left_rotation": 67,
+   "elbow_left": -28,
+   "lower_arm_left_rotation": 36,
+   "wrist_left": 0,
+   "kopf": {
+    "turn_head_motor": -15.0,
+    "tilt_forward_motor": -15.0
+   },
+   "abstand_cm": [
+    30.1,
+    32.8
+   ],
+   "schraeg_grad": [
+    47.6,
+    54.8
+   ]
+  },
+  {
+   "shoulder_vertical_right": -6,
+   "shoulder_horizontal_right": -78,
+   "upper_arm_right_rotation": -69,
+   "elbow_right": -36,
+   "lower_arm_right_rotation": -35,
+   "wrist_right": 0,
+   "shoulder_vertical_left": -36,
+   "shoulder_horizontal_left": -38,
+   "upper_arm_left_rotation": 59,
+   "elbow_left": -52,
+   "lower_arm_left_rotation": 50,
+   "wrist_left": 0,
+   "kopf": {
+    "turn_head_motor": 20.0,
+    "tilt_forward_motor": -20.0
+   },
+   "abstand_cm": [
+    25.1,
+    39.7
+   ],
+   "schraeg_grad": [
+    49.6,
+    37.0
+   ]
+  }
+ ]
+}

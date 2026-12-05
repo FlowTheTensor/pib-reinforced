@@ -243,6 +243,13 @@ Bewegungen werden in Webots per RL gelernt und dann auf den echten pib übertrag
   u/v/abstand des zuletzt gesehenen Markers (null nach 2 s) → augen/?quelle=http://localhost:8080/gesicht.json.
   kalibrierung_aufnehmen liest die Kamera jetzt in einem Hintergrund-Thread (Klasse `Kamera`), damit Livebild und
   Augen auch während der Fahrt aktuell bleiben; messen/ruhig_warten holen Funde von dort. Mit --test geprüft.
+- Ein Kalibrierlauf für beide Arme (05.12.2026, Nutzerwunsch): `kalibrierung_aufnehmen.py` Standard `--seite beide` =
+  rechts (15) → links (15, anderer Arm in Grundpose) → 4 Haltungen mit beiden Händen zugleich (`posen_beide.json`, aus
+  `posen_erzeugen.py --seite beide`: Paare mit Händen 12–30 cm auseinander, Kopf auf Mitte, beide im Bild ≤ 55° schräg,
+  Arme ≥ 5 cm auseinander auch auf dem gemeinsamen Weg aus der Grundpose; jede über die Grundpose). Jeder Eintrag in
+  messung.json hat "seite" (bei beiden zugleich zusätzlich "zugleich": Nr.). `auswerten.py` rechnet alle Arme gemeinsam
+  (eine Kameralage, je Arm Versätze/Markerlage/Skalen), nimmt mehrere Dateien, Kopf-Vorzeichen (−1, 1) zuerst.
+  Simulation beide Arme: Versätze auf ≤ 0,4°. Ablauf mit Attrappen getestet, am echten pib noch nicht.
 
 ## RL neu ausgerichtet (03.12.2026 abends, mit Nutzer besprochen)
 
