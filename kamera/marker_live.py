@@ -3,6 +3,7 @@ marker_live.py – OAK-D Lite: ArUco-Marker auf pibs Handrücken erkennen und ih
 
 Läuft auf dem Raspberry Pi im pib (die Kamera hängt dort per USB). Das Livebild mit
 eingezeichneten Markern gibt es im Browser:  http://pib.local:8080
+Für die Augen auf pibs Bildschirm (sie schauen auf die Hand): http://pib.local:8080/gesicht.json
   - Marker-ID 0 = rechte Hand, 1 = linke Hand (40 mm Kantenlänge)
   - Achsen im Bild: rot = x, grün = y, blau = z (zeigt aus dem Marker heraus zur Kamera)
   - Lage relativ zur Kamera: x nach rechts, y nach unten, z nach vorn (Entfernung), in cm
@@ -63,6 +64,12 @@ def marker_finden(bild, K, D):
                 "normale": [round(float(v), 3) for v in R[:, 2]],     # Richtung aus dem Marker heraus
                 "rvec": [float(v) for v in rvec.ravel()], "tvec_mm": [float(v) for v in tvec.ravel()],
             })
+            if not blickziel["gesicht"] or blickziel["zeit"] < time.time() - 0.05 or int(i) == blickziel.get("id"):
+                h, w = bild.shape[:2]                 # Bildmitte = 0, rechts/oben = +1 (wie bei personen_folgen)
+                cx, cy = e.reshape(4, 2).mean(axis=0)
+                blickziel.update(gesicht={"u": round(float(2 * cx / w - 1), 3), "v": round(float(1 - 2 * cy / h), 3),
+                                          "abstand_m": round(float(np.linalg.norm(t_cm)) / 100, 3)},
+                                 zeit=time.time(), id=int(i))
             x, y = e.reshape(4, 2)[0].astype(int)
             cv2.putText(bild, f"{HAENDE.get(int(i), i)}: {np.linalg.norm(t_cm):.1f} cm", (x, y - 12),
                         cv2.FONT_HERSHEY_SIMPLEX, 0.8, (0, 0, 255), 2)
@@ -119,6 +126,7 @@ def test_quelle():
 # ------------------------------------------------------------------ Browser-Ansicht
 letztes_jpeg = b""
 letzte_funde = []
+blickziel = {"gesicht": None, "zeit": 0.0}     # für die Augen auf pibs Bildschirm (augen/?quelle=…/gesicht.json)
 SEITE = """<!doctype html><html lang="de"><meta charset="utf-8"><title>pib Kamera</title>
 <body style="margin:0;background:#111;color:#eee;font:14px system-ui">
 <img src="/stream.mjpg" style="max-width:100%;display:block">
@@ -142,10 +150,16 @@ class Ansicht(BaseHTTPRequestHandler):
                     time.sleep(1 / 15)
             except (BrokenPipeError, ConnectionResetError):
                 return
-        inhalt, typ = ((json.dumps(letzte_funde).encode(), "application/json") if self.path == "/pose.json"
-                       else (SEITE.encode(), "text/html; charset=utf-8"))
+        if self.path.startswith("/gesicht.json"):        # Augen schauen auf die zuletzt gesehene Hand
+            g = blickziel["gesicht"] if time.time() - blickziel["zeit"] < 2.0 else None
+            inhalt, typ = json.dumps({"gesicht": g}).encode(), "application/json"
+        elif self.path.startswith("/pose.json"):
+            inhalt, typ = json.dumps(letzte_funde).encode(), "application/json"
+        else:
+            inhalt, typ = SEITE.encode(), "text/html; charset=utf-8"
         self.send_response(200)
         self.send_header("Content-Type", typ)
+        self.send_header("Access-Control-Allow-Origin", "*")     # die Augen-Seite kommt von Port 8000
         self.end_headers()
         self.wfile.write(inhalt)
 

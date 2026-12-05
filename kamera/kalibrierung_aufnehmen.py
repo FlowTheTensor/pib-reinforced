@@ -137,13 +137,41 @@ class Arm:
             self.dienst.call(anfrage, fertig, fehler, timeout=3)
 
 
-def ruhig_warten(bilder, K, D, marker_id, hoechstens, fenster=6, spanne_mm=2.0):
+class Kamera:
+    """Liest die Kamera im Hintergrund weiter – auch während der Arm fährt. So bleiben Livebild und
+    Augen (die schauen auf die Hand, siehe marker_live.blickziel) immer aktuell."""
+
+    def __init__(self, bilder, K, D):
+        self.bilder, self.K, self.D = bilder, K, D
+        self.neu = threading.Condition()
+        self.zaehler, self.funde, self.bild = 0, [], None
+        threading.Thread(target=self._lesen, daemon=True).start()
+
+    def _lesen(self):
+        for roh in self.bilder:
+            funde, bild = ml.marker_finden(roh, self.K, self.D)
+            ml.letzte_funde = funde
+            ml.letztes_jpeg = cv2.imencode(".jpg", bild, [cv2.IMWRITE_JPEG_QUALITY, 75])[1].tobytes()
+            with self.neu:
+                self.funde, self.bild = funde, bild
+                self.zaehler += 1
+                self.neu.notify_all()
+
+    def naechstes(self):
+        """Wartet auf das nächste neue Bild. Gibt (Funde, beschriftetes Bild) zurück."""
+        with self.neu:
+            z = self.zaehler
+            self.neu.wait_for(lambda: self.zaehler > z, timeout=2)
+            return self.funde, self.bild
+
+
+def ruhig_warten(kamera, marker_id, hoechstens, fenster=6, spanne_mm=2.0):
     """Wartet, bis der Arm ausgeschwungen ist: Die letzten Markerlagen liegen innerhalb von 2 mm.
     Ist der Marker nicht zu sehen, wird höchstens so lange gewartet wie angegeben."""
     t0 = time.time()
     lagen = []
     while time.time() - t0 < hoechstens:
-        funde, _ = ml.marker_finden(next(bilder), K, D)
+        funde, _ = kamera.naechstes()
         f = next((f for f in funde if f["id"] == marker_id), None)
         if f is None:
             continue
@@ -153,14 +181,13 @@ def ruhig_warten(bilder, K, D, marker_id, hoechstens, fenster=6, spanne_mm=2.0):
     return None
 
 
-def messen(bilder, K, D, anzahl, marker_id=0, max_bilder=150):
+def messen(kamera, anzahl, marker_id=0, max_bilder=150):
     """Sammelt Markerlagen aus mehreren Bildern. Gibt Mittel, Streuung, Anzahl, letztes Bild."""
-    for _ in range(5):                       # alte Bilder aus der Warteschlange verwerfen
-        next(bilder)
+    for _ in range(2):                       # Bilder aus der Bewegung verwerfen
+        kamera.naechstes()
     tvecs, rvecs, bild = [], [], None
     for _ in range(max_bilder):
-        funde, bild = ml.marker_finden(next(bilder), K, D)
-        ml.letztes_jpeg = cv2.imencode(".jpg", bild, [cv2.IMWRITE_JPEG_QUALITY, 75])[1].tobytes()
+        funde, bild = kamera.naechstes()
         for f in funde:
             if f["id"] == marker_id:
                 tvecs.append(f["tvec_mm"])
@@ -177,7 +204,7 @@ def messen(bilder, K, D, anzahl, marker_id=0, max_bilder=150):
             "streuung_mm": t.std(axis=0).round(2).tolist(), "bilder": len(tvecs)}, bild
 
 
-def kopf_suchen(arm, bilder, K, D, marker_id):
+def kopf_suchen(arm, kamera, marker_id):
     """Bewegt den Kopf in kleinen Schritten, bis der Marker im Bild ist. Gibt True bei Erfolg."""
     start = {m: arm.jetzt[m] for m in KOPF}
     for dreh, neig in KOPF_SUCHE:
@@ -185,7 +212,7 @@ def kopf_suchen(arm, bilder, K, D, marker_id):
                 "tilt_forward_motor": float(np.clip(start["tilt_forward_motor"] + neig, *KOPF_NEIGEN))}
         arm.fahren(ziel)
         time.sleep(0.5)
-        probe, _ = messen(bilder, K, D, anzahl=3, marker_id=marker_id, max_bilder=20)
+        probe, _ = messen(kamera, anzahl=3, marker_id=marker_id, max_bilder=20)
         if probe is not None:
             print(f"  Marker gefunden mit Kopf {ziel}")
             return True
@@ -225,6 +252,9 @@ def main():
     posen = datei["posen"]
     bilder, K, D = ml.kamera_quelle(args.fokus)
     threading.Thread(target=ThreadingHTTPServer(("", 8080), ml.Ansicht).serve_forever, daemon=True).start()
+    kamera = Kamera(bilder, K, D)
+    print("Livebild: http://<pi-adresse>:8080   Augen, die der Hand folgen: "
+          "http://<pi-adresse>:8000/augen/?quelle=http://<pi-adresse>:8080/gesicht.json")
     print("Livebild: http://pib.local:8080")
     print(f"Arm: {args.seite}, Marker-ID {marker_id}. Erwartete Grundpose in Cerebra:")
     print("  " + ", ".join(f"{m} {w}" for m, w in grundpose.items()))
@@ -257,10 +287,10 @@ def main():
                     continue
             t_start = time.time()
             arm.fahren({**pose, **kopf_ziel})          # Arm und Kopf gleichzeitig, sanft
-            ruhe = ruhig_warten(bilder, K, D, marker_id, args.warten)
+            ruhe = ruhig_warten(kamera, marker_id, args.warten)
             print(f"  gefahren in {time.time() - t_start:.1f} s" +
                   (f", ausgeschwungen nach {ruhe:.1f} s" if ruhe is not None else ""))
-            m, bild = messen(bilder, K, D, args.bilder, marker_id=marker_id, max_bilder=40)
+            m, bild = messen(kamera, args.bilder, marker_id=marker_id, max_bilder=40)
             if m is not None and kopf_plan["turn_head_motor"] != 0:
                 dreh_geprueft = True
             if m is None and not dreh_geprueft and kopf_plan["turn_head_motor"] != 0:
@@ -268,13 +298,13 @@ def main():
                 gegen = {**kopf_ziel, "turn_head_motor": -kopf_ziel["turn_head_motor"]}
                 print(f"  Marker nicht im Bild – probiere Kopf andersherum: {gegen}")
                 arm.fahren(gegen)
-                ruhig_warten(bilder, K, D, marker_id, 1.5)
-                m, bild = messen(bilder, K, D, args.bilder, marker_id=marker_id, max_bilder=40)
+                ruhig_warten(kamera, marker_id, 1.5)
+                m, bild = messen(kamera, args.bilder, marker_id=marker_id, max_bilder=40)
                 if m is not None:
                     dreh_vz, dreh_geprueft = -dreh_vz, True
                     print("  -> Kopf dreht am echten pib andersherum; gilt ab jetzt für alle Haltungen")
-            if m is None and not args.ohne_kopfsuche and kopf_suchen(arm, bilder, K, D, marker_id):
-                m, bild = messen(bilder, K, D, args.bilder, marker_id=marker_id)
+            if m is None and not args.ohne_kopfsuche and kopf_suchen(arm, kamera, marker_id):
+                m, bild = messen(kamera, args.bilder, marker_id=marker_id)
             cv2.imwrite(os.path.join(ordner, f"haltung_{nr:02d}.jpg"), bild)
             if m is None:
                 print("  Marker nicht gesehen – Haltung wird übersprungen")

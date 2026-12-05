@@ -44,4 +44,13 @@ Die Kamera-Seite liefert `kamera/personen_folgen.py` (Personenerkennung auf der 
 chromium-browser --kiosk --noerrdialogs "http://localhost:8000/augen/?quelle=http://localhost:8081/gesicht.json"
 ```
 
+**Während der Kalibrierung** schauen die Augen auf die Hand mit dem Marker. `kalibrierung_aufnehmen.py`
+(und `marker_live.py`) liefern dafür auf Port 8080 ebenfalls `/gesicht.json` – nur ist das „Gesicht“ hier
+der Marker auf dem Handrücken:
+
+```bash
+chromium-browser --kiosk --noerrdialogs "http://localhost:8000/augen/?quelle=http://localhost:8080/gesicht.json"
+```
+Ist der Marker länger als 2 Sekunden nicht zu sehen, sehen sich die Augen wieder um.
+
 Im Viewer (`viewer/`) zeigt pibs Bildschirm dieselben Augen; dort folgen sie dem Mauszeiger.

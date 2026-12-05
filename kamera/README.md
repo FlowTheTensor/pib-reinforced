@@ -107,7 +107,11 @@ ersten seitlichen Kopfstellung nicht, probiert das Skript die Gegenrichtung und 
 3. Vor jeder Haltung fragt das Skript nach (Enter = anfahren, `s` = überspringen, `q` = abbrechen). Beim ersten
    Durchgang danebenstehen und zuschauen! Strg+C bricht ab und fährt zurück in die Grundpose.
    Wenn alles passt, läuft es mit `--auto` ohne Nachfrage durch.
-4. Livebild nebenbei: `http://pib.local:8080`
+4. Livebild nebenbei: `http://pib.local:8080`. Augen auf pibs Bildschirm, die der Hand folgen (der Webserver
+   auf Port 8000 muss laufen, siehe `viewer/README.md`):
+   ```bash
+   chromium-browser --kiosk --noerrdialogs "http://localhost:8000/augen/?quelle=http://localhost:8080/gesicht.json"
+   ```
 5. Ergebnis liegt neben dem Skript in `messung_<datum>_<seite>/` (`messung.json` + ein Bild je Haltung),
    also in `~/pib-reinforced/kamera/` (von git ignoriert).
    Auf den PC holen und auswerten (die Seite steht in der Datei):

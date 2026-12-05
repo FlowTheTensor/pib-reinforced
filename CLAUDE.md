@@ -239,6 +239,10 @@ Bewegungen werden in Webots per RL gelernt und dann auf den echten pib übertrag
   Jerk-Verlauf, 10 Hz, Befehle asynchron (max. 40 offen), Dauer aus größtem Gelenkweg (`--tempo` 30°/s Spitze,
   min. 1 s), danach `ruhig_warten` bis Markerlage 6 Bilder lang < 2 mm schwankt (max. `--warten`), 15 Bilder je
   Haltung. Mit Attrappe getestet (Endwerte exakt, keine offenen Anfragen), am echten pib noch nicht.
+- Augen während der Kalibrierung (05.12.2026, Nutzerwunsch): marker_live liefert `/gesicht.json` (CORS) mit
+  u/v/abstand des zuletzt gesehenen Markers (null nach 2 s) → augen/?quelle=http://localhost:8080/gesicht.json.
+  kalibrierung_aufnehmen liest die Kamera jetzt in einem Hintergrund-Thread (Klasse `Kamera`), damit Livebild und
+  Augen auch während der Fahrt aktuell bleiben; messen/ruhig_warten holen Funde von dort. Mit --test geprüft.
 
 ## RL neu ausgerichtet (03.12.2026 abends, mit Nutzer besprochen)
 
