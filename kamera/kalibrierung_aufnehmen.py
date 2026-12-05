@@ -278,7 +278,7 @@ def main():
     a.add_argument("--fokus", type=int, default=None)
     a.add_argument("--ausfuehrlich", action="store_true", help="jeden Befehl mit Antwort anzeigen")
     a.add_argument("--ohne-kopfsuche", action="store_true", help="Kopf nicht suchen, wenn der Marker fehlt")
-    a.add_argument("--ohne-video", action="store_true", help="keine Aufnahme aus pibs Sicht (kamera.mp4)")
+    a.add_argument("--video", action="store_true", help="Kamerabild aus pibs Sicht als kamera.mp4 mitschreiben (Promo-Video)")
     a.add_argument("--container", default=kamera_container.STANDARD,
                    help="isento-Kamera-Container, der während der Kalibrierung angehalten wird (\"\" = nicht anfassen)")
     args = a.parse_args()
@@ -305,7 +305,7 @@ def main():
     stempel = datetime.now().strftime("%Y%m%d_%H%M")
     ordner = os.path.join(HIER, f"messung_{stempel}_{args.seite}")
     os.makedirs(ordner, exist_ok=True)
-    if not args.ohne_video:
+    if args.video:
         kamera.aufnahme_starten(os.path.join(ordner, "kamera.mp4"))
     ergebnis = {"datum": stempel, "seite": args.seite, "einheit": args.einheit, "kopf": KOPF,
                 "marker_id": {s: SEITEN[s]["marker_id"] for s in SEITEN},
