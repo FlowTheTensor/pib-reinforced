@@ -234,6 +234,11 @@ Bewegungen werden in Webots per RL gelernt und dann auf den echten pib übertrag
 - Haltungen natürlicher (Nutzer: Pose 11 links „sehr unnatürlich“): Ellbogen höchstens auf Schulterhöhe, Hand nicht
   über Kopfhöhe (Schulter + 15 cm), Drehgelenke ±70, sv/sh ≤ 60; Kollision wie im Viewer (Oberflächenpunkte, 1 cm,
   Kopf in seiner Stellung). Aufnahme: `s` überspringt eine Haltung.
+- Aufnahme sanfter/schneller (05.12.2026, Nutzer: lange Wartezeiten, ruckartig, Roboter schaukelt): Ursache waren
+  blockierende Dienstaufrufe je Motor (~50–100 ms) in 20 Zwischenschritten mit linearem Verlauf. Jetzt Minimum-
+  Jerk-Verlauf, 10 Hz, Befehle asynchron (max. 40 offen), Dauer aus größtem Gelenkweg (`--tempo` 30°/s Spitze,
+  min. 1 s), danach `ruhig_warten` bis Markerlage 6 Bilder lang < 2 mm schwankt (max. `--warten`), 15 Bilder je
+  Haltung. Mit Attrappe getestet (Endwerte exakt, keine offenen Anfragen), am echten pib noch nicht.
 
 ## RL neu ausgerichtet (03.12.2026 abends, mit Nutzer besprochen)
 

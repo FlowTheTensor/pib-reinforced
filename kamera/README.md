@@ -80,6 +80,11 @@ Für jeden Arm gibt es 15 Haltungen: `posen_rechts.json` (Marker-ID 0) und `pose
 Marker im Blickfeld und höchstens 55° schräg zur Kamera, kein Kontakt mit Rumpf oder Kopf – auch nicht
 auf dem Weg von einer Haltung zur nächsten.
 
+**Sanft und zügig:** Arm und Kopf fahren mit einem ruckfreien Verlauf (langsam anfahren, sanft
+abbremsen, 10 Befehle je Sekunde, höchstens 30°/s – mit `--tempo` einstellbar). Danach wird nur so lange
+gewartet, bis die Markerlage ruhig ist (meist unter 1 s, höchstens `--warten` Sekunden), und 15 Bilder
+je Haltung reichen (Streuung meist unter 1 mm).
+
 **Der Kopf folgt der Hand:** Zu jeder Haltung gehört eine Kopfstellung (drehen ±35°, neigen −25…+35°),
 die den Marker in die Bildmitte holt. Arm und Kopf fahren gleichzeitig, in kleinen Schritten, damit alle
 Gelenke zusammen ankommen. So sind auch Haltungen weit außen möglich, und die Kalibrierung wird genauer

@@ -3,9 +3,9 @@ kalibrierung_aufnehmen.py – fährt einen Arm (rechts oder links) durch die Kal
 misst jedes Mal die Lage des Markers auf dem Handrücken (Marker-ID 0 rechts, 1 links).
 
 Läuft auf dem Raspberry Pi (Kamera und rosbridge sind dort). Ablauf je Haltung:
-  1. Haltung über /apply_joint_trajectory anfahren (wie Cerebra) – der Kopf dreht und neigt sich
+  1. Haltung über /apply_joint_trajectory sanft anfahren (ruckfreier Verlauf, 10 Befehle je Sekunde) – der Kopf dreht und neigt sich
      gleichzeitig zur Hand (Kopfstellung aus posen_<seite>.json, berechnet im Zwilling)
-  2. warten, bis der Arm ruhig ist
+  2. warten, bis der Arm ausgeschwungen ist (Markerlage bleibt ruhig, meist unter 1 s)
   3. Marker in vielen Bildern messen, Mittelwert und Streuung speichern.
      Ist er nicht im Bild, probiert pib zuerst die Gegenrichtung beim Kopfdrehen (deren Vorzeichen
      ist noch nicht am echten pib geprüft und wird dabei festgestellt), dann sucht er weiter.
@@ -61,28 +61,56 @@ KOPF_NEIGEN = (-30, 40)        # nicht stärker nach unten: bei −40 passten di
 class Arm:
     """Schickt Motorbefehle an pib – ein Motor pro Nachricht, wie der Viewer.
 
-    Große Bewegungen werden in kleine Schritte zerlegt. So fahren alle Gelenke gleichzeitig
-    los und kommen gleichzeitig an – der Arm nimmt den Weg, der im Zwilling auf Kollision
-    geprüft wurde (sonst wäre ein schnelles Gelenk früher fertig als ein langsames)."""
+    Sanft fahren: Die Bewegung wird in viele kleine Schritte zerlegt (10 je Sekunde), und alle
+    Gelenke folgen demselben ruckfreien Verlauf (Minimum-Jerk: langsam anfahren, in der Mitte am
+    schnellsten, sanft abbremsen). So kommen alle Gelenke gleichzeitig an – der Arm nimmt den Weg,
+    der im Zwilling auf Kollision geprüft wurde – und der Roboter schaukelt sich nicht auf.
+    Die Befehle werden abgeschickt, ohne auf die Antwort zu warten; sonst bremst jede Antwort
+    (rund 50–100 ms je Motor) die ganze Bewegung aus."""
 
-    def __init__(self, host, einheit, start, schritte=20, ausfuehrlich=False):
+    def __init__(self, host, einheit, start, tempo=30.0, takt=0.1, ausfuehrlich=False):
         self.ros = roslibpy.Ros(host=host, port=9090)
         self.ros.run()
         self.dienst = roslibpy.Service(self.ros, "/apply_joint_trajectory", "datatypes/ApplyJointTrajectory")
         self.einheit = einheit
         self.jetzt = dict(start)
-        self.schritte = schritte
+        self.tempo = tempo                 # höchste Gelenkgeschwindigkeit in Grad je Sekunde
+        self.takt = takt                   # Sekunden zwischen zwei Befehlen
         self.ausfuehrlich = ausfuehrlich
+        self.offen = 0                     # abgeschickte Befehle ohne Antwort
 
-    def fahren(self, pose, dauer=3.0, schritte=None):
-        schritte = schritte or self.schritte
+    @staticmethod
+    def verlauf(t):
+        """Minimum-Jerk: 0 → 1 ohne Ruck am Anfang und am Ende (t von 0 bis 1)."""
+        return 10 * t ** 3 - 15 * t ** 4 + 6 * t ** 5
+
+    def fahren(self, pose, dauer=None):
         ziel = {**self.jetzt, **pose}
-        for s in np.linspace(0, 1, schritte + 1)[1:]:
-            zwischen = {m: self.jetzt.get(m, ziel[m]) * (1 - s) + ziel[m] * s
-                        for m in ziel if self.jetzt.get(m) != ziel[m]}     # nur Motoren, die sich bewegen
+        bewegt = {m: (self.jetzt.get(m, ziel[m]), ziel[m]) for m in ziel if self.jetzt.get(m) != ziel[m]}
+        if not bewegt:
+            return
+        weg = max(abs(b - a) for a, b in bewegt.values())
+        # Minimum-Jerk ist in der Mitte 1,875-mal so schnell wie im Schnitt
+        dauer = dauer or max(1.0, 1.875 * weg / self.tempo)
+        schritte = max(1, int(round(dauer / self.takt)))
+        gesendet = {m: a for m, (a, b) in bewegt.items()}
+        t0 = time.time()
+        for k in range(1, schritte + 1):
+            s = self.verlauf(k / schritte)
+            zwischen = {}
+            for m, (a, b) in bewegt.items():
+                w = a + (b - a) * s
+                if abs(w - gesendet[m]) >= 0.2 or k == schritte:     # winzige Änderungen nicht senden
+                    zwischen[m] = gesendet[m] = w
             self.senden(zwischen)
-            time.sleep(dauer / schritte)
+            rest = t0 + k * self.takt - time.time()                   # fester Takt, unabhängig vom Senden
+            if rest > 0:
+                time.sleep(rest)
         self.jetzt = ziel
+        for _ in range(50):                                            # letzte Antworten abwarten (max. 1 s)
+            if self.offen == 0:
+                break
+            time.sleep(0.02)
 
     def senden(self, pose):
         for motor, grad in pose.items():
@@ -91,12 +119,38 @@ class Arm:
                 "joint_names": [motor],
                 "points": [{"positions": [float(wert)], "velocities": [], "accelerations": [], "effort": [],
                             "time_from_start": {"sec": 0, "nanosec": 1000000}}]}})
-            t0 = time.time()
-            antwort = self.dienst.call(anfrage, timeout=3)
-            if self.ausfuehrlich:
-                print(f"    {motor} = {wert:.3f}  ->  {dict(antwort)}  ({(time.time() - t0) * 1000:.0f} ms)")
-            if antwort.get("successful") is False:
-                print(f"  ! {motor} abgelehnt: {dict(antwort)}")
+            while self.offen > 40:                                     # pib nicht überfluten
+                time.sleep(0.005)
+            self.offen += 1
+
+            def fertig(antwort, motor=motor, wert=wert):
+                self.offen -= 1
+                if self.ausfuehrlich:
+                    print(f"    {motor} = {wert:.3f}  ->  {dict(antwort)}")
+                if antwort.get("successful") is False:
+                    print(f"  ! {motor} abgelehnt: {dict(antwort)}")
+
+            def fehler(e, motor=motor):
+                self.offen -= 1
+                print(f"  ! {motor}: keine Antwort ({e})")
+
+            self.dienst.call(anfrage, fertig, fehler, timeout=3)
+
+
+def ruhig_warten(bilder, K, D, marker_id, hoechstens, fenster=6, spanne_mm=2.0):
+    """Wartet, bis der Arm ausgeschwungen ist: Die letzten Markerlagen liegen innerhalb von 2 mm.
+    Ist der Marker nicht zu sehen, wird höchstens so lange gewartet wie angegeben."""
+    t0 = time.time()
+    lagen = []
+    while time.time() - t0 < hoechstens:
+        funde, _ = ml.marker_finden(next(bilder), K, D)
+        f = next((f for f in funde if f["id"] == marker_id), None)
+        if f is None:
+            continue
+        lagen = (lagen + [f["tvec_mm"]])[-fenster:]
+        if len(lagen) == fenster and np.ptp(np.array(lagen), axis=0).max() < spanne_mm:
+            return time.time() - t0
+    return None
 
 
 def messen(bilder, K, D, anzahl, marker_id=0, max_bilder=150):
@@ -129,13 +183,13 @@ def kopf_suchen(arm, bilder, K, D, marker_id):
     for dreh, neig in KOPF_SUCHE:
         ziel = {"turn_head_motor": float(np.clip(start["turn_head_motor"] + dreh, -KOPF_GRENZE, KOPF_GRENZE)),
                 "tilt_forward_motor": float(np.clip(start["tilt_forward_motor"] + neig, *KOPF_NEIGEN))}
-        arm.fahren(ziel, dauer=0.8, schritte=4)
-        time.sleep(0.8)
+        arm.fahren(ziel)
+        time.sleep(0.5)
         probe, _ = messen(bilder, K, D, anzahl=3, marker_id=marker_id, max_bilder=20)
         if probe is not None:
             print(f"  Marker gefunden mit Kopf {ziel}")
             return True
-    arm.fahren(start, dauer=0.8, schritte=4)
+    arm.fahren(start)
     return False
 
 
@@ -148,10 +202,11 @@ def main():
     a.add_argument("--einheit", choices=["rad", "centi"], default="centi",
                    help="centi = Hundertstel Grad (pib-backend des Nutzers), rad = pib-backend ab Okt. 2026")
     a.add_argument("--auto", action="store_true", help="ohne Enter vor jeder Haltung")
-    a.add_argument("--warten", type=float, default=3.0, help="Sekunden Ruhezeit nach dem Anfahren")
-    a.add_argument("--bilder", type=int, default=30, help="Messungen je Haltung")
+    a.add_argument("--warten", type=float, default=3.0,
+                   help="höchstens so viele Sekunden warten, bis der Arm ausgeschwungen ist (meist kürzer)")
+    a.add_argument("--bilder", type=int, default=15, help="Messungen je Haltung")
+    a.add_argument("--tempo", type=float, default=30.0, help="höchste Gelenkgeschwindigkeit in Grad/s")
     a.add_argument("--fokus", type=int, default=None)
-    a.add_argument("--schritte", type=int, default=20, help="Zwischenschritte je Bewegung (1 = direkt)")
     a.add_argument("--ausfuehrlich", action="store_true", help="jeden Befehl mit Antwort anzeigen")
     a.add_argument("--ohne-kopfsuche", action="store_true", help="Kopf bleibt gerade")
     args = a.parse_args()
@@ -174,7 +229,7 @@ def main():
     print(f"Arm: {args.seite}, Marker-ID {marker_id}. Erwartete Grundpose in Cerebra:")
     print("  " + ", ".join(f"{m} {w}" for m, w in grundpose.items()))
     input("pib muss jetzt genau so stehen (in Cerebra prüfen!), Kopf gerade. Enter = weiter, Strg+C = Abbruch ")
-    arm = Arm(args.host, args.einheit, {**grundpose, **KOPF}, args.schritte, args.ausfuehrlich)
+    arm = Arm(args.host, args.einheit, {**grundpose, **KOPF}, args.tempo, ausfuehrlich=args.ausfuehrlich)
     dreh_vz, dreh_geprueft = 1, False          # Drehrichtung des Kopfes: wird beim ersten Treffer festgestellt
 
     stempel = datetime.now().strftime("%Y%m%d_%H%M")
@@ -185,8 +240,8 @@ def main():
 
     try:
         print("Kopf gerade …")
-        arm.fahren(KOPF, dauer=1.5)
-        time.sleep(1)
+        arm.fahren(KOPF)
+        time.sleep(0.5)
         for nr, p in enumerate(posen, 1):
             pose = {m: p[m] for m in arm_motoren}
             kopf_plan = p.get("kopf", KOPF)
@@ -200,8 +255,11 @@ def main():
                 if wahl == "s":
                     print("  übersprungen")
                     continue
-            arm.fahren({**pose, **kopf_ziel})          # Arm und Kopf gleichzeitig
-            time.sleep(args.warten)
+            t_start = time.time()
+            arm.fahren({**pose, **kopf_ziel})          # Arm und Kopf gleichzeitig, sanft
+            ruhe = ruhig_warten(bilder, K, D, marker_id, args.warten)
+            print(f"  gefahren in {time.time() - t_start:.1f} s" +
+                  (f", ausgeschwungen nach {ruhe:.1f} s" if ruhe is not None else ""))
             m, bild = messen(bilder, K, D, args.bilder, marker_id=marker_id, max_bilder=40)
             if m is not None and kopf_plan["turn_head_motor"] != 0:
                 dreh_geprueft = True
@@ -209,8 +267,8 @@ def main():
                 # vielleicht dreht der Kopf andersherum als im Zwilling angenommen
                 gegen = {**kopf_ziel, "turn_head_motor": -kopf_ziel["turn_head_motor"]}
                 print(f"  Marker nicht im Bild – probiere Kopf andersherum: {gegen}")
-                arm.fahren(gegen, dauer=1.5, schritte=6)
-                time.sleep(1.0)
+                arm.fahren(gegen)
+                ruhig_warten(bilder, K, D, marker_id, 1.5)
                 m, bild = messen(bilder, K, D, args.bilder, marker_id=marker_id, max_bilder=40)
                 if m is not None:
                     dreh_vz, dreh_geprueft = -dreh_vz, True
@@ -230,7 +288,7 @@ def main():
         print("\nAbgebrochen.")
     finally:
         print("Zurück in die Grundpose.")
-        arm.fahren({**grundpose, **KOPF}, dauer=4.0)
+        arm.fahren({**grundpose, **KOPF})
         time.sleep(1)
         arm.ros.terminate()
     print(f"\n{len(ergebnis['messungen'])} Haltungen gemessen -> {ordner}/messung.json")
