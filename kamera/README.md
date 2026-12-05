@@ -95,7 +95,8 @@ je Haltung reichen (Streuung meist unter 1 mm).
 die den Marker in die Bildmitte holt. Arm und Kopf fahren gleichzeitig. So sind auch Haltungen weit außen möglich, und die Kalibrierung wird genauer
 (Probe mit erfundenen Fehlern: Versätze auf 0,1–0,3° genau statt ca. 1° mit geradem Kopf). Sieht pib
 den Marker nach der Fahrt nicht, sucht er sofort mit dem Kopf (zuerst zur Seite des Arms) und merkt sich
-je Arm, wie weit er nachstellen musste – die nächsten Haltungen dieser Seite starten gleich so.
+je Arm (nach jedem Suchschritt: kurz ausschwingen lassen, erste Bilder verwerfen, dann 4 frische Bilder
+prüfen – so passt die Suche zur Geschwindigkeit der Markererkennung), wie weit er nachstellen musste – die nächsten Haltungen dieser Seite starten gleich so.
 
 1. pib in Cerebra in die **Grundpose** bringen (Arme hängen), Kopf gerade. Das Skript zeigt vor dem
    Start die erwarteten Cerebra-Werte – bitte vergleichen (links wie rechts: shoulder_vertical −90,

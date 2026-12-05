@@ -84,6 +84,7 @@ def not_aus_terminal():
 KOPF_SUCHE = [(0, -15), (0, 15), (15, 0), (15, -15), (15, 15), (-15, 0), (0, -30), (0, 30),
               (-15, -15), (-15, 15), (15, -30), (15, 30), (30, 0), (30, -15), (-15, -30), (-15, 30)]
 KOPF_GRENZE = 50
+KOPF_BERUHIGEN = 0.4           # s: nach jedem Suchschritt warten, bis der Kopf ausgeschwungen ist
 KOPF_NEIGEN = (-30, 40)        # nicht stärker nach unten: bei −40 passten die Messungen links schlecht zum Modell
 
 
@@ -229,10 +230,13 @@ class Kamera:
                 self.zaehler += 1
                 self.neu.notify_all()
 
-    def sieht(self, marker_id, sekunden=0.6):
-        """Ist der Marker innerhalb der nächsten Bilder (höchstens `sekunden`) zu sehen?"""
-        t0 = time.time()
-        while time.time() - t0 < sekunden:
+    def sieht(self, marker_id, bilder=4, verwerfen=2):
+        """Ist der Marker zu sehen? Zählt Bilder statt Sekunden: Die ersten `verwerfen` Bilder stammen
+        evtl. noch aus der Bewegung (Kamera und Auswertung hängen etwas hinterher, Bewegungsunschärfe),
+        danach wird in bis zu `bilder` neuen Bildern gesucht – egal wie schnell die Auswertung läuft."""
+        for _ in range(verwerfen):
+            self.naechstes()
+        for _ in range(bilder):
             funde, _ = self.naechstes()
             if any(f["id"] == marker_id for f in funde):
                 return True
@@ -296,7 +300,8 @@ def kopf_suchen(arm, kamera, marker_id, seite):
         ziel = {"turn_head_motor": float(np.clip(start["turn_head_motor"] + dreh, -KOPF_GRENZE, KOPF_GRENZE)),
                 "tilt_forward_motor": float(np.clip(start["tilt_forward_motor"] + neig, *KOPF_NEIGEN))}
         arm.fahren(ziel)
-        if kamera.sieht(marker_id, 0.5):
+        not_aus_pruefen(KOPF_BERUHIGEN)
+        if kamera.sieht(marker_id):
             print(f"  Marker gefunden mit Kopf {ziel}")
             return (dreh, neig)
     arm.fahren(start)
@@ -411,7 +416,7 @@ def main():
                 t_start = time.time()
                 arm.fahren({**pose, **kopf_ziel})          # Arm(e) und Kopf gleichzeitig
                 erster = SEITEN[seiten[0]]["marker_id"]
-                if abschnitt != "beide" and not args.ohne_kopfsuche and not kamera.sieht(erster, 0.6):
+                if abschnitt != "beide" and not args.ohne_kopfsuche and not kamera.sieht(erster, bilder=6):
                     # Marker nicht im Bild: nicht erst lange warten, sondern gleich mit dem Kopf suchen
                     gefunden = kopf_suchen(arm, kamera, erster, abschnitt)
                     if gefunden:                              # merken: nächste Haltung dieser Seite gleich so

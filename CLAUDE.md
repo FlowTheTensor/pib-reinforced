@@ -265,6 +265,9 @@ Bewegungen werden in Webots per RL gelernt und dann auf den echten pib übertrag
   0,5 s Pause (`--pause`), `--schrittweise` = alte Nachfrage. Not-Aus: Enter im Terminal oder roter Knopf im Livebild
   (POST /notaus, `ml.not_aus`) → keine Befehle mehr, keine Rückfahrt; Strg+C = Abbruch + Grundpose. depthai-Absturz am
   Ende des Laufs (MessageQueue closed, Crashdump) – beobachten.
+- Test am echten pib (05.12.2026 16:28): Not-Aus funktioniert. Kopfsuche zu schnell für die Markererkennung (Kopf
+  schwenkte weiter, bevor ein Bild ausgewertet war) → `Kamera.sieht` zählt Bilder statt Sekunden (2 verwerfen, dann
+  4 prüfen; nach der Armfahrt 6), dazu 0,4 s Ausschwingen je Suchschritt (`KOPF_BERUHIGEN`).
 
 ## RL neu ausgerichtet (03.12.2026 abends, mit Nutzer besprochen)
 
