@@ -4,8 +4,9 @@ jedes Mal die Lage des Markers auf dem Handrücken (Marker-ID 0 rechts, 1 links)
 Haltungen, bei denen beide Hände gleichzeitig vor der Kamera sind (beide Marker in einem Bild).
 
 Läuft auf dem Raspberry Pi (Kamera und rosbridge sind dort). Ablauf je Haltung:
-  1. Haltung über /apply_joint_trajectory sanft anfahren (ruckfreier Verlauf, 10 Befehle je Sekunde) – der Kopf dreht und neigt sich
-     gleichzeitig zur Hand (Kopfstellung aus posen_<seite>.json, berechnet im Zwilling)
+  1. Haltung über /apply_joint_trajectory anfahren – wie in Cerebra: je Motor ein Befehl mit dem Zielwinkel,
+     die Servos fahren mit voller Geschwindigkeit (--sanft: alter ruckfreier Verlauf in kleinen Schritten).
+     Der Kopf dreht und neigt sich gleichzeitig zur Hand (Kopfstellung aus posen_<seite>.json, aus dem Zwilling)
   2. warten, bis der Arm ausgeschwungen ist (Markerlage bleibt ruhig, meist unter 1 s)
   3. Marker in vielen Bildern messen, Mittelwert und Streuung speichern.
      Ist er nicht im Bild, sucht pib ihn mit dem Kopf (nicht bei „beide Hände zugleich“).
@@ -16,10 +17,15 @@ Ergebnis: messung_<datum>_<seite>/messung.json (Cerebra-Winkel + Markerlage je H
 Die Auswertung (Nullpunkte der Gelenke, Lage der Kamera) folgt am PC.
 
 Den isento-Kamera-Container hält das Skript selbst an und startet ihn am Ende wieder (--container).
+NOT-AUS: Enter im Terminal oder der rote Knopf im Livebild (http://pib.local:8080). Dann schickt das
+Skript keinen einzigen Befehl mehr – pib bleibt stehen, wo er gerade ist (eine schon laufende Servo-
+bewegung endet noch, < 1 s). Strg+C dagegen bricht ab und fährt pib zurück in die Grundpose.
+Der echte Not-Halt bleibt der Schalter der Stromversorgung.
+
 Aufruf:
-  python kalibrierung_aufnehmen.py                 # beide Arme + beide zugleich, vor jeder Haltung Enter
+  python kalibrierung_aufnehmen.py                 # beide Arme + beide zugleich, automatisch nacheinander
   python kalibrierung_aufnehmen.py --seite links   # nur der linke Arm (Haltungen aus posen_links.json)
-  python kalibrierung_aufnehmen.py --auto          # alle Haltungen ohne Nachfrage
+  python kalibrierung_aufnehmen.py --schrittweise  # vor jeder Haltung Enter (s = überspringen, q = Ende)
 Haltungen: posen_<seite>.json neben diesem Skript oder (im git-Clone) unter ../kalibrierung/.
 Benötigt zusätzlich: pip install roslibpy
 """
@@ -50,10 +56,33 @@ SEITEN = {
         "elbow_left": 55, "lower_arm_left_rotation": 0, "wrist_left": 0}},
 }
 KOPF = {"turn_head_motor": 0, "tilt_forward_motor": 0}
+
+
+class NotAus(Exception):
+    """Not-Aus ausgelöst: keine Befehle mehr an pib."""
+
+
+def not_aus_pruefen(sekunden=0.0):
+    """Wartet (höchstens `sekunden`) und bricht sofort ab, wenn der Not-Aus gedrückt wurde."""
+    if ml.not_aus.wait(sekunden) if sekunden > 0 else ml.not_aus.is_set():
+        raise NotAus()
+
+
+def not_aus_terminal():
+    """Hintergrund-Thread: Enter im Terminal (auch über SSH) löst den Not-Aus aus."""
+    def lauschen():
+        try:
+            input()
+        except EOFError:
+            return
+        ml.not_aus.set()
+        print("\n!!! NOT-AUS (Enter) – keine Befehle mehr")
+    threading.Thread(target=lauschen, daemon=True).start()
 # Kopfsuche: ist der Marker nicht im Bild, probiert pib diese Kopfstellungen (Grad, relativ zur
 # geplanten, in dieser Reihenfolge).
-KOPF_SUCHE = [(0, 15), (0, -15), (0, 30), (0, -30), (15, 15), (-15, 15), (15, -15), (-15, -15),
-              (15, 0), (-15, 0), (0, 45), (0, -45), (15, 30), (-15, 30), (15, -30), (-15, -30)]
+# Drehen: positiv = weiter zur Seite des Arms (wird je Seite umgerechnet).
+KOPF_SUCHE = [(0, -15), (0, 15), (15, 0), (15, -15), (15, 15), (-15, 0), (0, -30), (0, 30),
+              (-15, -15), (-15, 15), (15, -30), (15, 30), (30, 0), (30, -15), (-15, -30), (-15, 30)]
 KOPF_GRENZE = 50
 KOPF_NEIGEN = (-30, 40)        # nicht stärker nach unten: bei −40 passten die Messungen links schlecht zum Modell
 
@@ -61,14 +90,20 @@ KOPF_NEIGEN = (-30, 40)        # nicht stärker nach unten: bei −40 passten di
 class Arm:
     """Schickt Motorbefehle an pib – ein Motor pro Nachricht, wie der Viewer.
 
-    Sanft fahren: Die Bewegung wird in viele kleine Schritte zerlegt (10 je Sekunde), und alle
+    Normal (wie Cerebra): je Motor ein Befehl mit dem Zielwinkel, der Servo fährt mit voller
+    Geschwindigkeit hin. Danach kurz warten, bis er angekommen ist (geschätzt aus dem größten Weg).
+
+    Sanft fahren (sanft=True, alte Variante – am echten pib langsam und abgehackt, weil jeder Servo
+    jedes Zwischenziel anfährt und abbremst; der Roboter schaukelt sich dabei auf): Die Bewegung wird in viele kleine Schritte zerlegt (10 je Sekunde), und alle
     Gelenke folgen demselben ruckfreien Verlauf (Minimum-Jerk: langsam anfahren, in der Mitte am
     schnellsten, sanft abbremsen). So kommen alle Gelenke gleichzeitig an – der Arm nimmt den Weg,
     der im Zwilling auf Kollision geprüft wurde – und der Roboter schaukelt sich nicht auf.
     Die Befehle werden abgeschickt, ohne auf die Antwort zu warten; sonst bremst jede Antwort
     (rund 50–100 ms je Motor) die ganze Bewegung aus."""
 
-    def __init__(self, host, einheit, start, tempo=30.0, takt=0.1, ausfuehrlich=False):
+    SERVO_GRAD_JE_S = 200          # vorsichtige Schätzung für die Servos unter Last (leer eher 300–400)
+
+    def __init__(self, host, einheit, start, tempo=30.0, takt=0.1, ausfuehrlich=False, sanft=False):
         self.ros = roslibpy.Ros(host=host, port=9090)
         self.ros.run()
         self.dienst = roslibpy.Service(self.ros, "/apply_joint_trajectory", "datatypes/ApplyJointTrajectory")
@@ -77,6 +112,7 @@ class Arm:
         self.tempo = tempo                 # höchste Gelenkgeschwindigkeit in Grad je Sekunde
         self.takt = takt                   # Sekunden zwischen zwei Befehlen
         self.ausfuehrlich = ausfuehrlich
+        self.sanft = sanft
         self.offen = 0                     # abgeschickte Befehle ohne Antwort
 
     @staticmethod
@@ -90,6 +126,11 @@ class Arm:
         if not bewegt:
             return
         weg = max(abs(b - a) for a, b in bewegt.values())
+        if not self.sanft:
+            self.senden({m: b for m, (a, b) in bewegt.items()})
+            self.jetzt = ziel
+            not_aus_pruefen(0.25 + weg / self.SERVO_GRAD_JE_S)          # bis die Servos ungefähr da sind
+            return
         # Minimum-Jerk ist in der Mitte 1,875-mal so schnell wie im Schnitt
         dauer = dauer or max(1.0, 1.875 * weg / self.tempo)
         schritte = max(1, int(round(dauer / self.takt)))
@@ -105,7 +146,7 @@ class Arm:
             self.senden(zwischen)
             rest = t0 + k * self.takt - time.time()                   # fester Takt, unabhängig vom Senden
             if rest > 0:
-                time.sleep(rest)
+                not_aus_pruefen(rest)
         self.jetzt = ziel
         for _ in range(50):                                            # letzte Antworten abwarten (max. 1 s)
             if self.offen == 0:
@@ -113,6 +154,7 @@ class Arm:
             time.sleep(0.02)
 
     def senden(self, pose):
+        not_aus_pruefen()
         for motor, grad in pose.items():
             wert = np.radians(grad) if self.einheit == "rad" else round(grad * 100)
             anfrage = roslibpy.ServiceRequest({"joint_trajectory": {
@@ -187,6 +229,15 @@ class Kamera:
                 self.zaehler += 1
                 self.neu.notify_all()
 
+    def sieht(self, marker_id, sekunden=0.6):
+        """Ist der Marker innerhalb der nächsten Bilder (höchstens `sekunden`) zu sehen?"""
+        t0 = time.time()
+        while time.time() - t0 < sekunden:
+            funde, _ = self.naechstes()
+            if any(f["id"] == marker_id for f in funde):
+                return True
+        return False
+
     def naechstes(self):
         """Wartet auf das nächste neue Bild. Gibt (Funde, beschriftetes Bild) zurück."""
         with self.neu:
@@ -234,20 +285,22 @@ def messen(kamera, anzahl, marker_id=0, max_bilder=150):
             "streuung_mm": t.std(axis=0).round(2).tolist(), "bilder": len(tvecs)}, bild
 
 
-def kopf_suchen(arm, kamera, marker_id):
-    """Bewegt den Kopf in kleinen Schritten, bis der Marker im Bild ist. Gibt True bei Erfolg."""
+def kopf_suchen(arm, kamera, marker_id, seite):
+    """Bewegt den Kopf, bis der Marker im Bild ist. Gibt den Versatz (dreh, neig) zur Startstellung
+    zurück oder None. Probiert zuerst kleine Schritte zur Seite des Arms."""
     start = {m: arm.jetzt[m] for m in KOPF}
-    for dreh, neig in KOPF_SUCHE:
+    # Seite des Arms in Cerebra-Drehrichtung: rechts = negativ (siehe posen_rechts.json), links = positiv
+    zur_seite = -1 if seite == "rechts" else 1
+    kandidaten = [(zur_seite * d, n) for d, n in KOPF_SUCHE]
+    for dreh, neig in kandidaten:
         ziel = {"turn_head_motor": float(np.clip(start["turn_head_motor"] + dreh, -KOPF_GRENZE, KOPF_GRENZE)),
                 "tilt_forward_motor": float(np.clip(start["tilt_forward_motor"] + neig, *KOPF_NEIGEN))}
         arm.fahren(ziel)
-        time.sleep(0.5)
-        probe, _ = messen(kamera, anzahl=3, marker_id=marker_id, max_bilder=20)
-        if probe is not None:
+        if kamera.sieht(marker_id, 0.5):
             print(f"  Marker gefunden mit Kopf {ziel}")
-            return True
+            return (dreh, neig)
     arm.fahren(start)
-    return False
+    return None
 
 
 def posen_laden(name, pfad=None):
@@ -270,11 +323,15 @@ def main():
     a.add_argument("--host", default="localhost", help="rosbridge (auf dem Pi: localhost)")
     a.add_argument("--einheit", choices=["rad", "centi"], default="centi",
                    help="centi = Hundertstel Grad (pib-backend des Nutzers), rad = pib-backend ab Okt. 2026")
-    a.add_argument("--auto", action="store_true", help="ohne Enter vor jeder Haltung")
+    a.add_argument("--schrittweise", action="store_true",
+                   help="vor jeder Haltung Enter drücken (dann Not-Aus nur über das Livebild)")
+    a.add_argument("--pause", type=float, default=0.5, help="Sekunden Pause zwischen zwei Haltungen")
     a.add_argument("--warten", type=float, default=3.0,
                    help="höchstens so viele Sekunden warten, bis der Arm ausgeschwungen ist (meist kürzer)")
     a.add_argument("--bilder", type=int, default=15, help="Messungen je Haltung")
-    a.add_argument("--tempo", type=float, default=30.0, help="höchste Gelenkgeschwindigkeit in Grad/s")
+    a.add_argument("--sanft", action="store_true",
+                   help="alte Fahrweise: viele kleine Schritte statt eines Befehls je Motor (langsam)")
+    a.add_argument("--tempo", type=float, default=30.0, help="nur mit --sanft: höchste Gelenkgeschwindigkeit in Grad/s")
     a.add_argument("--fokus", type=int, default=None)
     a.add_argument("--ausfuehrlich", action="store_true", help="jeden Befehl mit Antwort anzeigen")
     a.add_argument("--ohne-kopfsuche", action="store_true", help="Kopf nicht suchen, wenn der Marker fehlt")
@@ -294,14 +351,19 @@ def main():
     bilder, K, D = ml.kamera_quelle(args.fokus)
     threading.Thread(target=ThreadingHTTPServer(("", 8080), ml.Ansicht).serve_forever, daemon=True).start()
     kamera = Kamera(bilder, K, D)
+    ml.not_aus_knopf = True                              # roter Knopf im Livebild
     print("Livebild: http://<pi-adresse>:8080   Augen, die der Hand folgen: "
           "http://<pi-adresse>:8000/augen/?quelle=http://<pi-adresse>:8080/gesicht.json")
     print("Erwartete Grundpose in Cerebra (beide Arme):")
     for seite in SEITEN:
         print(f"  {seite}: " + ", ".join(f"{m} {w}" for m, w in SEITEN[seite]["grundpose"].items()))
     input("pib muss jetzt genau so stehen (in Cerebra prüfen!), Kopf gerade. Enter = weiter, Strg+C = Abbruch ")
-    arm = Arm(args.host, args.einheit, {**grundpose, **KOPF}, args.tempo, ausfuehrlich=args.ausfuehrlich)
+    arm = Arm(args.host, args.einheit, {**grundpose, **KOPF}, args.tempo, ausfuehrlich=args.ausfuehrlich,
+              sanft=args.sanft)
 
+    if not args.schrittweise:
+        not_aus_terminal()
+        print("\n>>> NOT-AUS: Enter drücken (oder roter Knopf im Livebild). Strg+C = abbrechen + Grundpose <<<\n")
     stempel = datetime.now().strftime("%Y%m%d_%H%M")
     ordner = os.path.join(HIER, f"messung_{stempel}_{args.seite}")
     os.makedirs(ordner, exist_ok=True)
@@ -323,6 +385,7 @@ def main():
         print("Kopf gerade …")
         arm.fahren(KOPF)
         time.sleep(0.5)
+        kopf_versatz = {"rechts": None, "links": None}     # gelernt aus der Kopfsuche, je Seite
         for abschnitt, posen in ablauf:
             print(f"\n=== {dict(rechts='Rechter Arm', links='Linker Arm', beide='Beide Hände zugleich')[abschnitt]}"
                   f" ({len(posen)} Haltungen) ===")
@@ -331,25 +394,37 @@ def main():
             for nr, p in enumerate(posen, 1):
                 pose = {mo: p[mo] for mo in motoren}
                 kopf_ziel = {k: p.get("kopf", KOPF)[k] for k in KOPF}
+                v = kopf_versatz.get(abschnitt)
+                if v:                                         # Kopf gleich so hinstellen, wie es zuletzt geklappt hat
+                    kopf_ziel = {"turn_head_motor": float(np.clip(kopf_ziel["turn_head_motor"] + v[0], -KOPF_GRENZE, KOPF_GRENZE)),
+                                 "tilt_forward_motor": float(np.clip(kopf_ziel["tilt_forward_motor"] + v[1], *KOPF_NEIGEN))}
                 print(f"\nHaltung {nr}/{len(posen)}: {pose}, Kopf {kopf_ziel}")
-                if not args.auto:
+                if args.schrittweise:
                     wahl = input("  Enter = anfahren, s = überspringen, q = abbrechen: ").strip().lower()
                     if wahl == "q":
                         raise KeyboardInterrupt
                     if wahl == "s":
                         print("  übersprungen")
                         continue
+                else:
+                    not_aus_pruefen(args.pause)
                 t_start = time.time()
-                arm.fahren({**pose, **kopf_ziel})          # Arm(e) und Kopf gleichzeitig, sanft
-                ruhe = ruhig_warten(kamera, SEITEN[seiten[0]]["marker_id"], args.warten)
+                arm.fahren({**pose, **kopf_ziel})          # Arm(e) und Kopf gleichzeitig
+                erster = SEITEN[seiten[0]]["marker_id"]
+                if abschnitt != "beide" and not args.ohne_kopfsuche and not kamera.sieht(erster, 0.6):
+                    # Marker nicht im Bild: nicht erst lange warten, sondern gleich mit dem Kopf suchen
+                    gefunden = kopf_suchen(arm, kamera, erster, abschnitt)
+                    if gefunden:                              # merken: nächste Haltung dieser Seite gleich so
+                        alt = kopf_versatz[abschnitt] or (0, 0)
+                        kopf_versatz[abschnitt] = (alt[0] + gefunden[0], alt[1] + gefunden[1])
+                        print(f"  Kopf-Versatz {abschnitt} gemerkt: {kopf_versatz[abschnitt]}")
+                ruhe = ruhig_warten(kamera, erster, args.warten)
                 print(f"  gefahren in {time.time() - t_start:.1f} s" +
                       (f", ausgeschwungen nach {ruhe:.1f} s" if ruhe is not None else ""))
                 gesehen = 0
                 for seite in seiten:
                     mid = SEITEN[seite]["marker_id"]
                     m, bild = messen(kamera, args.bilder, marker_id=mid, max_bilder=40)
-                    if m is None and abschnitt != "beide" and not args.ohne_kopfsuche and kopf_suchen(arm, kamera, mid):
-                        m, bild = messen(kamera, args.bilder, marker_id=mid)
                     if m is None:
                         print(f"  Marker {seite} nicht gesehen")
                         continue
@@ -365,12 +440,19 @@ def main():
             if abschnitt != "beide":
                 print(f"  {dict(rechts='rechter', links='linker')[abschnitt].capitalize()} Arm zurück in die Grundpose")
                 arm.fahren({**SEITEN[abschnitt]["grundpose"], **KOPF})
+    except NotAus:
+        print("NOT-AUS: pib bleibt so stehen. Arme in Cerebra (oder per Hand bei abgeschalteter Spannung) "
+              "zurückstellen.")
     except KeyboardInterrupt:
         print("\nAbgebrochen.")
     finally:
-        print("Zurück in die Grundpose.")
-        arm.fahren({**grundpose, **KOPF})
-        time.sleep(1)
+        if not ml.not_aus.is_set():
+            print("Zurück in die Grundpose.")
+            try:
+                arm.fahren({**grundpose, **KOPF})
+            except NotAus:
+                print("NOT-AUS: pib bleibt so stehen.")
+            time.sleep(1)
         kamera.aufnahme_beenden()
         arm.ros.terminate()
     print(f"\n{len(ergebnis['messungen'])} Markerlagen gemessen -> {ordner}/messung.json")

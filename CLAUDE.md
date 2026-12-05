@@ -258,6 +258,13 @@ Bewegungen werden in Webots per RL gelernt und dann auf den echten pib übertrag
   Treffer zählt, 500-ms-Timeout): 8080 (Marker/Kalibrierung), 8081 (Personen). Am echten Pi noch nicht getestet.
 - Video aus pibs Sicht (05.12.2026, Nutzer will GIF für die README: Handyvideo + Kamerasicht): kalibrierung_aufnehmen
   schreibt `kamera.mp4` (640×480, 15 fps, Echtzeit, beschriftete Bilder) in den Messordner, nur mit `--video` (Nutzer: nicht immer, nur fürs Promo-GIF).
+- Erster Komplettlauf beide Arme (05.12.2026 15:50): 12:48 min, Bewegungen langsam/abgehackt, pib schaukelte; Konsole
+  voller „Timeout“ bei /apply_joint_trajectory → pib-backend schafft die 10-Hz-Zwischenziele nicht. Links lange
+  Kopfsuchen. Jetzt: je Motor EIN Befehl wie Cerebra (Wartezeit 0,25 s + Weg/200°/s, `--sanft` = alt), ohne Marker
+  sofort Kopfsuche (zur Arm-Seite zuerst, 0,5 s je Probe), gefundener Kopfversatz je Seite gemerkt. Ablauf automatisch,
+  0,5 s Pause (`--pause`), `--schrittweise` = alte Nachfrage. Not-Aus: Enter im Terminal oder roter Knopf im Livebild
+  (POST /notaus, `ml.not_aus`) → keine Befehle mehr, keine Rückfahrt; Strg+C = Abbruch + Grundpose. depthai-Absturz am
+  Ende des Laufs (MessageQueue closed, Crashdump) – beobachten.
 
 ## RL neu ausgerichtet (03.12.2026 abends, mit Nutzer besprochen)
 

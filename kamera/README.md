@@ -83,17 +83,19 @@ beide Marker in einem Bild; jede wird aus der Grundpose angefahren, die Arme ble
 Geprüft wurde im Zwilling: Marker im Blickfeld und höchstens 55° schräg zur Kamera, kein Kontakt mit Rumpf oder Kopf – auch nicht
 auf dem Weg von einer Haltung zur nächsten.
 
-**Sanft und zügig:** Arm und Kopf fahren mit einem ruckfreien Verlauf (langsam anfahren, sanft
-abbremsen, 10 Befehle je Sekunde, höchstens 30°/s – mit `--tempo` einstellbar). Danach wird nur so lange
+**Zügig wie in Cerebra:** Jeder Motor bekommt genau einen Befehl mit dem Zielwinkel und fährt mit voller
+Geschwindigkeit hin. (Früher wurde die Bewegung in 10 Zwischenziele je Sekunde zerlegt. Das pib-backend
+kam mit den vielen Befehlen nicht nach – im Terminal standen lauter „Timeout“-Meldungen –, die Servos
+fuhren jedes Zwischenziel einzeln an und bremsten wieder: langsam, abgehackt, der Roboter schaukelte.
+Diese Fahrweise gibt es noch mit `--sanft`.) Danach wird nur so lange
 gewartet, bis die Markerlage ruhig ist (meist unter 1 s, höchstens `--warten` Sekunden), und 15 Bilder
 je Haltung reichen (Streuung meist unter 1 mm).
 
 **Der Kopf folgt der Hand:** Zu jeder Haltung gehört eine Kopfstellung (drehen ±35°, neigen −25…+35°),
-die den Marker in die Bildmitte holt. Arm und Kopf fahren gleichzeitig, in kleinen Schritten, damit alle
-Gelenke zusammen ankommen. So sind auch Haltungen weit außen möglich, und die Kalibrierung wird genauer
-(Probe mit erfundenen Fehlern: Versätze auf 0,1–0,3° genau statt ca. 1° mit geradem Kopf). Die
-Drehrichtung von turn_head_motor ist am echten pib noch nicht geprüft: Sieht pib den Marker bei der
-ersten seitlichen Kopfstellung nicht, probiert das Skript die Gegenrichtung und merkt sie sich.
+die den Marker in die Bildmitte holt. Arm und Kopf fahren gleichzeitig. So sind auch Haltungen weit außen möglich, und die Kalibrierung wird genauer
+(Probe mit erfundenen Fehlern: Versätze auf 0,1–0,3° genau statt ca. 1° mit geradem Kopf). Sieht pib
+den Marker nach der Fahrt nicht, sucht er sofort mit dem Kopf (zuerst zur Seite des Arms) und merkt sich
+je Arm, wie weit er nachstellen musste – die nächsten Haltungen dieser Seite starten gleich so.
 
 1. pib in Cerebra in die **Grundpose** bringen (Arme hängen), Kopf gerade. Das Skript zeigt vor dem
    Start die erwarteten Cerebra-Werte – bitte vergleichen (links wie rechts: shoulder_vertical −90,
@@ -108,11 +110,13 @@ ersten seitlichen Kopfstellung nicht, probiert das Skript die Gegenrichtung und 
    Mit `--video` entsteht im Messordner zusätzlich `kamera.mp4`: das Kamerabild aus pibs Sicht mit
    eingezeichneten Markern, 640×480, in Echtzeit (für ein Promo-Video/GIF; sonst aus). Vom Pi holen:
    `scp pib@<pi-adresse>:~/pib-reinforced/kamera/messung_*/kamera.mp4 .`
-   Ist der Marker trotzdem nicht im Bild, sucht pib ihn mit dem Kopf (kleine Schritte, nicht bei den
-   Haltungen mit beiden Händen); die tatsächliche Kopfstellung wird mitgespeichert und eingerechnet.
-3. Vor jeder Haltung fragt das Skript nach (Enter = anfahren, `s` = überspringen, `q` = abbrechen). Beim ersten
-   Durchgang danebenstehen und zuschauen! Strg+C bricht ab und fährt zurück in die Grundpose.
-   Wenn alles passt, läuft es mit `--auto` ohne Nachfrage durch.
+   Die tatsächliche Kopfstellung wird je Haltung mitgespeichert und eingerechnet.
+3. Die Haltungen laufen automatisch nacheinander, 0,5 s Pause dazwischen (`--pause`). Danebenstehen!
+   **Not-Aus:** Enter im Terminal oder der rote Knopf im Livebild → kein einziger Befehl mehr, pib bleibt
+   stehen, wo er ist (eine gerade laufende Servobewegung endet noch, unter 1 s). Danach in Cerebra
+   zurückstellen. Strg+C bricht dagegen ab und fährt zurück in die Grundpose. Der echte Not-Halt bleibt
+   der Stromschalter. Mit `--schrittweise` fragt das Skript wie früher vor jeder Haltung nach
+   (Enter = anfahren, `s` = überspringen, `q` = abbrechen; Not-Aus dann nur über das Livebild).
 4. Livebild nebenbei: `http://pib.local:8080`. Pibs Augen schauen dabei auf die Hand, wenn sie mit
    `augen/kiosk_einrichten.sh` eingerichtet sind (starten dann beim Hochfahren von selbst).
    Tipp für SSH: In `tmux` starten (`tmux new -s kal`), dann läuft die Kalibrierung weiter, auch wenn die

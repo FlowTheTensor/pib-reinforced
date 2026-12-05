@@ -129,9 +129,15 @@ def test_quelle():
 letztes_jpeg = b""
 letzte_funde = []
 blickziel = {"gesicht": None, "zeit": 0.0}     # für die Augen auf pibs Bildschirm (augen/?quelle=…/gesicht.json)
+not_aus = threading.Event()   # wird von /notaus gesetzt; kalibrierung_aufnehmen.py hört darauf
+not_aus_knopf = False         # True: Livebild zeigt einen roten Not-Aus-Knopf (nur wenn sich etwas bewegt)
+KNOPF = """<button onclick="fetch('/notaus',{method:'POST'}).then(()=>this.textContent='NOT-AUS AUSGELÖST')"
+ style="position:fixed;top:12px;right:12px;padding:28px 36px;font:bold 26px system-ui;color:#fff;
+ background:#c8102e;border:4px solid #fff;border-radius:50%;box-shadow:0 0 20px #000">NOT-AUS</button>"""
 SEITE = """<!doctype html><html lang="de"><meta charset="utf-8"><title>pib Kamera</title>
 <body style="margin:0;background:#111;color:#eee;font:14px system-ui">
 <img src="/stream.mjpg" style="max-width:100%;display:block">
+<!--KNOPF-->
 <pre id="p" style="padding:8px"></pre>
 <script>setInterval(async()=>{document.getElementById('p').textContent=
 JSON.stringify(await (await fetch('/pose.json')).json(),null,1)},300)</script></body></html>"""
@@ -158,12 +164,22 @@ class Ansicht(BaseHTTPRequestHandler):
         elif self.path.startswith("/pose.json"):
             inhalt, typ = json.dumps(letzte_funde).encode(), "application/json"
         else:
-            inhalt, typ = SEITE.encode(), "text/html; charset=utf-8"
+            seite = SEITE.replace("<!--KNOPF-->", KNOPF if not_aus_knopf else "")
+            inhalt, typ = seite.encode(), "text/html; charset=utf-8"
         self.send_response(200)
         self.send_header("Content-Type", typ)
         self.send_header("Access-Control-Allow-Origin", "*")     # die Augen-Seite kommt von Port 8000
         self.end_headers()
         self.wfile.write(inhalt)
+
+
+    def do_POST(self):
+        if self.path.startswith("/notaus") and not_aus_knopf:
+            not_aus.set()
+            print("\n!!! NOT-AUS über das Livebild ausgelöst")
+        self.send_response(200)
+        self.send_header("Access-Control-Allow-Origin", "*")
+        self.end_headers()
 
 
 def main():
