@@ -57,6 +57,75 @@ hinhalten – pibs Arm wird dann vom gelernten Netz gesteuert, das der Browser s
 kurz und lesbar, jeder Trainingsstand lässt sich als Video oder 3D-Animation ansehen, und das Netz
 ist klein genug, um es Zeile für Zeile nachzuvollziehen.
 
+## So lernt pib in Webots
+
+[Webots](https://cyberbotics.com) ist ein Robotersimulator mit Physik: Schwerkraft, Reibung, Kontakte.
+Darin steht pibs digitaler Zwilling (dieselben Maße und Gelenke wie pib 4) in der Welt
+`worlds/pib_uebergabe.wbt`, zusammen mit einem Würfel und der Hand eines Menschen.
+
+```
+          Beobachtung (23 Zahlen)                       Aktion (7 Zahlen)
+ Webots ───────────────────────────►  Netz (SAC)  ──────────────────────────► Webots
+  Welt   Befehle, Würfel relativ        23 → 256      6 Gelenke ein Stück drehen    pib bewegt sich
+   ▲     zur Hand, Handrichtung,        → 256 → 7     (höchstens 0,03 rad) + Griff   64 ms lang
+   │     Griff, letzte Aktion                                                          │
+   └──────────────── Belohnung: Wie gut war das? (_belohnung) ◄────────────────────────┘
+```
+
+- **Die Umgebung** (`rl/pib_uebergabe_env.py`) ist ein Python-Programm, das Webots als „Supervisor“
+  steuert: Es hält die Simulation an, liest die Lage von Hand und Würfel, gibt dem Netz die Beobachtung,
+  setzt dessen Aktion als Motorbefehle und lässt die Simulation genau 64 ms weiterlaufen. Nach außen sieht
+  sie aus wie jede andere [Gymnasium](https://gymnasium.farama.org)-Umgebung (`reset()`, `step()`).
+- **Was die Umgebung hinzufügt, damit es realistisch wird:** Servos hängen unter dem Gewicht des Arms
+  durch und haben Spiel (bei jedem Versuch zufällig stark), die Kamera misst mit Rauschen und kleinem
+  festen Fehler, der Mensch hält den Würfel an einer weichen Feder, zittert und lässt erst los, wenn pib
+  zugreift.
+- **Die Belohnung** (`_belohnung()`, ein Dutzend Zeilen) sagt nach jedem Schritt, wie gut er war: näher am
+  Würfel = gut, erst zugreifen, wenn der Würfel da ist, nicht gegen die Hand des Menschen drücken, ruhige
+  Bewegungen; ist der Würfel in pibs Hand, gibt es einen Bonus. Ein Versuch endet nach 3 Sekunden
+  Festhalten (Erfolg), wenn der Würfel fällt oder pib sich selbst berührt.
+- **Das Lernen** übernimmt SAC aus [stable-baselines3](https://stable-baselines3.readthedocs.io)
+  (`rl/trainieren.py`): Es probiert aus, merkt sich, was Belohnung brachte, und passt das Netz an.
+  Webots läuft dabei so schnell es kann (etwa 20 Schritte pro Sekunde inklusive Lernen), 200.000 Schritte
+  dauern knapp zwei Stunden.
+
+Ausprobieren (Webots offen mit `worlds/pib_uebergabe.wbt`, im Repo-Hauptordner, `$WC` = webots-controller):
+
+```powershell
+& $WC --robot-name=pib rl\test_umgebung.py                               # Umgebung ohne Netz prüfen
+& $WC --robot-name=pib rl\trainieren.py --schritte 200000                 # lernen
+& $WC --robot-name=pib rl\abspielen.py checkpoints\uebergabe_200000.zip   # Gelerntes in Echtzeit ansehen
+```
+
+Während des Trainings landen regelmäßig Trainingsstände in `checkpoints/`, jeweils mit einem Testlauf als
+3D-Animation in `galerie/` – so sieht man, wie pib Schritt für Schritt besser wird. Alles Weitere, auch die
+Webots-Installation: [docs/03-reinforcement-learning.md](docs/03-reinforcement-learning.md).
+
+## Und dann? Das Gelernte anwenden
+
+Das Ergebnis des Trainings ist ein kleines Netz (eine Datei in `checkpoints/`, rund 300 KB Gewichte).
+Es lässt sich an drei Stellen benutzen:
+
+1. **In Webots ansehen** – `rl/abspielen.py` lässt das Netz den Zwilling in Echtzeit steuern und
+   zeichnet jeden Versuch als 3D-Animation auf; `werkzeuge/video_aufnehmen.py` macht ein Video daraus.
+2. **Im Browser** – `werkzeuge/netz_exportieren.py` schreibt die Gewichte nach
+   `viewer/modell/uebergabe_netz.json`. Im [Viewer](viewer/README.md) hält man pib dann einen Würfel hin,
+   und der Browser rechnet das Netz selbst nach (ohne Bibliothek, für Schüler nachvollziehbar).
+3. **Am echten pib** (noch nicht umgesetzt – der nächste große Schritt). Geplant ist dieselbe Schleife
+   wie im Training, nur mit echten Messungen statt Simulation:
+   - Die Kamera in pibs Kopf misst die Hand (Marker auf dem Handrücken) und den Würfel (Farbe + Tiefe,
+     noch zu bauen); mit der Kalibrierung wird daraus „Würfel relativ zur Hand“ in pibs Körperkoordinaten –
+     genau die Zahlen, die das Netz im Training bekommen hat.
+   - Das Netz rechnet alle 64 ms die nächste Aktion (es ist so klein, dass dafür der Raspberry Pi reicht).
+   - Die Gelenkbefehle gehen wie bei Cerebra an `/apply_joint_trajectory` (Hundertstel Grad), mit
+     Sicherheitsgrenzen: erlaubte Winkel, höchstens 0,03 rad je Schritt, Kollisionsprüfung mit dem
+     Zwilling, Abbruch per Taste.
+   - Erst wenn das klappt, kommt das Netz in den Unterricht als Werkzeug eines Agenten (z. B.
+     „nimm den Würfel“), den ein lokales Sprachmodell aufruft.
+
+Was dabei noch nicht zum echten pib passt, zeigt sich in den Messungen – dann wird der Zwilling
+nachgebessert und weitertrainiert. Genau dafür ist die Kalibrierung da (siehe [oben](#wozu-das-ganze)).
+
 ## Zwei Wege
 
 | | Webots + Python (Windows) | Webots + ROS 2 (WSL) |
