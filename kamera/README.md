@@ -6,10 +6,14 @@ Später kommen Würfel (Farbflächen + Tiefe) und die Kalibrierung dazu.
 | Datei | Zweck |
 | --- | --- |
 | `marker_live.py` | Marker erkennen, Lage relativ zur Kamera, Livebild im Browser |
-| `kalibrierung_aufnehmen.py` | einen Arm (rechts oder links) automatisch durch 15 Haltungen fahren, Kopf folgt der Hand, Marker messen |
+| `kalibrierung_aufnehmen.py` | beide Arme nacheinander durch je 15 Haltungen fahren, zum Schluss beide Hände zugleich; Kopf folgt der Hand, Marker messen |
+| `kamera_container.py` | hält den isento-Kamera-Container an und startet ihn danach wieder (von den anderen Skripten benutzt) |
 | `personen_folgen.py` | Personen erkennen (Netz läuft auf der OAK), Kopf der nächsten Person für die Augen melden |
 
 ## Einmalig auf dem Raspberry Pi einrichten
+
+Die vollständige Einrichtung eines frischen pib (inkl. Docker-Rechte und Augen-Autostart) steht in der
+[Haupt-README](../README.md#auf-dem-echten-pib-einrichten-frischer-raspberry-pi). Kurz:
 
 Per SSH auf den Pi (`ssh pib@pib.local`, Passwort wie bei der isento-Installation).
 

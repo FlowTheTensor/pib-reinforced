@@ -52,13 +52,82 @@ Für RL wird nicht über ROS trainiert: RL braucht einen festen Takt (Aktion →
 ein Simulationsschritt → Belohnung), den ROS nicht garantiert. ROS kommt erst wieder
 ins Spiel, wenn eine gelernte Bewegung auf den echten pib übertragen wird.
 
+## Auf dem echten pib einrichten (frischer Raspberry Pi)
+
+Ausgangslage: ein pib mit der normalen isento-Installation (Cerebra, pib-backend in Docker), der sich
+automatisch am Desktop anmeldet und im Netz als `pib.local` erreichbar ist. Alles von hier läuft in
+**einem** Ordner: `~/pib-reinforced` – auch die Python-Umgebung. Vom PC aus per SSH:
+
+```bash
+ssh pib@pib.local
+```
+
+1. **Werkzeuge** (git ist meist schon da, tmux hält Programme am Laufen, wenn SSH abreißt):
+   ```bash
+   sudo apt update && sudo apt install -y git tmux
+   ```
+2. **Repo klonen:**
+   ```bash
+   cd ~ && git clone https://github.com/FlowTheTensor/pib-reinforced.git
+   ```
+3. **Python-Umgebung im Repo** für die Kamera-Skripte (der Ordner `.venv` wird von git ignoriert):
+   ```bash
+   cd ~/pib-reinforced
+   python3 -m venv .venv
+   source .venv/bin/activate
+   pip install -r kamera/requirements.txt
+   ```
+4. **USB-Rechte für die OAK-Kamera:**
+   ```bash
+   echo 'SUBSYSTEM=="usb", ATTRS{idVendor}=="03e7", MODE="0666"' | sudo tee /etc/udev/rules.d/80-movidius.rules
+   sudo udevadm control --reload-rules && sudo udevadm trigger
+   ```
+5. **Docker ohne sudo** – damit unsere Skripte den isento-Kamera-Container selbst anhalten und danach
+   wieder starten können (die OAK kann nur ein Programm gleichzeitig nutzen):
+   ```bash
+   sudo usermod -aG docker $USER
+   ```
+6. **Augen beim Hochfahren** – richtet den Webserver (Port 8000, für Augen und Viewer) als Dienst ein und
+   startet die Augen nach jedem Hochfahren im Vollbild auf pibs Bildschirm:
+   ```bash
+   bash ~/pib-reinforced/augen/kiosk_einrichten.sh
+   sudo reboot
+   ```
+
+Nach dem Neustart zeigt pibs Bildschirm die Augen, und vom PC aus ist der Viewer unter
+`http://pib.local:8000/viewer/` erreichbar.
+
+### Kalibrieren (per SSH)
+
+```bash
+ssh pib@pib.local
+tmux new -s kal                         # läuft weiter, auch wenn die Verbindung abreißt (zurück: tmux attach -t kal)
+cd ~/pib-reinforced && git pull && source .venv/bin/activate
+cd kamera && python kalibrierung_aufnehmen.py
+```
+
+Das Skript zeigt zuerst die erwartete Grundpose beider Arme – mit Cerebra vergleichen, dann Enter. Danach
+fährt pib erst den rechten, dann den linken Arm durch je 15 Haltungen und zum Schluss 4 Haltungen mit
+beiden Händen vor der Kamera; vor jeder Haltung Enter (`s` überspringt, `q` bricht ab). Den
+Kamera-Container hält es selbst an und startet ihn am Ende wieder, die Augen schauen dabei auf die Hand,
+das Livebild gibt es unter `http://pib.local:8080`. Auswertung auf dem PC:
+
+```powershell
+scp -r pib@pib.local:~/pib-reinforced/kamera/messung_<datum>_beide kamera\
+python kalibrierung\auswerten.py kamera\messung_<datum>_beide\messung.json --skala
+```
+
+Aktualisieren später: `cd ~/pib-reinforced && git pull`. Details: [kamera/README.md](kamera/README.md),
+[augen/README.md](augen/README.md), [viewer/README.md](viewer/README.md).
+
 ## Anleitungen
 
 1. [Webots unter Windows installieren](docs/01-webots-windows.md)
 2. [pib-Simulation mit ROS 2 in WSL starten](docs/02-pib-simulation-ros2-wsl.md) – inkl. aller Stolpersteine
 3. [Reinforcement Learning: pib lernt die Übergabe](docs/03-reinforcement-learning.md)
 4. [pib 4 Viewer: 3D-Ansicht im Browser, Würfel hinhalten, Steuerung über ROS 2](viewer/README.md)
-5. [Kamera: Marker auf den Handrücken erkennen](kamera/README.md)
+5. [Kamera: Marker erkennen, beide Arme kalibrieren, Personen verfolgen](kamera/README.md)
+6. [Augen für pibs Bildschirm](augen/README.md)
 
 Für RL allein reichen Schritt 1 und 3.
 
