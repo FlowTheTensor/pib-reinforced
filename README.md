@@ -27,6 +27,24 @@ Roboter wüsste: seine eigenen Befehle und was die Kamera sieht (wo die Hand rel
 ist, mit Messrauschen). Daraus lernt er in der Simulation, den Durchhang auszugleichen und im
 richtigen Moment zuzugreifen – bei jedem Versuch mit anderen, zufälligen Servo-Eigenschaften.
 
+**Warum kalibrieren, bevor das Gelernte auf den echten pib kommt?** Gelernt wird im digitalen
+Zwilling. Damit das Netz am echten pib funktioniert, muss der Zwilling zum echten pib passen
+(„Sim-to-Real“). Dafür fährt pib mit Markern auf beiden Handrücken viele Haltungen an, und die Kamera
+in seinem Kopf misst jedes Mal, wo die Hand wirklich ist. Daraus ergibt sich dreierlei:
+
+1. **Wo die Kamera sitzt und wohin sie blickt.** Das Netz bekommt „Würfel relativ zur Hand“ – am echten
+   pib kommt diese Angabe aus dem Kamerabild. Ohne Kalibrierung würde schon die Umrechnung vom Kamerabild
+   in pibs Körperkoordinaten falsch sein, und das Netz bekäme andere Zahlen als im Training.
+2. **Wo die Nullpunkte der Gelenke wirklich liegen** (z. B. linke Schulter um etwa 8° versetzt). Sonst
+   weicht schon die Startstellung vom Training ab.
+3. **Wie stark die Arme wirklich durchhängen.** Im Training bekommt jeder Versuch zufällige
+   Servo-Eigenschaften; die Messung zeigt, in welchem Bereich die echten Servos liegen (etwa: Schulter
+   erreicht beim Heben nur 50–70 %). Liegt der echte pib innerhalb dieses Bereichs, hat das Netz genau
+   diese Situation schon geübt.
+
+Kurz: Die Kalibrierung macht aus dem Zwilling ein ehrliches Abbild des echten pib – das Netz lernt den
+Rest, den kein Modell genau kennt.
+
 **Stand (Dezember 2026):** Nach 200.000 Übungsschritten (≈ 1,7 Stunden Training) übernimmt
 pib den Würfel im Webots-Zwilling in etwa 8 von 10 Versuchen und hält ihn 3 Sekunden.
 Nächster Schritt: die Übertragung auf den echten pib.
@@ -53,6 +71,9 @@ ein Simulationsschritt → Belohnung), den ROS nicht garantiert. ROS kommt erst 
 ins Spiel, wenn eine gelernte Bewegung auf den echten pib übertragen wird.
 
 ## Auf dem echten pib einrichten (frischer Raspberry Pi)
+
+Damit läuft auf pib alles für die Kalibrierung (siehe [oben](#wozu-das-ganze): Kamera, Nullpunkte und
+Durchhang messen, damit der Zwilling zum echten pib passt) und die Augen auf seinem Bildschirm.
 
 Ausgangslage: ein pib mit der normalen isento-Installation (Cerebra, pib-backend in Docker), der sich
 automatisch am Desktop anmeldet und im Netz als `pib.local` erreichbar ist. Alles von hier läuft in
