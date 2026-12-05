@@ -256,6 +256,8 @@ Bewegungen werden in Webots per RL gelernt und dann auf den echten pib übertrag
   Augen beim Booten: `augen/kiosk_einrichten.sh` (pib-viewer-Dienst falls fehlend + ~/.config/autostart/
   pib-augen.desktop, Chromium-Kiosk, wartet auf Port 8000). augen.js nimmt mehrere Quellen (?quelle=a,b, erste mit
   Treffer zählt, 500-ms-Timeout): 8080 (Marker/Kalibrierung), 8081 (Personen). Am echten Pi noch nicht getestet.
+- Video aus pibs Sicht (05.12.2026, Nutzer will GIF für die README: Handyvideo + Kamerasicht): kalibrierung_aufnehmen
+  schreibt `kamera.mp4` (640×480, 15 fps, Echtzeit, beschriftete Bilder) in den Messordner, `--ohne-video`.
 
 ## RL neu ausgerichtet (03.12.2026 abends, mit Nutzer besprochen)
 

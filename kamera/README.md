@@ -105,6 +105,9 @@ ersten seitlichen Kopfstellung nicht, probiert das Skript die Gegenrichtung und 
    python kalibrierung_aufnehmen.py                  # beide Arme + beide Hände zugleich
    python kalibrierung_aufnehmen.py --seite links    # nur ein Arm
    ```
+   Nebenbei entsteht im Messordner `kamera.mp4`: das Kamerabild aus pibs Sicht mit eingezeichneten
+   Markern, 640×480, in Echtzeit (für Videos/GIFs; abschalten mit `--ohne-video`). Vom Pi holen:
+   `scp pib@<pi-adresse>:~/pib-reinforced/kamera/messung_*/kamera.mp4 .`
    Ist der Marker trotzdem nicht im Bild, sucht pib ihn mit dem Kopf (kleine Schritte, nicht bei den
    Haltungen mit beiden Händen); die tatsächliche Kopfstellung wird mitgespeichert und eingerechnet.
 3. Vor jeder Haltung fragt das Skript nach (Enter = anfahren, `s` = überspringen, `q` = abbrechen). Beim ersten

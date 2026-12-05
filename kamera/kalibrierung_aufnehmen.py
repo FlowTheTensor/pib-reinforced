@@ -145,7 +145,35 @@ class Kamera:
         self.bilder, self.K, self.D = bilder, K, D
         self.neu = threading.Condition()
         self.zaehler, self.funde, self.bild = 0, [], None
+        self.video, self.video_t0, self.video_n = None, 0.0, 0
         threading.Thread(target=self._lesen, daemon=True).start()
+
+    # --- Video aus pibs Sicht (für README/GIF): beschriftete Kamerabilder in Echtzeit mitschreiben
+    VIDEO_FPS, VIDEO_GROESSE = 15, (640, 480)
+
+    def aufnahme_starten(self, pfad):
+        v = cv2.VideoWriter(pfad, cv2.VideoWriter_fourcc(*"mp4v"), self.VIDEO_FPS, self.VIDEO_GROESSE)
+        if not v.isOpened():
+            print(f"WARN: Video {pfad} lässt sich nicht schreiben – ohne Aufnahme weiter")
+            return
+        with self.neu:
+            self.video, self.video_t0, self.video_n = v, time.time(), 0
+        print(f"Aufnahme aus pibs Sicht: {pfad}")
+
+    def aufnahme_beenden(self):
+        with self.neu:
+            v, self.video = self.video, None
+        if v is not None:
+            v.release()
+
+    def _aufnehmen(self, bild):
+        """Schreibt so viele Bilder, dass das Video in Echtzeit läuft (fehlende werden wiederholt)."""
+        klein = cv2.resize(bild, self.VIDEO_GROESSE, interpolation=cv2.INTER_AREA)
+        cv2.putText(klein, "pib sieht", (12, 28), cv2.FONT_HERSHEY_SIMPLEX, 0.8, (255, 255, 255), 2, cv2.LINE_AA)
+        soll = int((time.time() - self.video_t0) * self.VIDEO_FPS) + 1
+        while self.video_n < soll:
+            self.video.write(klein)
+            self.video_n += 1
 
     def _lesen(self):
         for roh in self.bilder:
@@ -153,6 +181,8 @@ class Kamera:
             ml.letzte_funde = funde
             ml.letztes_jpeg = cv2.imencode(".jpg", bild, [cv2.IMWRITE_JPEG_QUALITY, 75])[1].tobytes()
             with self.neu:
+                if self.video is not None:
+                    self._aufnehmen(bild)
                 self.funde, self.bild = funde, bild
                 self.zaehler += 1
                 self.neu.notify_all()
@@ -248,6 +278,7 @@ def main():
     a.add_argument("--fokus", type=int, default=None)
     a.add_argument("--ausfuehrlich", action="store_true", help="jeden Befehl mit Antwort anzeigen")
     a.add_argument("--ohne-kopfsuche", action="store_true", help="Kopf nicht suchen, wenn der Marker fehlt")
+    a.add_argument("--ohne-video", action="store_true", help="keine Aufnahme aus pibs Sicht (kamera.mp4)")
     a.add_argument("--container", default=kamera_container.STANDARD,
                    help="isento-Kamera-Container, der während der Kalibrierung angehalten wird (\"\" = nicht anfassen)")
     args = a.parse_args()
@@ -274,6 +305,8 @@ def main():
     stempel = datetime.now().strftime("%Y%m%d_%H%M")
     ordner = os.path.join(HIER, f"messung_{stempel}_{args.seite}")
     os.makedirs(ordner, exist_ok=True)
+    if not args.ohne_video:
+        kamera.aufnahme_starten(os.path.join(ordner, "kamera.mp4"))
     ergebnis = {"datum": stempel, "seite": args.seite, "einheit": args.einheit, "kopf": KOPF,
                 "marker_id": {s: SEITEN[s]["marker_id"] for s in SEITEN},
                 "K": K.tolist(), "D": D.tolist(), "marker_mm": ml.MARKER_MM, "messungen": []}
@@ -338,6 +371,7 @@ def main():
         print("Zurück in die Grundpose.")
         arm.fahren({**grundpose, **KOPF})
         time.sleep(1)
+        kamera.aufnahme_beenden()
         arm.ros.terminate()
     print(f"\n{len(ergebnis['messungen'])} Markerlagen gemessen -> {ordner}/messung.json")
 
