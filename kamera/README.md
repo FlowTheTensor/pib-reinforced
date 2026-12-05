@@ -91,10 +91,16 @@ Diese Fahrweise gibt es noch mit `--sanft`.) Danach wird nur so lange
 gewartet, bis die Markerlage ruhig ist (meist unter 1 s, höchstens `--warten` Sekunden), und 15 Bilder
 je Haltung reichen (Streuung meist unter 1 mm).
 
+**Marker in die Bildmitte:** Ist der Marker gefunden, holt pib ihn mit dem Kopf in die Bildmitte (±8° seitlich,
+±6° senkrecht) – am Bildrand wäre er bei der kleinsten Bewegung wieder weg. Die Drehrichtungen prüft das Skript
+dabei selbst. Die Hälfte der Korrektur wird je Arm gemerkt, so starten die nächsten Haltungen schon zentraler.
+
 **Der Kopf folgt der Hand:** Zu jeder Haltung gehört eine Kopfstellung (drehen ±35°, neigen −25…+35°),
 die den Marker in die Bildmitte holt. Arm und Kopf fahren gleichzeitig. So sind auch Haltungen weit außen möglich, und die Kalibrierung wird genauer
 (Probe mit erfundenen Fehlern: Versätze auf 0,1–0,3° genau statt ca. 1° mit geradem Kopf). Sieht pib
-den Marker nach der Fahrt nicht, sucht er sofort mit dem Kopf (zuerst zur Seite des Arms) und merkt sich
+den Marker nach der Fahrt nicht, sucht er sofort mit dem Kopf: zuerst dort, wo der Marker während der
+Fahrt zuletzt zu sehen war, dann in kleinen Schritten nach unten und zur Seite des Arms (die echte Hand
+hängt eher tiefer als im Modell), nach oben erst zum Schluss und merkt sich
 je Arm (nach jedem Suchschritt: kurz ausschwingen lassen, erste Bilder verwerfen, dann 4 frische Bilder
 prüfen – so passt die Suche zur Geschwindigkeit der Markererkennung), wie weit er nachstellen musste – die nächsten Haltungen dieser Seite starten gleich so.
 

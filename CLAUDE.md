@@ -268,6 +268,11 @@ Bewegungen werden in Webots per RL gelernt und dann auf den echten pib übertrag
 - Test am echten pib (05.12.2026 16:28): Not-Aus funktioniert. Kopfsuche zu schnell für die Markererkennung (Kopf
   schwenkte weiter, bevor ein Bild ausgewertet war) → `Kamera.sieht` zählt Bilder statt Sekunden (2 verwerfen, dann
   4 prüfen; nach der Armfahrt 6), dazu 0,4 s Ausschwingen je Suchschritt (`KOPF_BERUHIGEN`).
+  Nutzer: Marker am Bildrand reicht nicht (geht bei kleiner Bewegung verloren) → `zentrieren()`: Kopf holt Marker auf
+  ±8°/±6° in die Mitte (Winkel aus tvec, Richtung `ZENTRIER_RICHTUNG` turn −1/tilt −1, prüft und dreht selbst um,
+  fährt bei Verlust zurück), halbe Korrektur in `kopf_versatz` je Seite. Nutzer: Kopf schwenkte nach oben, obwohl Hand
+  unten, wild hoch/runter → KOPF_SUCHE zuerst unten + zur Arm-Seite in Nachbarschritten, oben zuletzt; vorher Richtung
+  der letzten Sichtung (`Kamera.zuletzt`, < 4 s).
 
 ## RL neu ausgerichtet (03.12.2026 abends, mit Nutzer besprochen)
 

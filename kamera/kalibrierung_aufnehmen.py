@@ -80,10 +80,18 @@ def not_aus_terminal():
     threading.Thread(target=lauschen, daemon=True).start()
 # Kopfsuche: ist der Marker nicht im Bild, probiert pib diese Kopfstellungen (Grad, relativ zur
 # geplanten, in dieser Reihenfolge).
-# Drehen: positiv = weiter zur Seite des Arms (wird je Seite umgerechnet).
-KOPF_SUCHE = [(0, -15), (0, 15), (15, 0), (15, -15), (15, 15), (-15, 0), (0, -30), (0, 30),
-              (-15, -15), (-15, 15), (15, -30), (15, 30), (30, 0), (30, -15), (-15, -30), (-15, 30)]
+# Drehen: positiv = weiter zur Seite des Arms (wird je Seite umgerechnet); neigen: negativ = nach unten.
+# Zuerst nach unten (die echte Hand hängt eher tiefer als im Modell: Durchhang), in kleinen, aufeinander
+# folgenden Schritten – kein wildes Hin und Her. Nach oben wird erst ganz zum Schluss gesucht.
+KOPF_SUCHE = [(0, -10), (10, -10), (10, -20), (0, -20), (-10, -20), (-10, -10), (-10, 0), (10, 0),
+              (20, -10), (20, -25), (0, -30), (-15, -30), (20, 0), (0, 10), (15, 10), (-15, 10), (0, 20)]
 KOPF_GRENZE = 50
+# Zentrieren: Marker soll nicht am Bildrand kleben (bewegt sich die Hand etwas, wäre er sonst weg).
+MITTE_GRAD = (8, 6)            # so weit darf der Marker seitlich/senkrecht von der Bildmitte weg sein (Grad)
+# Kopfbewegung je Grad Blickwinkel im Bild (Cerebra): Marker rechts im Bild -> turn kleiner (rechts = negativ,
+# wie in posen_rechts.json), Marker unten im Bild -> tilt kleiner (unten = negativ). Wird beim ersten
+# Zentrieren geprüft und umgedreht, falls der Marker dadurch weiter aus der Mitte rutscht.
+ZENTRIER_RICHTUNG = {"turn_head_motor": -1.0, "tilt_forward_motor": -1.0}
 KOPF_BERUHIGEN = 0.4           # s: nach jedem Suchschritt warten, bis der Kopf ausgeschwungen ist
 KOPF_NEIGEN = (-30, 40)        # nicht stärker nach unten: bei −40 passten die Messungen links schlecht zum Modell
 
@@ -188,6 +196,7 @@ class Kamera:
         self.bilder, self.K, self.D = bilder, K, D
         self.neu = threading.Condition()
         self.zaehler, self.funde, self.bild = 0, [], None
+        self.zuletzt = {}                 # Marker-ID -> (Zeit, Fund): wo war er zuletzt zu sehen?
         self.video, self.video_t0, self.video_n = None, 0.0, 0
         threading.Thread(target=self._lesen, daemon=True).start()
 
@@ -223,6 +232,9 @@ class Kamera:
             funde, bild = ml.marker_finden(roh, self.K, self.D)
             ml.letzte_funde = funde
             ml.letztes_jpeg = cv2.imencode(".jpg", bild, [cv2.IMWRITE_JPEG_QUALITY, 75])[1].tobytes()
+            jetzt = time.time()
+            for f in funde:
+                self.zuletzt[f["id"]] = (jetzt, f)
             with self.neu:
                 if self.video is not None:
                     self._aufnehmen(bild)
@@ -230,17 +242,22 @@ class Kamera:
                 self.zaehler += 1
                 self.neu.notify_all()
 
-    def sieht(self, marker_id, bilder=4, verwerfen=2):
-        """Ist der Marker zu sehen? Zählt Bilder statt Sekunden: Die ersten `verwerfen` Bilder stammen
-        evtl. noch aus der Bewegung (Kamera und Auswertung hängen etwas hinterher, Bewegungsunschärfe),
-        danach wird in bis zu `bilder` neuen Bildern gesucht – egal wie schnell die Auswertung läuft."""
+    def fund(self, marker_id, bilder=4, verwerfen=2):
+        """Sucht den Marker in frischen Bildern und gibt den Fund zurück (oder None). Zählt Bilder statt
+        Sekunden: Die ersten `verwerfen` Bilder stammen evtl. noch aus der Bewegung (Kamera und Auswertung
+        hängen etwas hinterher, Bewegungsunschärfe), danach wird in bis zu `bilder` neuen Bildern gesucht –
+        egal wie schnell die Auswertung läuft."""
         for _ in range(verwerfen):
             self.naechstes()
         for _ in range(bilder):
             funde, _ = self.naechstes()
-            if any(f["id"] == marker_id for f in funde):
-                return True
-        return False
+            f = next((f for f in funde if f["id"] == marker_id), None)
+            if f is not None:
+                return f
+        return None
+
+    def sieht(self, marker_id, bilder=4, verwerfen=2):
+        return self.fund(marker_id, bilder, verwerfen) is not None
 
     def naechstes(self):
         """Wartet auf das nächste neue Bild. Gibt (Funde, beschriftetes Bild) zurück."""
@@ -296,6 +313,13 @@ def kopf_suchen(arm, kamera, marker_id, seite):
     # Seite des Arms in Cerebra-Drehrichtung: rechts = negativ (siehe posen_rechts.json), links = positiv
     zur_seite = -1 if seite == "rechts" else 1
     kandidaten = [(zur_seite * d, n) for d, n in KOPF_SUCHE]
+    # War der Marker während der Armbewegung kurz zu sehen? Dann zuerst in diese Richtung schauen.
+    zeit, f = kamera.zuletzt.get(marker_id, (0, None))
+    if f is not None and time.time() - zeit < 4:
+        wx, wy = blickwinkel(f)
+        hin = (ZENTRIER_RICHTUNG["turn_head_motor"] * wx, ZENTRIER_RICHTUNG["tilt_forward_motor"] * wy)
+        kandidaten.insert(0, (float(np.clip(hin[0], -30, 30)), float(np.clip(hin[1], -30, 30))))
+        print(f"  zuletzt gesehen {time.time() - zeit:.1f} s vorher – schaue zuerst dorthin")
     for dreh, neig in kandidaten:
         ziel = {"turn_head_motor": float(np.clip(start["turn_head_motor"] + dreh, -KOPF_GRENZE, KOPF_GRENZE)),
                 "tilt_forward_motor": float(np.clip(start["tilt_forward_motor"] + neig, *KOPF_NEIGEN))}
@@ -306,6 +330,52 @@ def kopf_suchen(arm, kamera, marker_id, seite):
             return (dreh, neig)
     arm.fahren(start)
     return None
+
+
+def blickwinkel(fund):
+    """Wo liegt der Marker im Bild? (seitlich, senkrecht) in Grad, 0 = Bildmitte, rechts/unten positiv."""
+    x, y, z = fund["tvec_mm"]
+    return np.degrees(np.arctan2(x, z)), np.degrees(np.arctan2(y, z))
+
+
+def zentrieren(arm, kamera, marker_id, versuche=4):
+    """Dreht/neigt den Kopf, bis der Marker in der Bildmitte liegt (±MITTE_GRAD). Gibt die gesamte
+    Kopfkorrektur (dreh, neig) zurück. Prüft dabei die Drehrichtungen selbst (ZENTRIER_RICHTUNG)."""
+    gesamt = [0.0, 0.0]
+    f = kamera.fund(marker_id)
+    for _ in range(versuche):
+        if f is None:
+            break
+        wx, wy = blickwinkel(f)
+        if abs(wx) <= MITTE_GRAD[0] and abs(wy) <= MITTE_GRAD[1]:
+            break
+        vorher = {"turn_head_motor": abs(wx), "tilt_forward_motor": abs(wy)}
+        schritt = {"turn_head_motor": ZENTRIER_RICHTUNG["turn_head_motor"] * wx * 0.8 if abs(wx) > MITTE_GRAD[0] else 0.0,
+                   "tilt_forward_motor": ZENTRIER_RICHTUNG["tilt_forward_motor"] * wy * 0.8 if abs(wy) > MITTE_GRAD[1] else 0.0}
+        ziel = {"turn_head_motor": float(np.clip(arm.jetzt["turn_head_motor"] + schritt["turn_head_motor"], -KOPF_GRENZE, KOPF_GRENZE)),
+                "tilt_forward_motor": float(np.clip(arm.jetzt["tilt_forward_motor"] + schritt["tilt_forward_motor"], *KOPF_NEIGEN))}
+        bewegt = {m: ziel[m] - arm.jetzt[m] for m in KOPF}
+        if max(abs(v) for v in bewegt.values()) < 1:
+            break                                     # Kopf am Anschlag: besser geht es nicht
+        zurueck = {m: arm.jetzt[m] for m in KOPF}
+        arm.fahren(ziel)
+        not_aus_pruefen(KOPF_BERUHIGEN)
+        f = kamera.fund(marker_id)
+        nachher = dict(zip(KOPF, map(abs, blickwinkel(f)))) if f is not None else None
+        falsch = [m for m in KOPF if abs(bewegt[m]) >= 3 and (nachher is None or nachher[m] > vorher[m] + 1)]
+        if falsch:                                    # weiter weg oder verloren: Kopf dreht andersherum
+            for m in falsch:
+                ZENTRIER_RICHTUNG[m] *= -1
+                print(f"  {m}: Richtung fürs Zentrieren umgedreht")
+            arm.fahren(zurueck)                       # zurück und mit der neuen Richtung noch mal
+            not_aus_pruefen(KOPF_BERUHIGEN)
+            f = kamera.fund(marker_id)
+            continue
+        gesamt[0] += bewegt["turn_head_motor"]
+        gesamt[1] += bewegt["tilt_forward_motor"]
+    if any(abs(g) >= 1 for g in gesamt):
+        print(f"  Marker zentriert (Kopf {gesamt[0]:+.0f}° drehen, {gesamt[1]:+.0f}° neigen)")
+    return tuple(gesamt)
 
 
 def posen_laden(name, pfad=None):
@@ -422,7 +492,15 @@ def main():
                     if gefunden:                              # merken: nächste Haltung dieser Seite gleich so
                         alt = kopf_versatz[abschnitt] or (0, 0)
                         kopf_versatz[abschnitt] = (alt[0] + gefunden[0], alt[1] + gefunden[1])
-                        print(f"  Kopf-Versatz {abschnitt} gemerkt: {kopf_versatz[abschnitt]}")
+                if abschnitt != "beide" and not args.ohne_kopfsuche:
+                    # Marker in die Bildmitte holen – am Rand wäre er bei kleinen Bewegungen gleich wieder weg
+                    korr = zentrieren(arm, kamera, erster)
+                    if any(korr):
+                        alt = kopf_versatz[abschnitt] or (0, 0)
+                        # nur halb übernehmen: jede Haltung braucht etwas anderes, der Mittelwert zählt
+                        kopf_versatz[abschnitt] = (alt[0] + 0.5 * korr[0], alt[1] + 0.5 * korr[1])
+                if kopf_versatz.get(abschnitt):
+                    print(f"  Kopf-Versatz {abschnitt}: {np.round(kopf_versatz[abschnitt], 0)}")
                 ruhe = ruhig_warten(kamera, erster, args.warten)
                 print(f"  gefahren in {time.time() - t_start:.1f} s" +
                       (f", ausgeschwungen nach {ruhe:.1f} s" if ruhe is not None else ""))
