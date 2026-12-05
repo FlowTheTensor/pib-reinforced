@@ -250,6 +250,12 @@ Bewegungen werden in Webots per RL gelernt und dann auf den echten pib übertrag
   messung.json hat "seite" (bei beiden zugleich zusätzlich "zugleich": Nr.). `auswerten.py` rechnet alle Arme gemeinsam
   (eine Kameralage, je Arm Versätze/Markerlage/Skalen), nimmt mehrere Dateien, Kopf-Vorzeichen (−1, 1) zuerst.
   Simulation beide Arme: Versätze auf ≤ 0,4°. Ablauf mit Attrappen getestet, am echten pib noch nicht.
+- Pi-Komfort (05.12.2026): `kamera/kamera_container.py` – marker_live, kalibrierung_aufnehmen, personen_folgen halten
+  `multirepo-ros-camera-1` selbst an (nur wenn er lief) und starten ihn per atexit wieder (auch SIGTERM/SIGHUP =
+  SSH-Abbruch); `--container ""` = nicht anfassen; braucht docker-Gruppe. Nutzer startet Kalibrierung per SSH.
+  Augen beim Booten: `augen/kiosk_einrichten.sh` (pib-viewer-Dienst falls fehlend + ~/.config/autostart/
+  pib-augen.desktop, Chromium-Kiosk, wartet auf Port 8000). augen.js nimmt mehrere Quellen (?quelle=a,b, erste mit
+  Treffer zählt, 500-ms-Timeout): 8080 (Marker/Kalibrierung), 8081 (Personen). Am echten Pi noch nicht getestet.
 
 ## RL neu ausgerichtet (03.12.2026 abends, mit Nutzer besprochen)
 

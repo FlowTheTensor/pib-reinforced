@@ -15,7 +15,7 @@ Das Livebild läuft dabei wie bei marker_live.py unter http://pib.local:8080
 Ergebnis: messung_<datum>_<seite>/messung.json (Cerebra-Winkel + Markerlage je Haltung) und je Haltung ein Bild.
 Die Auswertung (Nullpunkte der Gelenke, Lage der Kamera) folgt am PC.
 
-Vorher: isento-Kamera-Container stoppen (docker stop multirepo-ros-camera-1).
+Den isento-Kamera-Container hält das Skript selbst an und startet ihn am Ende wieder (--container).
 Aufruf:
   python kalibrierung_aufnehmen.py                 # beide Arme + beide zugleich, vor jeder Haltung Enter
   python kalibrierung_aufnehmen.py --seite links   # nur der linke Arm (Haltungen aus posen_links.json)
@@ -35,6 +35,7 @@ import cv2
 import numpy as np
 import roslibpy
 
+import kamera_container
 import marker_live as ml
 
 HIER = os.path.dirname(os.path.abspath(__file__))
@@ -247,6 +248,8 @@ def main():
     a.add_argument("--fokus", type=int, default=None)
     a.add_argument("--ausfuehrlich", action="store_true", help="jeden Befehl mit Antwort anzeigen")
     a.add_argument("--ohne-kopfsuche", action="store_true", help="Kopf nicht suchen, wenn der Marker fehlt")
+    a.add_argument("--container", default=kamera_container.STANDARD,
+                   help="isento-Kamera-Container, der während der Kalibrierung angehalten wird (\"\" = nicht anfassen)")
     args = a.parse_args()
 
     # Ablauf: (Abschnitt, Haltungen). Bei einem Arm bleibt der andere in der Grundpose hängen.
@@ -256,6 +259,7 @@ def main():
         ablauf = [(args.seite, posen_laden(args.seite, args.posen))]
     grundpose = {**SEITEN["rechts"]["grundpose"], **SEITEN["links"]["grundpose"]}
 
+    kamera_container.kamera_freigeben(args.container)   # hält den isento-Container an, am Ende wieder an
     bilder, K, D = ml.kamera_quelle(args.fokus)
     threading.Thread(target=ThreadingHTTPServer(("", 8080), ml.Ansicht).serve_forever, daemon=True).start()
     kamera = Kamera(bilder, K, D)

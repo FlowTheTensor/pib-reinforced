@@ -1,7 +1,8 @@
 // augen.js – zwei Augen für pibs Gesichts-Bildschirm (three.js)
 //
 // Die Augen schauen auf einen Punkt im Raum vor dem Bildschirm. Woher der Punkt kommt:
-//   1. Gesichtsquelle (Kamera, später auf dem Pi): URL-Parameter ?quelle=http://pib.local:8080/gesicht.json
+//   1. Gesichtsquelle (Kamera auf dem Pi): URL-Parameter ?quelle=http://pib.local:8080/gesicht.json
+//      (mehrere mit Komma: die erste, die gerade jemanden sieht, zählt)
 //      Erwartetes JSON: {"gesicht": {"u": -0.2, "v": 0.1, "abstand_m": 1.3}}  oder  {"gesicht": null}
 //      u, v = Lage im Kamerabild, -1 … 1 (u nach rechts, v nach oben, aus Sicht der Kamera),
 //      abstand_m = Entfernung (optional, z. B. aus der Tiefenkamera der OAK).
@@ -181,29 +182,33 @@ window.addEventListener("pointermove", (e) => {
 
 });
 
-// Gesichtsquelle abfragen (falls angegeben), ca. 15-mal pro Sekunde
-const QUELLE = PARAM.get("quelle");
+// Gesichtsquelle(n) abfragen (falls angegeben), ca. 15-mal pro Sekunde. Mehrere Quellen mit Komma
+// getrennt: Es zählt die erste, die gerade jemanden sieht – z. B. erst die Hand während der Kalibrierung
+// (Port 8080), sonst eine Person (Port 8081). Nicht laufende Quellen werden einfach übersprungen.
+const QUELLEN = (PARAM.get("quelle") || "").split(",").map((q) => q.trim()).filter(Boolean);
+async function abfragen(url) {
+  const antwort = await fetch(url, { cache: "no-store", signal: AbortSignal.timeout(500) });
+  return (await antwort.json()).gesicht;
+}
 async function quelleAbfragen() {
-  try {
-    const antwort = await fetch(QUELLE, { cache: "no-store" });
-    const g = (await antwort.json()).gesicht;
-    $("status").textContent = `Gesichtsquelle: ${QUELLE} – ${g ? "Gesicht erkannt" : "niemand"}`;
-    quelleAktiv = !!g;
-    if (g) {
-      const abstand = (g.abstand_m ?? 1.2) * PRO_METER;
-      // Die Kamera schaut in dieselbe Richtung wie der Bildschirm: rechts im Kamerabild
-      // ist vom Betrachter aus links → x spiegeln.
-      // Bildwinkel der OAK-D Lite (Farbkamera, 16:9): waagerecht ±34,5° (tan = 0,69), senkrecht ±21° (tan = 0,39)
-      wunsch.set(-g.u * abstand * 0.69, g.v * abstand * 0.39 + KAMERA_UEBER_AUGEN, abstand);
-      letzteEingabe = performance.now();
-    }
-  } catch {
-    $("status").textContent = `Gesichtsquelle: ${QUELLE} – nicht erreichbar`;
-    quelleAktiv = false;
+  const ergebnisse = await Promise.allSettled(QUELLEN.map(abfragen));
+  const i = ergebnisse.findIndex((e) => e.status === "fulfilled" && e.value);
+  const g = i >= 0 ? ergebnisse[i].value : null;
+  const erreichbar = ergebnisse.filter((e) => e.status === "fulfilled").length;
+  $("status").textContent = g ? `Gesichtsquelle: ${QUELLEN[i]} – erkannt`
+    : `Gesichtsquellen: ${erreichbar} von ${QUELLEN.length} erreichbar – niemand zu sehen`;
+  quelleAktiv = !!g;
+  if (g) {
+    const abstand = (g.abstand_m ?? 1.2) * PRO_METER;
+    // Die Kamera schaut in dieselbe Richtung wie der Bildschirm: rechts im Kamerabild
+    // ist vom Betrachter aus links → x spiegeln.
+    // Bildwinkel der OAK-D Lite (Farbkamera, 16:9): waagerecht ±34,5° (tan = 0,69), senkrecht ±21° (tan = 0,39)
+    wunsch.set(-g.u * abstand * 0.69, g.v * abstand * 0.39 + KAMERA_UEBER_AUGEN, abstand);
+    letzteEingabe = performance.now();
   }
   setTimeout(quelleAbfragen, 66);
 }
-if (QUELLE) quelleAbfragen();
+if (QUELLEN.length) quelleAbfragen();
 
 // Umsehen, wenn niemand da ist: alle paar Sekunden ein neuer, zufälliger Blickpunkt
 let naechsterBlick = 0;

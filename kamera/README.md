@@ -36,15 +36,11 @@ Alles liegt in einem Ordner: dem Repo `~/pib-reinforced`, auch die Python-Umgebu
 
 ## Starten
 
-1. **isento-Kamera-Container anhalten** – er belegt die Kamera, und die OAK kann nur von einem
-   Programm gleichzeitig benutzt werden:
-   ```bash
-   docker ps --format '{{.Names}}' | grep -i camera      # Namen herausfinden, z. B. multirepo-ros-camera-1
-   docker stop <name>
-   ```
-   Nach einem Neustart des Pi läuft der Container wieder. Zurück ohne Neustart: `docker start <name>`.
-   (Dauerhaft abschalten ginge mit `docker update --restart=no <name>` – erst machen, wenn wir
-   die isento-Kamera gar nicht mehr brauchen.)
+1. **isento-Kamera-Container:** Er belegt die Kamera, und die OAK kann nur von einem Programm gleichzeitig
+   benutzt werden. Unsere Skripte (`marker_live.py`, `kalibrierung_aufnehmen.py`, `personen_folgen.py`)
+   halten ihn deshalb beim Start selbst an und starten ihn beim Beenden wieder – auch nach Strg+C oder
+   wenn die SSH-Verbindung abreißt. Anderer Name: `--container <name>`, gar nicht anfassen: `--container ""`.
+   Damit das ohne sudo geht, einmalig: `sudo usermod -aG docker $USER` (danach neu anmelden).
 2. **Skript starten:**
    ```bash
    cd ~/pib-reinforced && source .venv/bin/activate
@@ -98,7 +94,7 @@ ersten seitlichen Kopfstellung nicht, probiert das Skript die Gegenrichtung und 
 1. pib in Cerebra in die **Grundpose** bringen (Arme hängen), Kopf gerade. Das Skript zeigt vor dem
    Start die erwarteten Cerebra-Werte – bitte vergleichen (links wie rechts: shoulder_vertical −90,
    shoulder_horizontal −90, elbow 55). Stimmt das nicht, abbrechen – sonst fährt der Arm falsch.
-2. Kamera-Container stoppen (siehe oben), dann auf dem Pi:
+2. Auf dem Pi (per SSH; den Kamera-Container hält das Skript selbst an):
    ```bash
    cd ~/pib-reinforced && source .venv/bin/activate
    cd kamera
@@ -110,11 +106,11 @@ ersten seitlichen Kopfstellung nicht, probiert das Skript die Gegenrichtung und 
 3. Vor jeder Haltung fragt das Skript nach (Enter = anfahren, `s` = überspringen, `q` = abbrechen). Beim ersten
    Durchgang danebenstehen und zuschauen! Strg+C bricht ab und fährt zurück in die Grundpose.
    Wenn alles passt, läuft es mit `--auto` ohne Nachfrage durch.
-4. Livebild nebenbei: `http://pib.local:8080`. Augen auf pibs Bildschirm, die der Hand folgen (der Webserver
-   auf Port 8000 muss laufen, siehe `viewer/README.md`):
-   ```bash
-   chromium-browser --kiosk --noerrdialogs "http://localhost:8000/augen/?quelle=http://localhost:8080/gesicht.json"
-   ```
+4. Livebild nebenbei: `http://pib.local:8080`. Pibs Augen schauen dabei auf die Hand, wenn sie mit
+   `augen/kiosk_einrichten.sh` eingerichtet sind (starten dann beim Hochfahren von selbst).
+   Tipp für SSH: In `tmux` starten (`tmux new -s kal`), dann läuft die Kalibrierung weiter, auch wenn die
+   Verbindung abreißt; wieder verbinden mit `tmux attach -t kal`. Ohne tmux bricht das Skript beim
+   Verbindungsabbruch ab, fährt in die Grundpose und startet den Kamera-Container wieder.
 5. Ergebnis liegt neben dem Skript in `messung_<datum>_<seite>/` (`messung.json` + ein Bild je Haltung),
    also in `~/pib-reinforced/kamera/` (von git ignoriert).
    Auf den PC holen und auswerten (die Seite steht in der Datei):
@@ -153,6 +149,6 @@ cd kamera && python personen_folgen.py
 Augen im Vollbild auf pibs Bildschirm, gesteuert von der Kamera:
 
 ```bash
-chromium-browser --kiosk --noerrdialogs "http://localhost:8000/augen/?quelle=http://localhost:8081/gesicht.json"
+chromium-browser --kiosk --noerrdialogs "http://localhost:8000/augen/?quelle=http://localhost:8080/gesicht.json,http://localhost:8081/gesicht.json"
 ```
 (Die Seite liefert der Webserver auf Port 8000 aus dem Repo-Ordner aus, siehe `viewer/README.md`.)

@@ -28,29 +28,30 @@ die Augen folgen der Maus. Online: <https://flowthetensor.github.io/pib-reinforc
 2. **Maus oder Finger**, solange keine Gesichtsquelle etwas meldet.
 3. **Niemand da** (4 s ohne Meldung): ruhiges Umsehen.
 
-## Auf dem pib
+## Auf dem pib: beim Hochfahren automatisch
 
-Die Seite läuft im Browser auf dem Raspberry Pi und braucht kein Internet (three.js liegt in
-`viewer/lib/`). Der Webserver läuft im Repo-Ordner `~/pib-reinforced` (wie beim Viewer, siehe
-`viewer/README.md`), dann im Vollbild öffnen:
+Einmal auf dem Pi im Repo-Ordner ausführen:
 
 ```bash
-chromium-browser --kiosk --noerrdialogs --disable-infobars http://localhost:8000/augen/
+cd ~/pib-reinforced && bash augen/kiosk_einrichten.sh
 ```
 
-Die Kamera-Seite liefert `kamera/personen_folgen.py` (Personenerkennung auf der OAK-D, Port 8081):
+Das Skript richtet den Webserver-Dienst `pib-viewer` (Port 8000, liefert Augen und Viewer aus dem
+Repo-Ordner, braucht kein Internet) ein, falls er fehlt, und legt einen Autostart an. Nach jedem
+Hochfahren öffnen sich die Augen dann im Vollbild auf pibs Bildschirm – mit zwei Blickquellen:
+
+- **Port 8080** – während der Kalibrierung (`kalibrierung_aufnehmen.py`) oder mit `marker_live.py`:
+  Die Augen schauen auf die Hand mit dem Marker.
+- **Port 8081** – mit `kamera/personen_folgen.py`: Die Augen schauen auf die nächste Person.
+- Läuft keins von beiden oder sieht die Kamera niemanden, sehen sich die Augen in Ruhe um.
+
+Die Kameraskripte startest du wie gewohnt per SSH; die Augen merken von selbst, wenn eine Quelle da
+ist. Rückgängig: `rm ~/.config/autostart/pib-augen.desktop`.
+
+Von Hand öffnen geht auch (mehrere Quellen mit Komma, die erste, die jemanden sieht, zählt):
 
 ```bash
-chromium-browser --kiosk --noerrdialogs "http://localhost:8000/augen/?quelle=http://localhost:8081/gesicht.json"
+chromium-browser --kiosk --noerrdialogs "http://localhost:8000/augen/?quelle=http://localhost:8080/gesicht.json,http://localhost:8081/gesicht.json"
 ```
-
-**Während der Kalibrierung** schauen die Augen auf die Hand mit dem Marker. `kalibrierung_aufnehmen.py`
-(und `marker_live.py`) liefern dafür auf Port 8080 ebenfalls `/gesicht.json` – nur ist das „Gesicht“ hier
-der Marker auf dem Handrücken:
-
-```bash
-chromium-browser --kiosk --noerrdialogs "http://localhost:8000/augen/?quelle=http://localhost:8080/gesicht.json"
-```
-Ist der Marker länger als 2 Sekunden nicht zu sehen, sehen sich die Augen wieder um.
 
 Im Viewer (`viewer/`) zeigt pibs Bildschirm dieselben Augen; dort folgen sie dem Mauszeiger.

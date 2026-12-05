@@ -15,7 +15,7 @@ Außerdem:
 Welche Person? Die nächste – aber wer schon angeschaut wird, bleibt bevorzugt (sonst springen die
 Augen hin und her, wenn zwei Personen etwa gleich weit weg stehen).
 
-Vorher den isento-Kamera-Container stoppen (docker stop multirepo-ros-camera-1), die Kamera kann
+Den isento-Kamera-Container hält das Skript selbst an und startet ihn am Ende wieder; die Kamera kann
 nur von einem Programm gleichzeitig benutzt werden. Beim ersten Start lädt depthai das Netz aus dem
 Internet (Luxonis HubAI) und legt es im Zwischenspeicher ab.
 
@@ -33,6 +33,8 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 
 import cv2
 import numpy as np
+
+import kamera_container
 
 MODELL = "luxonis/yolov6-nano:r2-coco-512x288"     # 16:9, wie es auch isento für pib verwendet
 KOPF_ANTEIL = 0.1                                   # Kopf ≈ oberste 10 % des Personen-Kastens
@@ -198,7 +200,11 @@ def main():
     a = argparse.ArgumentParser()
     a.add_argument("--test", action="store_true", help="ohne Kamera, künstliche Person")
     a.add_argument("--port", type=int, default=8081)
+    a.add_argument("--container", default=kamera_container.STANDARD,
+                   help="isento-Kamera-Container, der vorübergehend angehalten wird (\"\" = nicht anfassen)")
     args = a.parse_args()
+    if not args.test:
+        kamera_container.kamera_freigeben(args.container)
     threading.Thread(target=ThreadingHTTPServer(("", args.port), Ansicht).serve_forever, daemon=True).start()
     try:
         ohne_kamera() if args.test else mit_kamera()

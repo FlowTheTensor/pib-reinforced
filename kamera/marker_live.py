@@ -29,6 +29,8 @@ except AttributeError:
     pass
 import numpy as np
 
+import kamera_container
+
 MARKER_MM = 40.0                      # Kantenlänge des schwarzen Quadrats
 HAENDE = {0: "rechte Hand", 1: "linke Hand"}
 BREITE, HOEHE = 1280, 960             # 4:3 wie der Kamerasensor -> kein Beschnitt
@@ -170,7 +172,11 @@ def main():
     a.add_argument("--test", action="store_true", help="ohne Kamera, künstliches Testbild")
     a.add_argument("--fokus", type=int, default=None, help="feste Schärfe 0..255 (Standard: Autofokus)")
     a.add_argument("--port", type=int, default=8080)
+    a.add_argument("--container", default=kamera_container.STANDARD,
+                   help="isento-Kamera-Container, der vorübergehend angehalten wird (\"\" = nicht anfassen)")
     args = a.parse_args()
+    if not args.test:
+        kamera_container.kamera_freigeben(args.container)
 
     try:
         bilder, K, D = test_quelle() if args.test else kamera_quelle(args.fokus)
