@@ -95,8 +95,8 @@ gleiche Pose am echten pib und im Zwilling.
    dem pib bereits, Cerebra benutzt es auch. Läuft der Viewer auf dem pib selbst (siehe unten),
    ist beides schon voreingestellt.
 2. **Einheit:** Getestet wird ab 06.12.2026 mit pib 4 Edu und pib-backend/Cerebra **v0.7.19** – dort
-   „Radiant“ wählen (wie pib-sdk). „Hundertstel Grad“ (noch Standard) gilt für ältere Installationen bis
-   v0.7.2 (z. B. elbow 5500 = 55°); der Standard wird umgestellt, sobald v0.7.19 durchgeprüft ist.
+   „Radiant“ (Standard, wie pib-sdk). „Hundertstel Grad“ nur für ältere Installationen bis v0.7.2
+   (z. B. elbow 5500 = 55°).
 3. Pose im Viewer einstellen (Hand ziehen oder Regler), dann **Pose senden**. pib fährt von der
    zuletzt gesendeten Pose aus weich in Zwischenschritten (ca. 3° je Schritt) hin, alle Gelenke
    kommen gleichzeitig an. Vorher prüft der Viewer auch den Weg: führt eine Zwischenstellung durch

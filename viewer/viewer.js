@@ -919,8 +919,9 @@ function zielGewechselt() {
 }
 
 $("ziel").value = speicher.lesen("ziel", AUF_PIB ? "echt" : "zwilling");
-$("einheit").value = speicher.lesen("einheit", "centi");
-$("einheit").onchange = () => speicher.schreiben("einheit", $("einheit").value);
+// Neuer Speicher-Name: Browser, die noch "centi" (altes Backend) gemerkt haben, starten jetzt mit Radiant.
+$("einheit").value = speicher.lesen("einheit_v07", "rad");
+$("einheit").onchange = () => speicher.schreiben("einheit_v07", $("einheit").value);
 $("ziel").onchange = zielGewechselt;
 zielGewechselt();
 $("verbinden").onclick = verbinden;

@@ -299,6 +299,10 @@ Bewegungen werden in Webots per RL gelernt und dann auf den echten pib übertrag
 - Danach: Motor-Container startete vor flask-API → relay_control/motor_control tot (docker restart motors half);
   rosbridge lief, gab aber Port 9090 nicht frei (aus dem gescheiterten Lauf) → Cerebra steuerte nichts.
   Fix `docker compose up -d --force-recreate rosbridge-ws`. Danach fährt pib Posen aus Cerebra (06.12. 16:41).
+- 06.12. 16:48: Viewer schickte noch centi an v0.7.19 → „Mist“ (meine Empfehlung ohne Hinweis). Standard jetzt **rad** in
+  kalibrierung_aufnehmen.py und Viewer (Speicher-Schlüssel `einheit_v07`, alte Browser-Einstellung wird ignoriert).
+  Cerebra-Motoreinstellung sh_left: „Vorne −90 / Hinten 90“ = upper_endpoint min = altes invert → Richtungen übernommen.
+  Cerebras neue 3D-Ansicht nutzt pib-5-Modell (pib-3d v0.11.6) → zeigt falsche Haltung für pib 4, nur Anzeige.
 - Tempo der Servos regelt die Tinkerforge-Platine (velocity/acceleration/deceleration je Motor in Cerebra,
   set_motion_configuration); 10-Hz-Zwischenziele starteten die Rampe jedes Mal neu → Ruckeln.
 

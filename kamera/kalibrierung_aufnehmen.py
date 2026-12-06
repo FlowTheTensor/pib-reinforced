@@ -396,8 +396,8 @@ def main():
                    help="beide (Standard): erst rechter Arm, dann linker, zum Schluss beide Hände zugleich vor der Kamera")
     a.add_argument("--posen", default=None, help="nur mit --seite rechts/links: andere Haltungsdatei")
     a.add_argument("--host", default="localhost", help="rosbridge (auf dem Pi: localhost)")
-    a.add_argument("--einheit", choices=["rad", "centi"], default="centi",
-                   help="centi = Hundertstel Grad (pib-backend des Nutzers), rad = pib-backend ab Okt. 2026")
+    a.add_argument("--einheit", choices=["rad", "centi"], default="rad",
+                   help="rad = pib-backend ab v0.7.3 (getestet: v0.7.19), centi = Hundertstel Grad (alte Installationen)")
     a.add_argument("--schrittweise", action="store_true",
                    help="vor jeder Haltung Enter drücken (dann Not-Halt nur über das Livebild)")
     a.add_argument("--pause", type=float, default=0.5, help="Sekunden Pause zwischen zwei Haltungen")
