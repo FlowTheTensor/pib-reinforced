@@ -43,7 +43,8 @@ Alles liegt in einem Ordner: dem Repo `~/pib-reinforced`, auch die Python-Umgebu
 1. **isento-Kamera-Container:** Er belegt die Kamera, und die OAK kann nur von einem Programm gleichzeitig
    benutzt werden. Unsere Skripte (`marker_live.py`, `kalibrierung_aufnehmen.py`, `personen_folgen.py`)
    halten ihn deshalb beim Start selbst an und starten ihn beim Beenden wieder – auch nach Strg+C oder
-   wenn die SSH-Verbindung abreißt. Anderer Name: `--container <name>`, gar nicht anfassen: `--container ""`.
+   wenn die SSH-Verbindung abreißt. Gefunden wird jeder laufende Container mit „ros-camera“ im Namen (seit v0.7: `pib-backend-ros-camera-1`,
+   vorher `multirepo-ros-camera-1`). Bestimmter Name: `--container <name>`, gar nicht anfassen: `--container ""`.
    Damit das ohne sudo geht, einmalig: `sudo usermod -aG docker $USER` (danach neu anmelden).
 2. **Skript starten:**
    ```bash

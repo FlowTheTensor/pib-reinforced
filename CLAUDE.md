@@ -303,6 +303,8 @@ Bewegungen werden in Webots per RL gelernt und dann auf den echten pib übertrag
   kalibrierung_aufnehmen.py und Viewer (Speicher-Schlüssel `einheit_v07`, alte Browser-Einstellung wird ignoriert).
   Cerebra-Motoreinstellung sh_left: „Vorne −90 / Hinten 90“ = upper_endpoint min = altes invert → Richtungen übernommen.
   Cerebras neue 3D-Ansicht nutzt pib-5-Modell (pib-3d v0.11.6) → zeigt falsche Haltung für pib 4, nur Anzeige.
+- Kamera-Container heißt seit v0.7 `pib-backend-ros-camera-1` → kamera_container.py sucht Standard "auto" (Name enthält
+  ros-camera), sonst X_LINK_DEVICE_ALREADY_IN_USE.
 - Tempo der Servos regelt die Tinkerforge-Platine (velocity/acceleration/deceleration je Motor in Cerebra,
   set_motion_configuration); 10-Hz-Zwischenziele starteten die Rampe jedes Mal neu → Ruckeln.
 

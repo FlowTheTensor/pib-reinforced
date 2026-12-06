@@ -6,7 +6,9 @@ ihn beim Beenden wieder – auch nach Strg+C, Abbruch der SSH-Verbindung oder ei
 Nur wenn er vorher lief, wird er danach wieder gestartet.
 
 Verwendung:  kamera_freigeben()          # am Anfang des Skripts, vor dem Öffnen der Kamera
-Mit --container "" lässt sich das abschalten.
+Standard "auto": jeder laufende Container, dessen Name "ros-camera" enthält (isento hat den Projektnamen
+geändert: früher multirepo-ros-camera-1, seit v0.7 pib-backend-ros-camera-1).
+Mit --container <name> einen bestimmten wählen, mit --container "" das Ganze abschalten.
 """
 import atexit
 import shutil
@@ -15,7 +17,7 @@ import subprocess
 import sys
 import time
 
-STANDARD = "multirepo-ros-camera-1"
+STANDARD = "auto"
 
 
 def _docker(*argumente):
@@ -28,20 +30,24 @@ def kamera_freigeben(name=STANDARD):
     if not shutil.which("docker"):
         print("Hinweis: docker nicht gefunden – Kamera-Container wird nicht angehalten.")
         return
-    r = _docker("ps", "-q", "--filter", f"name=^{name}$")
+    filter_name = "ros-camera" if name == "auto" else f"^{name}$"
+    r = _docker("ps", "--format", "{{.Names}}", "--filter", f"name={filter_name}")
     if r.returncode != 0:
         print(f"Hinweis: docker ps geht nicht ({r.stderr.strip()}).\n"
               "  Rechte fehlen? Einmalig: sudo usermod -aG docker $USER  (danach neu anmelden)")
         return
-    if not r.stdout.strip():
+    namen = r.stdout.split()
+    if not namen:
         return                                        # läuft nicht – nichts zu tun
-    print(f"Kamera-Container {name} wird angehalten (die OAK kann nur ein Programm gleichzeitig nutzen) …")
-    _docker("stop", name)
+    for n in namen:
+        print(f"Kamera-Container {n} wird angehalten (die OAK kann nur ein Programm gleichzeitig nutzen) …")
+        _docker("stop", n)
     time.sleep(2)                                     # Kamera ein wenig Zeit geben, frei zu werden
 
     def wieder_starten():
-        print(f"Kamera-Container {name} wird wieder gestartet …")
-        _docker("start", name)
+        for n in namen:
+            print(f"Kamera-Container {n} wird wieder gestartet …")
+            _docker("start", n)
 
     atexit.register(wieder_starten)
     # Auch bei kill oder abgebrochener SSH-Verbindung ordentlich beenden (dann läuft atexit)
