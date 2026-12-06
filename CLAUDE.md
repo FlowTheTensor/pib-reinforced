@@ -285,6 +285,10 @@ Bewegungen werden in Webots per RL gelernt und dann auf den echten pib übertrag
   /joint_states, Software-Trajektorien (PCHIP, 100 Hz, Worker-Thread, abbrechbar; Bricklet-Rampe dabei scharf),
   „invert“ ersetzt durch upper_endpoint-Zuordnung → Drehrichtungen (pib_gelenke.py) nach Update neu prüfen,
   dann Standard-Einheit in Skripten/Viewer auf rad umstellen und Backend-Takt messen (Messskript geplant).
+- Update auf v0.7.19 per `setup-pib.sh --pib4edu` (v0.6.0 → v0.7 braucht Host-Einrichtung: /etc/pib_hardware_variant,
+  /var/lib/pib-voice-egress/view, Hermes; Standard-Variante wäre pib5edu!). DB ~/app/data/pibdata.db bleibt (Migration
+  invert=True → upper_endpoint 'min'). **Nutzer will isentos lokale KI-Dienste (Whisper, ONNX-Modelle, Hermes,
+  pib_mcp_server) behalten** – unsere Skripte fügen sich daneben ein; nur die OAK wird zeitweise belegt (Container-Stopp).
 - Tempo der Servos regelt die Tinkerforge-Platine (velocity/acceleration/deceleration je Motor in Cerebra,
   set_motion_configuration); 10-Hz-Zwischenziele starteten die Rampe jedes Mal neu → Ruckeln.
 
