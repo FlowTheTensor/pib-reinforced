@@ -311,6 +311,10 @@ Bewegungen werden in Webots per RL gelernt und dann auf den echten pib übertrag
   nach oben / pendelte (links Haltung 3, 11). Jetzt: Verlust → zurück, abbrechen, nichts umdrehen; umdrehen nur bei
   > 3° schlechter. Beide Hände zugleich: 12 Servos gleichzeitig → Spannungseinbruch, pib zuckt (OAK-Absturz am Ende
   evtl. dadurch) → `fahren_gestaffelt` (erst rechts, dann links, dann Kopf), auch Rückfahrt in die Grundpose.
+- Nutzer: Cerebra hebt beide Arme ohne Zucken → Cerebra schickt eine Pose als EINE Nachricht (joint_names = alle,
+  1 Punkt mit allen Positionen, time 0; cerebra `fromMotorPositions`). v0.7.19 lehnt Legacy-Zip (N Namen/N Punkte) ab,
+  Einzelmotor-Nachrichten gehen. kalibrierung_aufnehmen `Arm.senden` schickt bei rad jetzt so (eine Anfrage je Haltung),
+  centi weiter je Motor. Ablehnungen werden je Motor (results: error_code/detail) gemeldet. fahren_gestaffelt bleibt.
 - Tempo der Servos regelt die Tinkerforge-Platine (velocity/acceleration/deceleration je Motor in Cerebra,
   set_motion_configuration); 10-Hz-Zwischenziele starteten die Rampe jedes Mal neu → Ruckeln.
 

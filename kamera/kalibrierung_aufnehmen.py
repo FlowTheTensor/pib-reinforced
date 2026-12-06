@@ -175,29 +175,50 @@ class Arm:
             time.sleep(0.02)
 
     def senden(self, pose):
+        """Schickt eine Haltung an pib.
+
+        rad (pib-backend ab v0.7.3): wie Cerebra EINE Nachricht für alle Motoren – ein Punkt, der alle
+        Winkel enthält. Das Backend setzt alle Motoren in einem Rutsch, die Servoplatinen fahren mit
+        ihrer eingestellten Rampe (Cerebra: velocity/acceleration). So zuckt pib auch dann nicht,
+        wenn viele Motoren gleichzeitig loslaufen.
+        centi (alte Installationen bis v0.7.2): je Motor eine eigene Nachricht wie früher."""
         not_halt_pruefen()
-        for motor, grad in pose.items():
-            wert = np.radians(grad) if self.einheit == "rad" else round(grad * 100)
-            anfrage = roslibpy.ServiceRequest({"joint_trajectory": {
-                "joint_names": [motor],
-                "points": [{"positions": [float(wert)], "velocities": [], "accelerations": [], "effort": [],
-                            "time_from_start": {"sec": 0, "nanosec": 1000000}}]}})
-            while self.offen > 40:                                     # pib nicht überfluten
-                time.sleep(0.005)
-            self.offen += 1
+        if not pose:
+            return
+        if self.einheit == "rad":
+            namen = list(pose)
+            self._anfragen(namen, [[float(np.radians(pose[m])) for m in namen]])
+        else:
+            for motor, grad in pose.items():
+                self._anfragen([motor], [[float(round(grad * 100))]])
 
-            def fertig(antwort, motor=motor, wert=wert):
-                self.offen -= 1
-                if self.ausfuehrlich:
-                    print(f"    {motor} = {wert:.3f}  ->  {dict(antwort)}")
-                if antwort.get("successful") is False:
-                    print(f"  ! {motor} abgelehnt: {dict(antwort)}")
+    def _anfragen(self, namen, punkte):
+        """Eine Anfrage an /apply_joint_trajectory: `punkte` = Liste von Positionslisten."""
+        anfrage = roslibpy.ServiceRequest({"joint_trajectory": {
+            "header": {"stamp": {"sec": 0, "nanosec": 0}, "frame_id": ""},
+            "joint_names": namen,
+            "points": [{"positions": p, "velocities": [], "accelerations": [], "effort": [],
+                        "time_from_start": {"sec": 0, "nanosec": 0}} for p in punkte]}})
+        while self.offen > 40:                                     # pib nicht überfluten
+            time.sleep(0.005)
+        self.offen += 1
+        text = ", ".join(namen) if len(namen) <= 2 else f"{len(namen)} Motoren"
 
-            def fehler(e, motor=motor):
-                self.offen -= 1
-                print(f"  ! {motor}: keine Antwort ({e})")
+        def fertig(antwort):
+            self.offen -= 1
+            if self.ausfuehrlich:
+                print(f"    {text} -> {dict(antwort)}")
+            if antwort.get("successful") is False:
+                # Neues Backend meldet je Motor, was schiefging
+                gruende = [f"{r.get('motor_name')}: {r.get('error_code')} {r.get('detail', '')}".strip()
+                           for r in antwort.get("results", []) if not r.get("successful", True)]
+                print(f"  ! abgelehnt ({text}): {'; '.join(gruende) or dict(antwort)}")
 
-            self.dienst.call(anfrage, fertig, fehler, timeout=3)
+        def fehler(e):
+            self.offen -= 1
+            print(f"  ! {text}: keine Antwort ({e})")
+
+        self.dienst.call(anfrage, fertig, fehler, timeout=3)
 
 
 class Kamera:
