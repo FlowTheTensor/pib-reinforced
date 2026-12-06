@@ -147,10 +147,9 @@ ins Spiel, wenn eine gelernte Bewegung auf den echten pib übertragen wird.
 > Radiant) und kennen das Häkchen „invertieren“ noch – unsere Skripte haben dafür `--einheit centi`,
 > werden aber nicht mehr damit getestet. Version prüfen: `cd ~/app/pib-backend && git describe --tags`.
 >
-> Stolperstein beim Aktualisieren: isento hat Ende 2026 die Git-Geschichte umgeschrieben. Hängt eine
-> alte Installation fest (`update-pib` bricht mit „backend git pull error“ ab), in `~/app/pib-backend`
-> und `~/app/cerebra` jeweils `git status` prüfen (muss sauber sein), dann `git fetch origin` und
-> `git reset --hard origin/main`, danach `update-pib`.
+> Alte Installation aktualisieren? Ein einfaches `update-pib` reicht von v0.6.0 aus nicht (umgeschriebene
+> Git-Geschichte, neue Dienste auf dem Pi, umbenannte Container, Rechteprobleme). Schritt für Schritt:
+> [docs/04-pib-software-aktualisieren.md](docs/04-pib-software-aktualisieren.md).
 
 Damit läuft auf pib alles für die Kalibrierung (siehe [oben](#wozu-das-ganze): Kamera, Nullpunkte und
 Durchhang messen, damit der Zwilling zum echten pib passt) und die Augen auf seinem Bildschirm.
@@ -230,6 +229,7 @@ Aktualisieren später: `cd ~/pib-reinforced && git pull`. Details: [kamera/READM
 4. [pib 4 Viewer: 3D-Ansicht im Browser, Würfel hinhalten, Steuerung über ROS 2](viewer/README.md)
 5. [Kamera: Marker erkennen, beide Arme kalibrieren, Personen verfolgen](kamera/README.md)
 6. [Augen für pibs Bildschirm](augen/README.md)
+7. [pib-Software aktualisieren (alte Installation → v0.7.19)](docs/04-pib-software-aktualisieren.md) – Erfahrungsbericht mit allen Stolpersteinen
 
 Für RL allein reichen Schritt 1 und 3.
 

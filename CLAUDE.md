@@ -289,6 +289,10 @@ Bewegungen werden in Webots per RL gelernt und dann auf den echten pib übertrag
   /var/lib/pib-voice-egress/view, Hermes; Standard-Variante wäre pib5edu!). DB ~/app/data/pibdata.db bleibt (Migration
   invert=True → upper_endpoint 'min'). **Nutzer will isentos lokale KI-Dienste (Whisper, ONNX-Modelle, Hermes,
   pib_mcp_server) behalten** – unsere Skripte fügen sich daneben ein; nur die OAK wird zeitweise belegt (Container-Stopp).
+- Update-Probleme 06.12. (dokumentiert in docs/04-pib-software-aktualisieren.md): alte `multirepo-*`-Container
+  belegten Port 9090 (Projektname jetzt `pib-backend-*`); ~/.local/bin/hermes war root-eigener leerer Ordner (Docker-
+  Bind seit Aug.), ~/.hermes root → Hermes/pib-sdk/MCP/Marimo „Permission denied“. Fix: multirepo-Container rm -f,
+  rmdir hermes, chown -R pib ~/.local ~/.hermes, setup-pib.sh --pib4edu erneut. Nutzer war sehr frustriert (3 h).
 - Tempo der Servos regelt die Tinkerforge-Platine (velocity/acceleration/deceleration je Motor in Cerebra,
   set_motion_configuration); 10-Hz-Zwischenziele starteten die Rampe jedes Mal neu → Ruckeln.
 
