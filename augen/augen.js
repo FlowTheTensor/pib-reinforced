@@ -15,6 +15,7 @@
 // eingebettet statt „glubschig“. Die Lider folgen dem Blick, blinzeln und zeigen Stimmungen.
 
 import * as THREE from "three";
+import { lidMaterial, STIMMUNGEN, neuesLid, blinzler, liderNachfuehren, LID_BREITE, LID_HOEHE } from "./lider.js";
 
 const $ = (id) => document.getElementById(id);
 const PARAM = new URLSearchParams(location.search);
@@ -93,40 +94,6 @@ function aufKugel(geo, r) {
   return geo;
 }
 
-function lidMaterial() {
-  return new THREE.ShaderMaterial({
-    transparent: true, depthTest: false, depthWrite: false,
-    uniforms: { oben: { value: 0.42 }, unten: { value: -0.78 }, neigung: { value: 0 },
-                weich: { value: 0.12 }, spiegel: { value: 1 }, auf: { value: 1 } },
-    vertexShader: `varying vec2 p;
-      void main() { p = position.xy; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }`,
-    fragmentShader: `varying vec2 p;
-      uniform float oben, unten, neigung, weich, spiegel, auf;   // auf: 1 = offen, 0 = zu (Blinzeln)
-      void main() {
-        float x = p.x * spiegel;                         // spiegel: Neigung beim zweiten Auge umdrehen
-        // Mandelform: die Augenwinkel liegen innerhalb der Augapfel-Kugel (|x| < 0.92), sonst sähe man
-        // an der Seite den Rand der Kugel
-        // beim Schließen werden beide Lidkanten zu einem sanften gemeinsamen Bogen (geschlossenes Auge)
-        float yOben = oben - mix(0.18, 0.85, auf) * x * x + neigung * x * auf;
-        float yUnten = unten + mix(-0.18, 0.55, auf) * x * x;
-        float dOben = yOben - p.y, dUnten = p.y - yUnten;
-        float rand = 0.92 - length(vec2(p.x, (p.y + 0.2) * 0.35));   // runde Begrenzung der Winkel
-        float d = min(min(dOben, dUnten), rand);                       // > 0: im offenen Auge
-        float lid = 1.0 - smoothstep(-0.01, weich, d);                // 1 = Lid (weiß)
-        float innen = smoothstep(0.0, 0.03, d);
-        float schatten = innen * (0.30 * exp(-max(dOben, 0.0) / 0.11) + 0.10 * exp(-max(dUnten, 0.0) / 0.06));
-        float a = clamp(schatten, 0.0, 0.7) * (1.0 - lid);
-        float alpha = lid + a;
-        vec3 farbe = (vec3(1.0) * lid + vec3(0.42, 0.44, 0.48) * a) / max(alpha, 1e-4);
-        // feiner Lidstrich an der Oberlidkante – bleibt auch bei geschlossenem Auge sichtbar
-        float strich = 0.5 * exp(-pow(dOben / 0.028, 2.0)) * smoothstep(-0.12, 0.05, rand)
-                     * smoothstep(-0.05, 0.0, yOben - yUnten);        // nur, wo das Auge ist
-        farbe = mix(farbe, vec3(0.30, 0.32, 0.36), strich);
-        gl_FragColor = vec4(farbe, max(alpha, strich));
-      }`,
-  });
-}
-
 function augeBauen() {
   const halter = new THREE.Group();                 // bleibt stehen: Rand, Glanzpunkt, Blinzeln
   const apfel = new THREE.Group();                  // dreht sich zum Ziel
@@ -145,7 +112,7 @@ function augeBauen() {
   // Lider: eine Fläche vor dem Auge. Der Shader rechnet für jeden Bildpunkt aus, ob er unter dem Ober-
   // oder Unterlid liegt (dann weiß wie der Hintergrund) – mit weichem Rand, leichtem Schatten unter dem
   // Oberlid und einem feinen Lidstrich. Die Lidhöhen kommen als Zahlen (uniforms) aus bild().
-  const lider = new THREE.Mesh(new THREE.PlaneGeometry(2.3, 3.2), lidMaterial());
+  const lider = new THREE.Mesh(new THREE.PlaneGeometry(LID_BREITE, LID_HOEHE), lidMaterial());
   lider.position.z = 1.25;
   lider.renderOrder = 10;
   halter.add(lider);
@@ -161,7 +128,7 @@ function augeBauen() {
 
   for (const g of [glanz, glanz2]) g.renderOrder = 5;
   szene.add(halter);
-  return { halter, apfel, pupille, lider, lid: { oben: 0.42, unten: -0.78, neigung: 0 } };
+  return { halter, apfel, pupille, lider, lid: neuesLid() };
 }
 
 const augen = [augeBauen(), augeBauen()];
@@ -174,15 +141,7 @@ const einst = {
   hoehe: +speicher.lesen("hoehe", 0.3),
 };
 
-// Stimmungen über die Lider: oben/unten = Lidhöhe (Augapfel-Radius = 1), neigung = schräges Oberlid.
-// Je Auge [rechts im Bild = pibs linkes Auge, links im Bild = pibs rechtes]: bei „skeptisch“ verschieden.
-const STIMMUNGEN = {
-  neutral:    { oben: [0.42, 0.42], unten: [-0.78, -0.78], neigung: 0 },
-  freundlich: { oben: [0.40, 0.40], unten: [-0.45, -0.45], neigung: -0.06 },  // Unterlider hoch = Lächeln
-  muede:      { oben: [0.02, 0.02], unten: [-0.72, -0.72], neigung: 0.05 },
-  skeptisch:  { oben: [0.12, 0.45], unten: [-0.62, -0.70], neigung: 0.18 },
-  erstaunt:   { oben: [0.66, 0.66], unten: [-0.86, -0.86], neigung: 0 },
-};
+// Stimmungen (Lidhöhen je Stimmung): siehe lider.js
 let stimmung = STIMMUNGEN[PARAM.get("stimmung")] ? PARAM.get("stimmung") : "neutral";
 function stimmungSetzen(name) {
   if (!STIMMUNGEN[name]) return;
@@ -283,19 +242,9 @@ function umsehen(jetzt) {
 }
 
 // ------------------------------------------------------------------ Blinzeln und Pupille
-let blinzelStart = -1, naechstesBlinzeln = performance.now() + 2500;
-function blinzeln() { blinzelStart = performance.now(); }
-
-function lidOffen(jetzt) {           // 1 = offen, 0 = zu
-  if (jetzt > naechstesBlinzeln) {
-    blinzeln();
-    // manchmal zweimal kurz hintereinander
-    naechstesBlinzeln = jetzt + (Math.random() < 0.15 ? 350 : 2500 + Math.random() * 4500);
-  }
-  const t = (jetzt - blinzelStart) / 180;          // ein Blinzeln dauert ca. 180 ms
-  if (blinzelStart < 0 || t > 1) return 1;
-  return Math.abs(1 - 2 * t) ** 1.5;
-}
+const blinzelnUhr = blinzler();
+function blinzeln() { blinzelnUhr.jetzt(); }
+const lidOffen = (jetzt) => blinzelnUhr.offen(jetzt);   // 1 = offen, 0 = zu
 
 // ------------------------------------------------------------------ Bewegung
 let vorher = performance.now(), mikro = new THREE.Vector3(), naechsteMikro = 0;
@@ -334,20 +283,7 @@ function bild(jetzt) {
     a.pupille.scale.set(pupille / 0.42, pupille / 0.42, 1);   // nur in der Fläche verändern
 
     // Lider: Stimmung + Blickrichtung (Blick nach oben hebt die Lider, nach unten senkt sie) + Blinzeln
-    const st = STIMMUNGEN[stimmung], i = augen.indexOf(a);
-    const blick = -e.x;                                   // > 0: nach oben
-    const sollOben = st.oben[i] + 0.9 * blick, sollUnten = st.unten[i] + 0.35 * blick;
-    const f = 1 - Math.exp(-10 * dt);                     // Stimmungswechsel weich überblenden
-    a.lid.oben += (sollOben - a.lid.oben) * f;
-    a.lid.unten += (sollUnten - a.lid.unten) * f;
-    a.lid.neigung += (st.neigung - a.lid.neigung) * f;
-    const zu = -0.42 + 0.25 * blick;                      // hier treffen sich die Lider beim Blinzeln
-    const u = a.lider.material.uniforms;
-    u.oben.value = zu + (a.lid.oben - zu) * offen;
-    u.unten.value = zu + (a.lid.unten - zu) * Math.min(1, offen * 1.6);   // Unterlid bewegt sich weniger
-    u.neigung.value = a.lid.neigung;
-    u.spiegel.value = i ? -1 : 1;
-    u.auf.value = offen;
+    liderNachfuehren(a.lider.material, a.lid, stimmung, augen.indexOf(a), -e.x, offen, dt);   // -e.x > 0: Blick nach oben
   }
   renderer.render(szene, kamera);
 }

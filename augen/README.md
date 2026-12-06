@@ -9,8 +9,9 @@ kleine Mikrobewegungen und sehen sich um, wenn niemand da ist.
 feinem Lidstrich ins Auge über – die Augen wirken eingebettet (Mandelform) statt glubschig. Die Lider folgen
 dem Blick (nach oben schauen hebt sie, nach unten senkt sie), blinzeln (manchmal doppelt) und zeigen
 **Stimmungen**: neutral, freundlich, müde, skeptisch, erstaunt. Die Iris läuft am Rand weich ins Weiß aus.
-Gezeichnet wird das von einem kleinen Shader (`lidMaterial()` in `augen.js`) – gut zum Nachlesen, wie eine
-Fläche Bildpunkt für Bildpunkt entscheidet, ob sie Lid oder offenes Auge ist. Nachfolger von
+Gezeichnet wird das von einem kleinen Shader (`lidMaterial()` in `lider.js`) – gut zum Nachlesen, wie eine
+Fläche Bildpunkt für Bildpunkt entscheidet, ob sie Lid oder offenes Auge ist. `lider.js` nutzt auch der
+Viewer: Der digitale Zwilling zeigt auf seinem Bildschirm dieselben Lider und Stimmungen. Nachfolger von
 [pib-eyes-facetrack](https://github.com/FlowTheTensor/pib-eyes-facetrack) (Pygame).
 
 Ausprobieren: `python -m http.server 8000` im Repo-Ordner, dann `http://localhost:8000/augen/` –

@@ -54,6 +54,13 @@ Verbinden eventuell, ob die Seite auf Geräte im lokalen Netzwerk zugreifen darf
 
 Ohne Verbindung funktioniert die Seite als reine 3D-Ansicht: Regler bewegen, Posen anschauen.
 
+## Augen auf pibs Bildschirm
+
+Wie auf dem echten pib zeigt der Bildschirm im Gesicht zwei Augen. Sie folgen dem Mauszeiger, blinzeln und
+haben dieselben Lider wie die Augen-Seite (gemeinsamer Code in `augen/lider.js`). Unter „Hand und Kopf
+ziehen“ lassen sie sich ausschalten, die **Stimmung** ist wählbar: neutral, freundlich, müde, skeptisch,
+erstaunt. In der Konsole: `pib.gesicht.stimmung = "skeptisch"`.
+
 ## Würfel hinhalten (gelerntes Netz)
 
 Feld **Würfel übergeben (gelernt)**: **Würfel hinhalten** zeigt einen 7-cm-Würfel in einer Menschenhand vor

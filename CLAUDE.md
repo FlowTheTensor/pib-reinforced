@@ -174,6 +174,9 @@ Bewegungen werden in Webots per RL gelernt und dann auf den echten pib übertrag
   ?stimmung=, Auswahl in Einstellungen, weich überblendet), Iris-Textur mit Alpha-Auslauf (IRIS_AUSSEN = 1,18·IRIS_R),
   Sklera heller (emissive 0x8a8c90), `augen.lidFest`. Mit Playwright-Screenshots geprüft, am Pi-Bildschirm noch nicht.
 - Viewer: Bildschirm-Augen auf dem Gesicht (Schalter „Augen auf dem Bildschirm“), folgen der Maus.
+  Seit 06.12. abends dieselben Lider/Stimmungen wie augen/: gemeinsames Modul `augen/lider.js` (lidMaterial, STIMMUNGEN,
+  blinzler, liderNachfuehren), im Viewer mit Tiefentest (Arm vor dem Gesicht verdeckt die Lider), Auswahl #augenStimmung,
+  Iris läuft ins Weiß aus, dunkler Rand entfernt. Mit Playwright-Screenshots geprüft.
 
 ## Kamera (03.12.2026)
 

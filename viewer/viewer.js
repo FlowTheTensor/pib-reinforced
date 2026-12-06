@@ -12,6 +12,7 @@ import * as THREE from "three";
 import { OrbitControls } from "three/addons/controls/OrbitControls.js";
 import { STLLoader } from "three/addons/loaders/STLLoader.js";
 import { uebergabeEinrichten } from "./uebergabe.js";
+import { lidMaterial, STIMMUNGEN, neuesLid, blinzler, liderNachfuehren, LID_BREITE, LID_HOEHE } from "../augen/lider.js";
 
 const GRAD = Math.PI / 180;
 const $ = (id) => document.getElementById(id);
@@ -673,13 +674,13 @@ function fingerLoslassen(f, ev) {
 
 // ------------------------------------------------------------------ 3c. Augen auf pibs Bildschirm
 //
-// Wie die Seite augen/ auf dem echten pib: weißer Bildschirm, zwei Augen mit roter Iris. Hier folgen
-// sie dem Mauszeiger – in natürlichen Grenzen (seitlich ±25°, oben 17°, unten 20°, weich begrenzt).
+// Wie die Seite augen/ auf dem echten pib: weißer Bildschirm, zwei Augen mit roter Iris und denselben
+// Lidern und Stimmungen (gemeinsamer Code in augen/lider.js). Hier folgen sie dem Mauszeiger – in natürlichen Grenzen (seitlich ±25°, oben 17°, unten 20°, weich begrenzt).
 // Alles liegt in den Koordinaten der Kopf-STL (x quer, z oben, −y nach vorn).
 
 let gesichtGruppe = null;
 const gesicht = { flaeche: null, augen: [], maus: new THREE.Vector2(), mausZeit: -1e9,
-                  blick: new THREE.Vector2(), blinzelStart: -1, naechstesBlinzeln: 0 };
+                  blick: new THREE.Vector2(), blinzeln: blinzler(), stimmung: "neutral", zeit: performance.now() };
 const AUGE_R = 0.024;
 
 renderer.domElement.addEventListener("pointermove", (ev) => {
@@ -699,7 +700,8 @@ function rundesRechteck(x0, y0, x1, y1, r) {
 function rotIris() {
   const c = document.createElement("canvas"); c.width = c.height = 128;
   const g = c.getContext("2d"), v = g.createRadialGradient(64, 64, 10, 64, 64, 64);
-  v.addColorStop(0, "#e2566a"); v.addColorStop(0.5, "#c8102e"); v.addColorStop(0.88, "#6e0a1a"); v.addColorStop(1, "#1a0508");
+  v.addColorStop(0, "#e2566a"); v.addColorStop(0.45, "#c8102e"); v.addColorStop(0.74, "#5a0715");
+  v.addColorStop(0.84, "rgba(20,22,26,0.85)"); v.addColorStop(1, "rgba(255,255,255,0)");   // läuft weich ins Weiß aus
   g.fillStyle = v; g.fillRect(0, 0, 128, 128);
   for (let i = 0; i < 160; i++) {
     const w = Math.random() * Math.PI * 2;
@@ -726,19 +728,32 @@ function gesichtBauen() {
   for (const x of [-0.034, 0.034]) {
     const auge = new THREE.Group();
     auge.position.set(x, 0.181, 0);
-    auge.add(flach(new THREE.CircleGeometry(AUGE_R * 1.1, 48), 0x24272c, 0.0003));    // Rand
     auge.add(flach(new THREE.CircleGeometry(AUGE_R, 48), 0xf4f5f7, 0.0005));           // Augapfel
     const iris = new THREE.Group();
-    iris.add(flach(new THREE.CircleGeometry(AUGE_R * 0.5, 40), 0xffffff, 0.0007, { map: irisTex }));
+    iris.add(flach(new THREE.CircleGeometry(AUGE_R * 0.59, 40), 0xffffff, 0.0007, { map: irisTex, transparent: true }));
     iris.add(flach(new THREE.CircleGeometry(AUGE_R * 0.22, 32), 0x050607, 0.0009));    // Pupille
     auge.add(iris);
     const glanz = flach(new THREE.CircleGeometry(AUGE_R * 0.11, 20), 0xffffff, 0.0011);
     glanz.position.set(-AUGE_R * 0.22, AUGE_R * 0.26, 0.0011);
     auge.add(glanz);
+    // Lider: Shader-Fläche vor dem Auge (Maße in Augapfel-Radien → mit AUGE_R skalieren). Mit Tiefentest,
+    // damit ein Arm vor dem Gesicht die Lider verdeckt.
+    const lider = new THREE.Mesh(new THREE.PlaneGeometry(LID_BREITE, LID_HOEHE),
+      lidMaterial({ depthTest: true, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 }));
+    lider.scale.setScalar(AUGE_R);
+    lider.position.z = 0.0015;
+    lider.renderOrder = 10;
+    auge.add(lider);
     flaeche.add(auge);
-    gesicht.augen.push({ auge, iris });
+    gesicht.augen.push({ auge, iris, lider, lid: neuesLid() });
   }
   gesicht.flaeche = flaeche;
+  const auswahl = $("augenStimmung");
+  if (auswahl) {
+    for (const name of Object.keys(STIMMUNGEN)) auswahl.add(new Option(name === "muede" ? "müde" : name, name));
+    auswahl.value = gesicht.stimmung;
+    auswahl.onchange = () => { gesicht.stimmung = auswahl.value; };
+  }
   $("augenZeigen").onchange = () => { flaeche.visible = $("augenZeigen").checked; };
   flaeche.visible = $("augenZeigen").checked;
 }
@@ -763,14 +778,14 @@ function gesichtAktualisieren() {
   const hoch = Math.atan2(d.y, Math.max(1e-3, d.z));
   const soll = new THREE.Vector2(seite, hoch > 0 ? weich(hoch, 0.3) : weich(hoch, 0.35));
   gesicht.blick.lerp(soll, 0.2);
-  // Blinzeln alle 2,5–7 s
-  if (jetzt > gesicht.naechstesBlinzeln) { gesicht.blinzelStart = jetzt; gesicht.naechstesBlinzeln = jetzt + 2500 + Math.random() * 4500; }
-  const t = (jetzt - gesicht.blinzelStart) / 180, offen = t >= 0 && t <= 1 ? Math.abs(1 - 2 * t) ** 1.5 : 1;
-  for (const { auge, iris } of gesicht.augen) {
+  const dt = Math.min(0.05, (jetzt - gesicht.zeit) / 1000);
+  gesicht.zeit = jetzt;
+  const offen = gesicht.blinzeln.offen(jetzt);           // 1 = offen, 0 = zu
+  gesicht.augen.forEach(({ iris, lider, lid }, i) => {
     iris.position.set(Math.sin(gesicht.blick.x) * AUGE_R * 0.6, Math.sin(gesicht.blick.y) * AUGE_R * 0.6, 0);
     iris.scale.set(Math.cos(gesicht.blick.x), Math.cos(gesicht.blick.y), 1);   // schräg gesehen: schmaler
-    auge.scale.y = Math.max(0.08, offen);
-  }
+    liderNachfuehren(lider.material, lid, gesicht.stimmung, i, gesicht.blick.y, offen, dt);
+  });
 }
 
 // ------------------------------------------------------------------ 4. rosbridge
@@ -985,5 +1000,5 @@ const uebergabe = await uebergabeEinrichten({ szene, welt, kamera, renderer, ste
                                               zuordnung, motorRoh, anzeigen, gelenkSetzen });
 
 // Für Tests und eigene Experimente in der Browser-Konsole
-window.pib = { uebergabe, steuerung, kamera, greifbar, handfenster, ikZiehen, motorSetzen, poseSetzen, cerebra, gesendet, ik, handLage, koerper, kollisionPruefen,
+window.pib = { gesicht, uebergabe, steuerung, kamera, greifbar, handfenster, ikZiehen, motorSetzen, poseSetzen, cerebra, gesendet, ik, handLage, koerper, kollisionPruefen,
                get kollision() { return kollision; } };
