@@ -9,8 +9,10 @@
 //   2. Maus oder Finger (zum Ausprobieren am PC oder auf dem Touch-Bildschirm)
 //   3. Niemand da: Die Augen sehen sich in Ruhe um.
 //
-// Aufbau eines Auges: Augapfel (Kugel), Iris (Scheibe mit gemalter Textur), Pupille, Glanzpunkte
-// und ein dunkler Rand. Blinzeln = das Auge kurz flach drücken.
+// Aufbau eines Auges: Augapfel (Kugel), Iris (Scheibe mit gemalter Textur, läuft weich ins Weiß aus),
+// Pupille, Glanzpunkte – und davor eine Lid-Maske (Shader): Ober- und Unterlid sind weiß wie der
+// Bildschirm und gehen mit weichem Rand und leichtem Schatten ins Auge über. So wirkt das Auge
+// eingebettet statt „glubschig“. Die Lider folgen dem Blick, blinzeln und zeigen Stimmungen.
 
 import * as THREE from "three";
 
@@ -49,8 +51,10 @@ function irisTextur(farbe) {
   const verlauf = g.createRadialGradient(m, m, n * 0.1, m, m, m);
   verlauf.addColorStop(0, "#" + hell.getHexString());
   verlauf.addColorStop(0.45, "#" + basis.getHexString());
-  verlauf.addColorStop(0.86, "#" + dunkel.getHexString());
-  verlauf.addColorStop(1, "#0d0f12");
+  // Außen: dunkler Ring (Limbus), der weich ins Weiß des Augapfels ausläuft (statt harter Kante)
+  verlauf.addColorStop(0.74, "#" + dunkel.getHexString());
+  verlauf.addColorStop(0.84, "rgba(20,22,26,0.85)");
+  verlauf.addColorStop(1, "rgba(255,255,255,0)");
   g.fillStyle = verlauf;
   g.fillRect(0, 0, n, n);
   // Fasern
@@ -79,7 +83,8 @@ function irisTextur(farbe) {
 }
 
 const IRIS_R = 0.5;
-const irisMaterial = new THREE.MeshStandardMaterial({ roughness: 0.45 });
+const IRIS_AUSSEN = IRIS_R * 1.18;                  // Scheibe etwas größer: der Rand läuft dort weich aus
+const irisMaterial = new THREE.MeshStandardMaterial({ roughness: 0.45, transparent: true });
 
 function aufKugel(geo, r) {
   const p = geo.attributes.position;
@@ -88,25 +93,62 @@ function aufKugel(geo, r) {
   return geo;
 }
 
+function lidMaterial() {
+  return new THREE.ShaderMaterial({
+    transparent: true, depthTest: false, depthWrite: false,
+    uniforms: { oben: { value: 0.42 }, unten: { value: -0.78 }, neigung: { value: 0 },
+                weich: { value: 0.12 }, spiegel: { value: 1 }, auf: { value: 1 } },
+    vertexShader: `varying vec2 p;
+      void main() { p = position.xy; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }`,
+    fragmentShader: `varying vec2 p;
+      uniform float oben, unten, neigung, weich, spiegel, auf;   // auf: 1 = offen, 0 = zu (Blinzeln)
+      void main() {
+        float x = p.x * spiegel;                         // spiegel: Neigung beim zweiten Auge umdrehen
+        // Mandelform: die Augenwinkel liegen innerhalb der Augapfel-Kugel (|x| < 0.92), sonst sähe man
+        // an der Seite den Rand der Kugel
+        // beim Schließen werden beide Lidkanten zu einem sanften gemeinsamen Bogen (geschlossenes Auge)
+        float yOben = oben - mix(0.18, 0.85, auf) * x * x + neigung * x * auf;
+        float yUnten = unten + mix(-0.18, 0.55, auf) * x * x;
+        float dOben = yOben - p.y, dUnten = p.y - yUnten;
+        float rand = 0.92 - length(vec2(p.x, (p.y + 0.2) * 0.35));   // runde Begrenzung der Winkel
+        float d = min(min(dOben, dUnten), rand);                       // > 0: im offenen Auge
+        float lid = 1.0 - smoothstep(-0.01, weich, d);                // 1 = Lid (weiß)
+        float innen = smoothstep(0.0, 0.03, d);
+        float schatten = innen * (0.30 * exp(-max(dOben, 0.0) / 0.11) + 0.10 * exp(-max(dUnten, 0.0) / 0.06));
+        float a = clamp(schatten, 0.0, 0.7) * (1.0 - lid);
+        float alpha = lid + a;
+        vec3 farbe = (vec3(1.0) * lid + vec3(0.42, 0.44, 0.48) * a) / max(alpha, 1e-4);
+        // feiner Lidstrich an der Oberlidkante – bleibt auch bei geschlossenem Auge sichtbar
+        float strich = 0.5 * exp(-pow(dOben / 0.028, 2.0)) * smoothstep(-0.12, 0.05, rand)
+                     * smoothstep(-0.05, 0.0, yOben - yUnten);        // nur, wo das Auge ist
+        farbe = mix(farbe, vec3(0.30, 0.32, 0.36), strich);
+        gl_FragColor = vec4(farbe, max(alpha, strich));
+      }`,
+  });
+}
+
 function augeBauen() {
   const halter = new THREE.Group();                 // bleibt stehen: Rand, Glanzpunkt, Blinzeln
   const apfel = new THREE.Group();                  // dreht sich zum Ziel
   halter.add(apfel);
 
   apfel.add(new THREE.Mesh(new THREE.SphereGeometry(1, 64, 48),
-    new THREE.MeshPhysicalMaterial({ color: 0xffffff, emissive: 0x303236, roughness: 0.4, clearcoat: 0.6, clearcoatRoughness: 0.3 })));
+    new THREE.MeshPhysicalMaterial({ color: 0xffffff, emissive: 0x8a8c90, roughness: 0.5, clearcoat: 0.5, clearcoatRoughness: 0.3 })));
   // Iris und Pupille: Scheiben (mit vielen Ringen, damit sie sich biegen lassen), deren Punkte auf die
   // Kugeloberfläche gelegt werden – die Textur bleibt rund
-  const iris = new THREE.Mesh(aufKugel(new THREE.RingGeometry(0, IRIS_R, 64, 16), 1.004), irisMaterial);
+  const iris = new THREE.Mesh(aufKugel(new THREE.RingGeometry(0, IRIS_AUSSEN, 64, 16), 1.004), irisMaterial);
   apfel.add(iris);
   const pupille = new THREE.Mesh(aufKugel(new THREE.RingGeometry(0, IRIS_R * 0.42, 48, 8), 1.01),
     new THREE.MeshBasicMaterial({ color: 0x050607 }));
   apfel.add(pupille);
 
-  // dunkler Rand ums Auge (wie ein Lidrand) – gibt dem weißen Auge auf weißem Grund eine Form
-  const rand = new THREE.Mesh(new THREE.TorusGeometry(1.04, 0.055, 16, 96),
-    new THREE.MeshStandardMaterial({ color: 0x24272c, roughness: 0.5 }));
-  halter.add(rand);
+  // Lider: eine Fläche vor dem Auge. Der Shader rechnet für jeden Bildpunkt aus, ob er unter dem Ober-
+  // oder Unterlid liegt (dann weiß wie der Hintergrund) – mit weichem Rand, leichtem Schatten unter dem
+  // Oberlid und einem feinen Lidstrich. Die Lidhöhen kommen als Zahlen (uniforms) aus bild().
+  const lider = new THREE.Mesh(new THREE.PlaneGeometry(2.3, 3.2), lidMaterial());
+  lider.position.z = 1.25;
+  lider.renderOrder = 10;
+  halter.add(lider);
   // Glanzpunkt: fest, unabhängig von der Blickrichtung – wirkt lebendig
   const glanz = new THREE.Mesh(new THREE.CircleGeometry(0.11, 32), new THREE.MeshBasicMaterial({ color: 0xffffff,
     transparent: true, opacity: 0.92 }));
@@ -117,8 +159,9 @@ function augeBauen() {
   glanz2.position.set(0.13, 0.08, 1.02);
   halter.add(glanz2);
 
+  for (const g of [glanz, glanz2]) g.renderOrder = 5;
   szene.add(halter);
-  return { halter, apfel, pupille };
+  return { halter, apfel, pupille, lider, lid: { oben: 0.42, unten: -0.78, neigung: 0 } };
 }
 
 const augen = [augeBauen(), augeBauen()];
@@ -130,6 +173,24 @@ const einst = {
   groesse: +speicher.lesen("groesse", 1),
   hoehe: +speicher.lesen("hoehe", 0.3),
 };
+
+// Stimmungen über die Lider: oben/unten = Lidhöhe (Augapfel-Radius = 1), neigung = schräges Oberlid.
+// Je Auge [rechts im Bild = pibs linkes Auge, links im Bild = pibs rechtes]: bei „skeptisch“ verschieden.
+const STIMMUNGEN = {
+  neutral:    { oben: [0.42, 0.42], unten: [-0.78, -0.78], neigung: 0 },
+  freundlich: { oben: [0.40, 0.40], unten: [-0.45, -0.45], neigung: -0.06 },  // Unterlider hoch = Lächeln
+  muede:      { oben: [0.02, 0.02], unten: [-0.72, -0.72], neigung: 0.05 },
+  skeptisch:  { oben: [0.12, 0.45], unten: [-0.62, -0.70], neigung: 0.18 },
+  erstaunt:   { oben: [0.66, 0.66], unten: [-0.86, -0.86], neigung: 0 },
+};
+let stimmung = STIMMUNGEN[PARAM.get("stimmung")] ? PARAM.get("stimmung") : "neutral";
+function stimmungSetzen(name) {
+  if (!STIMMUNGEN[name]) return;
+  stimmung = name;
+  if ($("stimmung")) $("stimmung").value = name;
+}
+$("stimmung").value = stimmung;
+$("stimmung").addEventListener("change", () => stimmungSetzen($("stimmung").value));
 
 function anwenden() {
   irisMaterial.map?.dispose();
@@ -158,6 +219,8 @@ function einstellungenUmschalten() {
 window.addEventListener("keydown", (e) => {
   if (e.key === "e" || e.key === "E") einstellungenUmschalten();
   if (e.key === "b" || e.key === "B") blinzeln();
+  const nr = "12345".indexOf(e.key);
+  if (nr >= 0) stimmungSetzen(Object.keys(STIMMUNGEN)[nr]);
   if (e.key === "f" || e.key === "F") document.documentElement.requestFullscreen?.();
 });
 window.addEventListener("dblclick", einstellungenUmschalten);
@@ -252,7 +315,8 @@ function bild(jetzt) {
   const k = soll.distanceTo(ziel) > 3 ? 22 : 9;
   ziel.lerp(soll, 1 - Math.exp(-k * dt));
 
-  const offen = lidOffen(jetzt);
+  // augen.lidFest = 0 … 1 hält die Lider fest (0 = zu, z. B. „pib schläft“), null = normal blinzeln
+  const offen = window.augen?.lidFest ?? lidOffen(jetzt);
   const naehe = THREE.MathUtils.clamp(1 - (ziel.z - 0.3 * PRO_METER) / (1.5 * PRO_METER), 0, 1);   // nah = kleine Pupille
   const pupille = 0.42 + 0.06 * Math.sin(jetzt / 2300) + 0.05 * naehe;
   for (const a of augen) {
@@ -266,8 +330,24 @@ function bild(jetzt) {
     e.x = e.x < 0 ? weich(e.x, 0.3) : weich(e.x, 0.35);         // x < 0: nach oben
     a.apfel.quaternion.setFromEuler(e);
     const g = a.halter.userData.groesse ?? 1;
-    a.halter.scale.set(g, g * Math.max(0.06, offen), g);
+    a.halter.scale.set(g, g, g);
     a.pupille.scale.set(pupille / 0.42, pupille / 0.42, 1);   // nur in der Fläche verändern
+
+    // Lider: Stimmung + Blickrichtung (Blick nach oben hebt die Lider, nach unten senkt sie) + Blinzeln
+    const st = STIMMUNGEN[stimmung], i = augen.indexOf(a);
+    const blick = -e.x;                                   // > 0: nach oben
+    const sollOben = st.oben[i] + 0.9 * blick, sollUnten = st.unten[i] + 0.35 * blick;
+    const f = 1 - Math.exp(-10 * dt);                     // Stimmungswechsel weich überblenden
+    a.lid.oben += (sollOben - a.lid.oben) * f;
+    a.lid.unten += (sollUnten - a.lid.unten) * f;
+    a.lid.neigung += (st.neigung - a.lid.neigung) * f;
+    const zu = -0.42 + 0.25 * blick;                      // hier treffen sich die Lider beim Blinzeln
+    const u = a.lider.material.uniforms;
+    u.oben.value = zu + (a.lid.oben - zu) * offen;
+    u.unten.value = zu + (a.lid.unten - zu) * Math.min(1, offen * 1.6);   // Unterlid bewegt sich weniger
+    u.neigung.value = a.lid.neigung;
+    u.spiegel.value = i ? -1 : 1;
+    u.auf.value = offen;
   }
   renderer.render(szene, kamera);
 }
@@ -286,4 +366,4 @@ for (const k of ["abstand", "groesse"]) $(k).addEventListener("input", groesse);
 groesse();
 renderer.setAnimationLoop(bild);
 
-window.augen = { wunsch, ziel, blinzeln, einst, irisMaterial };   // zum Ausprobieren in der Konsole
+window.augen = { wunsch, ziel, blinzeln, einst, irisMaterial, stimmungSetzen, STIMMUNGEN, lidFest: null };   // zum Ausprobieren in der Konsole

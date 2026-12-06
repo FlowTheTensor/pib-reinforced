@@ -3,7 +3,14 @@
 Zwei Augen für pibs Gesichts-Bildschirm: weißer Hintergrund, Augäpfel mit Iris, Pupille und
 Glanzpunkten (three.js), Iris in der Schulfarbe Rot. Blickwinkel in natürlichen Grenzen (seitlich ±25°,
 oben 17°, unten 20°, weich begrenzt). Die Augen schauen auf einen Punkt im Raum, blinzeln von selbst, machen
-kleine Mikrobewegungen und sehen sich um, wenn niemand da ist. Nachfolger von
+kleine Mikrobewegungen und sehen sich um, wenn niemand da ist.
+
+**Lider:** Ober- und Unterlid sind weiß wie der Bildschirm und gehen mit weichem Rand, leichtem Schatten und
+feinem Lidstrich ins Auge über – die Augen wirken eingebettet (Mandelform) statt glubschig. Die Lider folgen
+dem Blick (nach oben schauen hebt sie, nach unten senkt sie), blinzeln (manchmal doppelt) und zeigen
+**Stimmungen**: neutral, freundlich, müde, skeptisch, erstaunt. Die Iris läuft am Rand weich ins Weiß aus.
+Gezeichnet wird das von einem kleinen Shader (`lidMaterial()` in `augen.js`) – gut zum Nachlesen, wie eine
+Fläche Bildpunkt für Bildpunkt entscheidet, ob sie Lid oder offenes Auge ist. Nachfolger von
 [pib-eyes-facetrack](https://github.com/FlowTheTensor/pib-eyes-facetrack) (Pygame).
 
 Ausprobieren: `python -m http.server 8000` im Repo-Ordner, dann `http://localhost:8000/augen/` –
@@ -13,6 +20,7 @@ die Augen folgen der Maus. Online: <https://flowthetensor.github.io/pib-reinforc
 | --- | --- |
 | `E` oder Doppelklick | Einstellungen: Irisfarbe, Abstand, Größe, Höhe (werden im Browser gespeichert) |
 | `B` | blinzeln |
+| `1` … `5` | Stimmung: neutral, freundlich, müde, skeptisch, erstaunt (auch `?stimmung=muede`) |
 | `F` | Vollbild |
 
 ## Wohin die Augen schauen
@@ -55,3 +63,6 @@ chromium-browser --kiosk --noerrdialogs "http://localhost:8000/augen/?quelle=htt
 ```
 
 Im Viewer (`viewer/`) zeigt pibs Bildschirm dieselben Augen; dort folgen sie dem Mauszeiger.
+
+In der Browser-Konsole: `augen.stimmungSetzen("freundlich")`, `augen.lidFest = 0` (Augen zu, z. B. „pib schläft“),
+`augen.lidFest = null` (wieder normal blinzeln).

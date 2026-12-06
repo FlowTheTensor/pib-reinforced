@@ -166,6 +166,13 @@ Bewegungen werden in Webots per RL gelernt und dann auf den echten pib übertrag
   `luxonis/yolov6-nano:r2-coco-512x288`, Monos 640×480, setDepthAlign(CAM_A), Kopf = oberste 10 % des Kastens,
   nächste Person mit Vorzug für die bisherige; HTTP 8081 (CORS) /gesicht.json, /personen.json, / Livebild.
   `--test` ohne Kamera. Mit echter OAK noch NICHT getestet.
+- Augen überarbeitet (06.12., Nutzer: „glubschig“, wollte Lider, die ins Weiße gradieren; alle 6 Vorschläge gewünscht):
+  dunkler Torus-Rand entfernt, Lid-Maske als ShaderMaterial (`lidMaterial()`: Plane 2.3×3.2 vor dem Auge, uniforms oben/
+  unten/neigung/weich/spiegel/auf; Mandelform, Winkel |x|<0.92, weicher Rand, Schatten unter Oberlid, Lidstrich auch bei
+  geschlossenem Auge, beim Schließen flacher gemeinsamer Bogen). Lider folgen Blick (oben +0.9·blick), Blinzeln über
+  Lider statt Quetschen, Stimmungen STIMMUNGEN (neutral/freundlich/muede/skeptisch/erstaunt, je Auge, Tasten 1–5,
+  ?stimmung=, Auswahl in Einstellungen, weich überblendet), Iris-Textur mit Alpha-Auslauf (IRIS_AUSSEN = 1,18·IRIS_R),
+  Sklera heller (emissive 0x8a8c90), `augen.lidFest`. Mit Playwright-Screenshots geprüft, am Pi-Bildschirm noch nicht.
 - Viewer: Bildschirm-Augen auf dem Gesicht (Schalter „Augen auf dem Bildschirm“), folgen der Maus.
 
 ## Kamera (03.12.2026)
