@@ -108,6 +108,32 @@ def fahren_gestaffelt(arm, pose, rest=None):
         arm.fahren(rest)
 
 
+class Sprecher:
+    """pib sagt, was er gerade tut – über isentos Sprachausgabe (pib-backend ab v0.7):
+    Dienst /play_audio_from_speech, lokale Stimme „Supertone“ (keine Cloud). Whisper auf pib ist übrigens
+    die Spracherkennung (Hören), nicht die Ausgabe. Gibt es den Dienst nicht (altes Backend) oder antwortet
+    er nicht, wird einmal gewarnt und danach still weitergemacht. Die Ansagen werden nicht abgewartet
+    (join = False) – die Kalibrierung läuft weiter, während pib spricht."""
+
+    def __init__(self, ros, an=True, stimme="Female"):
+        self.an, self.stimme, self.gewarnt = an, stimme, False
+        self.dienst = roslibpy.Service(ros, "/play_audio_from_speech", "datatypes/PlayAudioFromSpeech") if an else None
+
+    def sagen(self, text):
+        print(f"  🔊 {text}")
+        if not self.an:
+            return
+        anfrage = roslibpy.ServiceRequest({"speech": text, "gender": self.stimme, "language": "German",
+                                           "join": False, "tts_engine": "supertone", "voice_id": "", "turn_id": ""})
+
+        def fehler(e):
+            if not self.gewarnt:
+                print(f"  ! Sprachausgabe geht nicht ({e}) – weiter ohne Ansagen")
+                self.gewarnt, self.an = True, False
+
+        self.dienst.call(anfrage, lambda antwort: None, fehler, timeout=10)
+
+
 class Arm:
     """Schickt Motorbefehle an pib – ein Motor pro Nachricht, wie der Viewer.
 
@@ -451,6 +477,8 @@ def main():
     a.add_argument("--fokus", type=int, default=None)
     a.add_argument("--ausfuehrlich", action="store_true", help="jeden Befehl mit Antwort anzeigen")
     a.add_argument("--ohne-kopfsuche", action="store_true", help="Kopf nicht suchen, wenn der Marker fehlt")
+    a.add_argument("--stumm", action="store_true", help="pib sagt nicht an, was er tut")
+    a.add_argument("--stimme", default="Female", choices=["Female", "Male"], help="Stimme der Ansagen")
     a.add_argument("--video", action="store_true", help="Kamerabild aus pibs Sicht als kamera.mp4 mitschreiben (Promo-Video)")
     a.add_argument("--container", default=kamera_container.STANDARD,
                    help="isento-Kamera-Container, der während der Kalibrierung angehalten wird (\"\" = nicht anfassen)")
@@ -497,7 +525,9 @@ def main():
         ergebnis["messungen"].append(eintrag)
         json.dump(ergebnis, open(os.path.join(ordner, "messung.json"), "w"), indent=1)
 
+    sprecher = Sprecher(arm.ros, an=not args.stumm, stimme=args.stimme)
     try:
+        sprecher.sagen("Ich beginne mit der Kalibrierung.")
         print("Kopf gerade …")
         arm.fahren(KOPF)
         time.sleep(0.5)
@@ -505,6 +535,9 @@ def main():
         for abschnitt, posen in ablauf:
             print(f"\n=== {dict(rechts='Rechter Arm', links='Linker Arm', beide='Beide Hände zugleich')[abschnitt]}"
                   f" ({len(posen)} Haltungen) ===")
+            sprecher.sagen({"rechts": f"Rechter Arm, {len(posen)} Haltungen.",
+                            "links": f"Linker Arm, {len(posen)} Haltungen.",
+                            "beide": f"Jetzt beide Hände, {len(posen)} Haltungen."}[abschnitt])
             seiten = list(SEITEN) if abschnitt == "beide" else [abschnitt]
             motoren = [mo for s in seiten for mo in SEITEN[s]["grundpose"]]
             for nr, p in enumerate(posen, 1):
@@ -524,6 +557,7 @@ def main():
                         continue
                 else:
                     not_halt_pruefen(args.pause)
+                sprecher.sagen(f"Haltung {nr}.")
                 t_start = time.time()
                 if abschnitt == "beide":
                     fahren_gestaffelt(arm, pose, kopf_ziel)   # Arme nacheinander, sonst bricht die Spannung ein
@@ -532,6 +566,7 @@ def main():
                 erster = SEITEN[seiten[0]]["marker_id"]
                 if abschnitt != "beide" and not args.ohne_kopfsuche and not kamera.sieht(erster, bilder=6):
                     # Marker nicht im Bild: nicht erst lange warten, sondern gleich mit dem Kopf suchen
+                    sprecher.sagen("Ich suche meine Hand.")
                     gefunden = kopf_suchen(arm, kamera, erster, abschnitt)
                     if gefunden:                              # merken: nächste Haltung dieser Seite gleich so
                         alt = kopf_versatz[abschnitt] or (0, 0)
@@ -552,10 +587,14 @@ def main():
                 for seite in seiten:
                     mid = SEITEN[seite]["marker_id"]
                     m, bild = messen(kamera, args.bilder, marker_id=mid, max_bilder=40)
+                    hand = {"rechts": "rechte", "links": "linke"}[seite]
                     if m is None:
                         print(f"  Marker {seite} nicht gesehen")
+                        sprecher.sagen(f"Ich sehe meine {hand} Hand nicht.")
                         continue
                     gesehen += 1
+                    if abschnitt != "beide":
+                        sprecher.sagen("Hand gefunden.")
                     print(f"  Marker {seite} bei {np.round(np.array(m['tvec_mm']) / 10, 1)} cm, "
                           f"Streuung {m['streuung_mm']} mm")
                     speichern(seite, pose, m, zugleich=nr if abschnitt == "beide" else None)
@@ -563,11 +602,13 @@ def main():
                 if abschnitt == "beide":
                     if gesehen == 2:
                         print("  beide Marker gleichzeitig im Bild ✓")
+                        sprecher.sagen("Beide Hände gefunden.")
                     fahren_gestaffelt(arm, grundpose, KOPF)   # jedes Mal über die Grundpose, Arme nacheinander
             if abschnitt != "beide":
                 print(f"  {dict(rechts='rechter', links='linker')[abschnitt].capitalize()} Arm zurück in die Grundpose")
                 arm.fahren({**SEITEN[abschnitt]["grundpose"], **KOPF})
     except NotHalt:
+        sprecher.sagen("Not-Halt. Ich bleibe stehen.")
         print("NOT-HALT: pib bleibt so stehen. Arme in Cerebra (oder per Hand bei abgeschalteter Spannung) "
               "zurückstellen.")
     except KeyboardInterrupt:
@@ -580,6 +621,8 @@ def main():
             except NotHalt:
                 print("NOT-HALT: pib bleibt so stehen.")
             time.sleep(1)
+        sprecher.sagen(f"Fertig. Ich habe {len(ergebnis['messungen'])} Messungen.")
+        time.sleep(1)   # damit die letzte Ansage noch rausgeht, bevor die Verbindung schließt
         kamera.aufnahme_beenden()
         arm.ros.terminate()
     print(f"\n{len(ergebnis['messungen'])} Markerlagen gemessen -> {ordner}/messung.json")

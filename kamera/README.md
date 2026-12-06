@@ -119,6 +119,9 @@ prüfen – so passt die Suche zur Geschwindigkeit der Markererkennung), wie wei
    eingezeichneten Markern, 640×480, in Echtzeit (für ein Promo-Video/GIF; sonst aus). Vom Pi holen:
    `scp pib@<pi-adresse>:~/pib-reinforced/kamera/messung_*/kamera.mp4 .`
    Die tatsächliche Kopfstellung wird je Haltung mitgespeichert und eingerechnet.
+   **pib sagt an, was er tut** („Haltung 3.“, „Hand gefunden.“, „Ich suche meine Hand.“, „Fertig.“) – über
+   isentos Sprachausgabe (Dienst `/play_audio_from_speech`, lokale Stimme Supertone, pib-backend ab v0.7).
+   Abschalten mit `--stumm`, Männerstimme mit `--stimme Male`. Ohne Sprach-Container läuft es still weiter.
 3. Die Haltungen laufen automatisch nacheinander, 0,5 s Pause dazwischen (`--pause`). Danebenstehen!
    **Not-Halt:** Enter im Terminal oder der rote Knopf im Livebild → kein einziger Befehl mehr, pib bleibt
    stehen, wo er ist (eine gerade laufende Servobewegung endet noch, unter 1 s). Danach in Cerebra

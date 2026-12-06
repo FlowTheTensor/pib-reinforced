@@ -319,6 +319,11 @@ Bewegungen werden in Webots per RL gelernt und dann auf den echten pib übertrag
   (cerebra robot-3d: jointStatesReceiver$ + Telemetrie, Modell aus /api/robot-model = pib 5). Übernimmt nur Änderungen
   > 0,2°, nicht während Senden/Ziehen; /joint_trajectory weiter mit. Getestet mit Playwright + Fake-rosbridge (Port 9093).
   Nutzer fragte „MQTT?“ → nein, ROS-2-Topic (DDS), im Browser über rosbridge-WebSocket.
+- Ansagen während der Kalibrierung (Nutzerwunsch 06.12.): Klasse `Sprecher` → Dienst `/play_audio_from_speech`
+  (`datatypes/PlayAudioFromSpeech`: speech, gender Female/Male, language "German", join False, tts_engine "supertone" =
+  lokal, voice_id/turn_id leer). Ansagen: Start, Abschnitt, „Haltung n.“, „Ich suche meine Hand.“, „Hand gefunden.“ /
+  „Ich sehe meine … Hand nicht.“, „Beide Hände gefunden.“, Not-Halt, „Fertig …“. `--stumm`, `--stimme`. Fehler → einmal
+  warnen, still weiter. Whisper = Spracherkennung (nicht Ausgabe). Mit Attrappe getestet, am echten pib nicht.
 - Tempo der Servos regelt die Tinkerforge-Platine (velocity/acceleration/deceleration je Motor in Cerebra,
   set_motion_configuration); 10-Hz-Zwischenziele starteten die Rampe jedes Mal neu → Ruckeln.
 
