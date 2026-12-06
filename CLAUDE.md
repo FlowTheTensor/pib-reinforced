@@ -274,6 +274,20 @@ Bewegungen werden in Webots per RL gelernt und dann auf den echten pib übertrag
   unten, wild hoch/runter → KOPF_SUCHE zuerst unten + zur Arm-Seite in Nachbarschritten, oben zuletzt; vorher Richtung
   der letzten Sichtung (`Kamera.zuletzt`, < 4 s).
 
+## Software-Stand echter pib (06.12.2026)
+
+- Installation des Nutzers war tatsächlich pib-backend **v0.6.0** (02.08.2026, nicht Jan.), Container nur am 26.10.
+  neu erstellt. Update im Nov. scheiterte still: isento hat die Git-Historie umgeschrieben (forced update),
+  `update-pib` macht `git pull --ff-only` → Abbruch. Lösung: `git reset --hard origin/main` in ~/app/pib-backend
+  und ~/app/cerebra (beide sauber), dann `update-pib`. Alte Images als `<name>:vor-update` getaggt.
+- **Ab jetzt testet der Nutzer alles mit pib 4 Edu auf v0.7.19** (in READMEs vermerkt). v0.7.19: Radiant am ROS-
+  Rand, Standard-JointTrajectory mit allen Gelenken (Legacy-Zip N Namen/N Punkte geht auch), Antwort je Motor,
+  /joint_states, Software-Trajektorien (PCHIP, 100 Hz, Worker-Thread, abbrechbar; Bricklet-Rampe dabei scharf),
+  „invert“ ersetzt durch upper_endpoint-Zuordnung → Drehrichtungen (pib_gelenke.py) nach Update neu prüfen,
+  dann Standard-Einheit in Skripten/Viewer auf rad umstellen und Backend-Takt messen (Messskript geplant).
+- Tempo der Servos regelt die Tinkerforge-Platine (velocity/acceleration/deceleration je Motor in Cerebra,
+  set_motion_configuration); 10-Hz-Zwischenziele starteten die Rampe jedes Mal neu → Ruckeln.
+
 ## RL neu ausgerichtet (03.12.2026 abends, mit Nutzer besprochen)
 
 - Hand zu einem Kamerapunkt bringen = IK + Kamera-Rückkopplung, kein RL nötig. RL nur für das, was keine

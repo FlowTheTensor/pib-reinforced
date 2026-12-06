@@ -117,7 +117,7 @@ Es lässt sich an drei Stellen benutzen:
      noch zu bauen); mit der Kalibrierung wird daraus „Würfel relativ zur Hand“ in pibs Körperkoordinaten –
      genau die Zahlen, die das Netz im Training bekommen hat.
    - Das Netz rechnet alle 64 ms die nächste Aktion (es ist so klein, dass dafür der Raspberry Pi reicht).
-   - Die Gelenkbefehle gehen wie bei Cerebra an `/apply_joint_trajectory` (Hundertstel Grad), mit
+   - Die Gelenkbefehle gehen wie bei Cerebra an `/apply_joint_trajectory` (alle Gelenke in einer Nachricht), mit
      Sicherheitsgrenzen: erlaubte Winkel, höchstens 0,03 rad je Schritt, Kollisionsprüfung mit dem
      Zwilling, Abbruch per Taste.
    - Erst wenn das klappt, kommt das Netz in den Unterricht als Werkzeug eines Agenten (z. B.
@@ -140,6 +140,17 @@ ein Simulationsschritt → Belohnung), den ROS nicht garantiert. ROS kommt erst 
 ins Spiel, wenn eine gelernte Bewegung auf den echten pib übertragen wird.
 
 ## Auf dem echten pib einrichten (frischer Raspberry Pi)
+
+> **Getestet mit:** pib 4 Edu und der aktuellen isento-Software – pib-backend und Cerebra
+> **v0.7.19** (seit 06.12.2026). Ab hier testen wir alles nur noch auf diesem Stand. Ältere
+> Installationen (bis v0.7.2, Oktober 2026) erwarten andere Einheiten (Hundertstel Grad statt
+> Radiant) und kennen das Häkchen „invertieren“ noch – unsere Skripte haben dafür `--einheit centi`,
+> werden aber nicht mehr damit getestet. Version prüfen: `cd ~/app/pib-backend && git describe --tags`.
+>
+> Stolperstein beim Aktualisieren: isento hat Ende 2026 die Git-Geschichte umgeschrieben. Hängt eine
+> alte Installation fest (`update-pib` bricht mit „backend git pull error“ ab), in `~/app/pib-backend`
+> und `~/app/cerebra` jeweils `git status` prüfen (muss sauber sein), dann `git fetch origin` und
+> `git reset --hard origin/main`, danach `update-pib`.
 
 Damit läuft auf pib alles für die Kalibrierung (siehe [oben](#wozu-das-ganze): Kamera, Nullpunkte und
 Durchhang messen, damit der Zwilling zum echten pib passt) und die Augen auf seinem Bildschirm.

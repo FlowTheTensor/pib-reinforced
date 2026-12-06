@@ -137,8 +137,9 @@ prüfen – so passt die Suche zur Geschwindigkeit der Markererkennung), wie wei
    python kalibrierung\auswerten.py kamera\messung_<datum>_beide\messung.json --skala
    ```
 
-Einheit: Das Skript schickt jetzt standardmäßig Hundertstel Grad (`--einheit centi`), wie das
-pib-backend auf diesem pib es erwartet. Neuere Backends (ab Oktober 2026) wollen Radiant: `--einheit rad`.
+Einheit und Software-Stand: Getestet wird ab 06.12.2026 nur noch mit pib 4 Edu und pib-backend/Cerebra
+**v0.7.19** – diese erwarten Radiant (`--einheit rad`). Der Standard im Skript ist noch `centi` (Hundertstel
+Grad, für Installationen bis v0.7.2) und wird umgestellt, sobald die Drehrichtungen auf v0.7.19 geprüft sind.
 
 Mit `--skala` schätzt die Auswertung zusätzlich, ob Gelenke weniger oder mehr drehen als befohlen
 (braucht möglichst alle 15 Haltungen).
