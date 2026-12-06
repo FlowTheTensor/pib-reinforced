@@ -90,7 +90,20 @@ in der alten Version so. Trotzdem in der Nähe des Schalters für die Servo-Span
   Hermes-View-Dienst „read-only“, Sprachassistenz nicht gesund.
 - Lösung: falschen Ordner löschen, Besitz zurück an pib (Schritt 4).
 
-### 5. Was sich für eigene Programme ändert (v0.6.0 → v0.7.19)
+### 5. Nach dem Neustart: Schalter „motor current“ bleibt grau, nichts bewegt sich
+
+- Beobachtung: In Cerebra lässt sich „motor current“ einschalten, der Schalter wird grau und bleibt so;
+  die Motoren reagieren nicht.
+- Ursache: Beim Hochfahren startete der Motor-Container vor der pib-API (Container `flask-app`). Seine
+  Programme `relay_control` (Relais für die Motorspannung), `motor_control` (Bewegungsbefehle) und
+  `rgb_button_control` holen beim Start die Platinen-IDs von der API, bekamen „Connection refused“ und
+  stürzten ab („failed to load bricklets from pib-api“). Neu gestartet wurde nur `motor_current`.
+- Prüfen: `docker logs --since 3m pib-backend-ros-motors-1 2>&1 | grep -iE "error|died|RELAY_CONTROL"`
+- Lösung: `docker restart pib-backend-ros-motors-1` (wenn die API läuft). Danach „Now Running
+  RELAY_CONTROL“. Die Meldung „0 adapters, 0 servo names mapped“ betrifft nur die Feetech-Motoren des
+  pib 5 und ist beim pib 4 normal.
+
+### 6. Was sich für eigene Programme ändert (v0.6.0 → v0.7.19)
 
 - `/apply_joint_trajectory` erwartet **Radiant** statt Hundertstel Grad.
 - Eine Nachricht kann alle Gelenke enthalten (Standard-`JointTrajectory`); die Antwort meldet jeden
