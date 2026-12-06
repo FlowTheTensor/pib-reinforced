@@ -17,10 +17,10 @@ Ergebnis: messung_<datum>_<seite>/messung.json (Cerebra-Winkel + Markerlage je H
 Die Auswertung (Nullpunkte der Gelenke, Lage der Kamera) folgt am PC.
 
 Den isento-Kamera-Container hält das Skript selbst an und startet ihn am Ende wieder (--container).
-NOT-AUS: Enter im Terminal oder der rote Knopf im Livebild (http://pib.local:8080). Dann schickt das
+NOT-HALT: Enter im Terminal oder der rote Knopf im Livebild (http://pib.local:8080). Dann schickt das
 Skript keinen einzigen Befehl mehr – pib bleibt stehen, wo er gerade ist (eine schon laufende Servo-
 bewegung endet noch, < 1 s). Strg+C dagegen bricht ab und fährt pib zurück in die Grundpose.
-Der echte Not-Halt bleibt der Schalter der Stromversorgung.
+Nicht verwechseln: Ein Not-Halt (Netzstecker ziehen) macht die Motoren stromlos – dann fallen die Arme.
 
 Aufruf:
   python kalibrierung_aufnehmen.py                 # beide Arme + beide zugleich, automatisch nacheinander
@@ -58,25 +58,25 @@ SEITEN = {
 KOPF = {"turn_head_motor": 0, "tilt_forward_motor": 0}
 
 
-class NotAus(Exception):
-    """Not-Aus ausgelöst: keine Befehle mehr an pib."""
+class NotHalt(Exception):
+    """Not-Halt ausgelöst: keine Befehle mehr an pib."""
 
 
-def not_aus_pruefen(sekunden=0.0):
-    """Wartet (höchstens `sekunden`) und bricht sofort ab, wenn der Not-Aus gedrückt wurde."""
-    if ml.not_aus.wait(sekunden) if sekunden > 0 else ml.not_aus.is_set():
-        raise NotAus()
+def not_halt_pruefen(sekunden=0.0):
+    """Wartet (höchstens `sekunden`) und bricht sofort ab, wenn der Not-Halt gedrückt wurde."""
+    if ml.not_halt.wait(sekunden) if sekunden > 0 else ml.not_halt.is_set():
+        raise NotHalt()
 
 
-def not_aus_terminal():
-    """Hintergrund-Thread: Enter im Terminal (auch über SSH) löst den Not-Aus aus."""
+def not_halt_terminal():
+    """Hintergrund-Thread: Enter im Terminal (auch über SSH) löst den Not-Halt aus."""
     def lauschen():
         try:
             input()
         except EOFError:
             return
-        ml.not_aus.set()
-        print("\n!!! NOT-AUS (Enter) – keine Befehle mehr")
+        ml.not_halt.set()
+        print("\n!!! NOT-HALT (Enter) – keine Befehle mehr")
     threading.Thread(target=lauschen, daemon=True).start()
 # Kopfsuche: ist der Marker nicht im Bild, probiert pib diese Kopfstellungen (Grad, relativ zur
 # geplanten, in dieser Reihenfolge).
@@ -138,7 +138,7 @@ class Arm:
         if not self.sanft:
             self.senden({m: b for m, (a, b) in bewegt.items()})
             self.jetzt = ziel
-            not_aus_pruefen(0.25 + weg / self.SERVO_GRAD_JE_S)          # bis die Servos ungefähr da sind
+            not_halt_pruefen(0.25 + weg / self.SERVO_GRAD_JE_S)          # bis die Servos ungefähr da sind
             return
         # Minimum-Jerk ist in der Mitte 1,875-mal so schnell wie im Schnitt
         dauer = dauer or max(1.0, 1.875 * weg / self.tempo)
@@ -155,7 +155,7 @@ class Arm:
             self.senden(zwischen)
             rest = t0 + k * self.takt - time.time()                   # fester Takt, unabhängig vom Senden
             if rest > 0:
-                not_aus_pruefen(rest)
+                not_halt_pruefen(rest)
         self.jetzt = ziel
         for _ in range(50):                                            # letzte Antworten abwarten (max. 1 s)
             if self.offen == 0:
@@ -163,7 +163,7 @@ class Arm:
             time.sleep(0.02)
 
     def senden(self, pose):
-        not_aus_pruefen()
+        not_halt_pruefen()
         for motor, grad in pose.items():
             wert = np.radians(grad) if self.einheit == "rad" else round(grad * 100)
             anfrage = roslibpy.ServiceRequest({"joint_trajectory": {
@@ -324,7 +324,7 @@ def kopf_suchen(arm, kamera, marker_id, seite):
         ziel = {"turn_head_motor": float(np.clip(start["turn_head_motor"] + dreh, -KOPF_GRENZE, KOPF_GRENZE)),
                 "tilt_forward_motor": float(np.clip(start["tilt_forward_motor"] + neig, *KOPF_NEIGEN))}
         arm.fahren(ziel)
-        not_aus_pruefen(KOPF_BERUHIGEN)
+        not_halt_pruefen(KOPF_BERUHIGEN)
         if kamera.sieht(marker_id):
             print(f"  Marker gefunden mit Kopf {ziel}")
             return (dreh, neig)
@@ -359,7 +359,7 @@ def zentrieren(arm, kamera, marker_id, versuche=4):
             break                                     # Kopf am Anschlag: besser geht es nicht
         zurueck = {m: arm.jetzt[m] for m in KOPF}
         arm.fahren(ziel)
-        not_aus_pruefen(KOPF_BERUHIGEN)
+        not_halt_pruefen(KOPF_BERUHIGEN)
         f = kamera.fund(marker_id)
         nachher = dict(zip(KOPF, map(abs, blickwinkel(f)))) if f is not None else None
         falsch = [m for m in KOPF if abs(bewegt[m]) >= 3 and (nachher is None or nachher[m] > vorher[m] + 1)]
@@ -368,7 +368,7 @@ def zentrieren(arm, kamera, marker_id, versuche=4):
                 ZENTRIER_RICHTUNG[m] *= -1
                 print(f"  {m}: Richtung fürs Zentrieren umgedreht")
             arm.fahren(zurueck)                       # zurück und mit der neuen Richtung noch mal
-            not_aus_pruefen(KOPF_BERUHIGEN)
+            not_halt_pruefen(KOPF_BERUHIGEN)
             f = kamera.fund(marker_id)
             continue
         gesamt[0] += bewegt["turn_head_motor"]
@@ -399,7 +399,7 @@ def main():
     a.add_argument("--einheit", choices=["rad", "centi"], default="centi",
                    help="centi = Hundertstel Grad (pib-backend des Nutzers), rad = pib-backend ab Okt. 2026")
     a.add_argument("--schrittweise", action="store_true",
-                   help="vor jeder Haltung Enter drücken (dann Not-Aus nur über das Livebild)")
+                   help="vor jeder Haltung Enter drücken (dann Not-Halt nur über das Livebild)")
     a.add_argument("--pause", type=float, default=0.5, help="Sekunden Pause zwischen zwei Haltungen")
     a.add_argument("--warten", type=float, default=3.0,
                    help="höchstens so viele Sekunden warten, bis der Arm ausgeschwungen ist (meist kürzer)")
@@ -426,7 +426,7 @@ def main():
     bilder, K, D = ml.kamera_quelle(args.fokus)
     threading.Thread(target=ThreadingHTTPServer(("", 8080), ml.Ansicht).serve_forever, daemon=True).start()
     kamera = Kamera(bilder, K, D)
-    ml.not_aus_knopf = True                              # roter Knopf im Livebild
+    ml.not_halt_knopf = True                              # roter Knopf im Livebild
     print("Livebild: http://<pi-adresse>:8080   Augen, die der Hand folgen: "
           "http://<pi-adresse>:8000/augen/?quelle=http://<pi-adresse>:8080/gesicht.json")
     print("Erwartete Grundpose in Cerebra (beide Arme):")
@@ -437,8 +437,8 @@ def main():
               sanft=args.sanft)
 
     if not args.schrittweise:
-        not_aus_terminal()
-        print("\n>>> NOT-AUS: Enter drücken (oder roter Knopf im Livebild). Strg+C = abbrechen + Grundpose <<<\n")
+        not_halt_terminal()
+        print("\n>>> NOT-HALT: Enter drücken (oder roter Knopf im Livebild). Strg+C = abbrechen + Grundpose <<<\n")
     stempel = datetime.now().strftime("%Y%m%d_%H%M")
     ordner = os.path.join(HIER, f"messung_{stempel}_{args.seite}")
     os.makedirs(ordner, exist_ok=True)
@@ -482,7 +482,7 @@ def main():
                         print("  übersprungen")
                         continue
                 else:
-                    not_aus_pruefen(args.pause)
+                    not_halt_pruefen(args.pause)
                 t_start = time.time()
                 arm.fahren({**pose, **kopf_ziel})          # Arm(e) und Kopf gleichzeitig
                 erster = SEITEN[seiten[0]]["marker_id"]
@@ -523,18 +523,18 @@ def main():
             if abschnitt != "beide":
                 print(f"  {dict(rechts='rechter', links='linker')[abschnitt].capitalize()} Arm zurück in die Grundpose")
                 arm.fahren({**SEITEN[abschnitt]["grundpose"], **KOPF})
-    except NotAus:
-        print("NOT-AUS: pib bleibt so stehen. Arme in Cerebra (oder per Hand bei abgeschalteter Spannung) "
+    except NotHalt:
+        print("NOT-HALT: pib bleibt so stehen. Arme in Cerebra (oder per Hand bei abgeschalteter Spannung) "
               "zurückstellen.")
     except KeyboardInterrupt:
         print("\nAbgebrochen.")
     finally:
-        if not ml.not_aus.is_set():
+        if not ml.not_halt.is_set():
             print("Zurück in die Grundpose.")
             try:
                 arm.fahren({**grundpose, **KOPF})
-            except NotAus:
-                print("NOT-AUS: pib bleibt so stehen.")
+            except NotHalt:
+                print("NOT-HALT: pib bleibt so stehen.")
             time.sleep(1)
         kamera.aufnahme_beenden()
         arm.ros.terminate()

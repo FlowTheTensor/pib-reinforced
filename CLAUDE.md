@@ -262,10 +262,13 @@ Bewegungen werden in Webots per RL gelernt und dann auf den echten pib übertrag
   voller „Timeout“ bei /apply_joint_trajectory → pib-backend schafft die 10-Hz-Zwischenziele nicht. Links lange
   Kopfsuchen. Jetzt: je Motor EIN Befehl wie Cerebra (Wartezeit 0,25 s + Weg/200°/s, `--sanft` = alt), ohne Marker
   sofort Kopfsuche (zur Arm-Seite zuerst, 0,5 s je Probe), gefundener Kopfversatz je Seite gemerkt. Ablauf automatisch,
-  0,5 s Pause (`--pause`), `--schrittweise` = alte Nachfrage. Not-Aus: Enter im Terminal oder roter Knopf im Livebild
-  (POST /notaus, `ml.not_aus`) → keine Befehle mehr, keine Rückfahrt; Strg+C = Abbruch + Grundpose. depthai-Absturz am
+  0,5 s Pause (`--pause`), `--schrittweise` = alte Nachfrage. Not-Halt: Enter im Terminal oder roter Knopf im Livebild
+  (POST /nothalt, `ml.not_halt`) → keine Befehle mehr, keine Rückfahrt; Strg+C = Abbruch + Grundpose. depthai-Absturz am
   Ende des Laufs (MessageQueue closed, Crashdump) – beobachten.
-- Test am echten pib (05.12.2026 16:28): Not-Aus funktioniert. Kopfsuche zu schnell für die Markererkennung (Kopf
+- Begriffe (Nutzer, 06.12.): unser Knopf = **Not-Halt** (keine Befehle mehr, Motoren halten Stellung); **Not-Aus** =
+  Strom weg (Netzstecker), Arme krachen herunter. pib 4 Edu hat keinen eigenen Servo-Schalter. Umbenannt: `ml.not_halt`,
+  POST /nothalt, `NotHalt`, Knopf „NOT-HALT“.
+- Test am echten pib (05.12.2026 16:28): Not-Halt funktioniert. Kopfsuche zu schnell für die Markererkennung (Kopf
   schwenkte weiter, bevor ein Bild ausgewertet war) → `Kamera.sieht` zählt Bilder statt Sekunden (2 verwerfen, dann
   4 prüfen; nach der Armfahrt 6), dazu 0,4 s Ausschwingen je Suchschritt (`KOPF_BERUHIGEN`).
   Nutzer: Marker am Bildrand reicht nicht (geht bei kleiner Bewegung verloren) → `zentrieren()`: Kopf holt Marker auf

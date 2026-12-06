@@ -119,11 +119,11 @@ prüfen – so passt die Suche zur Geschwindigkeit der Markererkennung), wie wei
    `scp pib@<pi-adresse>:~/pib-reinforced/kamera/messung_*/kamera.mp4 .`
    Die tatsächliche Kopfstellung wird je Haltung mitgespeichert und eingerechnet.
 3. Die Haltungen laufen automatisch nacheinander, 0,5 s Pause dazwischen (`--pause`). Danebenstehen!
-   **Not-Aus:** Enter im Terminal oder der rote Knopf im Livebild → kein einziger Befehl mehr, pib bleibt
+   **Not-Halt:** Enter im Terminal oder der rote Knopf im Livebild → kein einziger Befehl mehr, pib bleibt
    stehen, wo er ist (eine gerade laufende Servobewegung endet noch, unter 1 s). Danach in Cerebra
-   zurückstellen. Strg+C bricht dagegen ab und fährt zurück in die Grundpose. Der echte Not-Halt bleibt
-   der Stromschalter. Mit `--schrittweise` fragt das Skript wie früher vor jeder Haltung nach
-   (Enter = anfahren, `s` = überspringen, `q` = abbrechen; Not-Aus dann nur über das Livebild).
+   zurückstellen. Strg+C bricht dagegen ab und fährt zurück in die Grundpose. Nicht verwechseln mit einem
+   Not-Halt (Netzstecker ziehen): Dann sind die Motoren stromlos und die Arme fallen herunter. Mit `--schrittweise` fragt das Skript wie früher vor jeder Haltung nach
+   (Enter = anfahren, `s` = überspringen, `q` = abbrechen; Not-Halt dann nur über das Livebild).
 4. Livebild nebenbei: `http://pib.local:8080`. Pibs Augen schauen dabei auf die Hand, wenn sie mit
    `augen/kiosk_einrichten.sh` eingerichtet sind (starten dann beim Hochfahren von selbst).
    Tipp für SSH: In `tmux` starten (`tmux new -s kal`), dann läuft die Kalibrierung weiter, auch wenn die

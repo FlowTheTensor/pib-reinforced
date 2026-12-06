@@ -129,11 +129,11 @@ def test_quelle():
 letztes_jpeg = b""
 letzte_funde = []
 blickziel = {"gesicht": None, "zeit": 0.0}     # für die Augen auf pibs Bildschirm (augen/?quelle=…/gesicht.json)
-not_aus = threading.Event()   # wird von /notaus gesetzt; kalibrierung_aufnehmen.py hört darauf
-not_aus_knopf = False         # True: Livebild zeigt einen roten Not-Aus-Knopf (nur wenn sich etwas bewegt)
-KNOPF = """<button onclick="fetch('/notaus',{method:'POST'}).then(()=>this.textContent='NOT-AUS AUSGELÖST')"
+not_halt = threading.Event()   # wird von /nothalt gesetzt; kalibrierung_aufnehmen.py hört darauf
+not_halt_knopf = False         # True: Livebild zeigt einen roten Not-Halt-Knopf (nur wenn sich etwas bewegt)
+KNOPF = """<button onclick="fetch('/nothalt',{method:'POST'}).then(()=>this.textContent='NOT-HALT AUSGELÖST')"
  style="position:fixed;top:12px;right:12px;padding:28px 36px;font:bold 26px system-ui;color:#fff;
- background:#c8102e;border:4px solid #fff;border-radius:50%;box-shadow:0 0 20px #000">NOT-AUS</button>"""
+ background:#c8102e;border:4px solid #fff;border-radius:50%;box-shadow:0 0 20px #000">NOT-HALT</button>"""
 SEITE = """<!doctype html><html lang="de"><meta charset="utf-8"><title>pib Kamera</title>
 <body style="margin:0;background:#111;color:#eee;font:14px system-ui">
 <img src="/stream.mjpg" style="max-width:100%;display:block">
@@ -164,7 +164,7 @@ class Ansicht(BaseHTTPRequestHandler):
         elif self.path.startswith("/pose.json"):
             inhalt, typ = json.dumps(letzte_funde).encode(), "application/json"
         else:
-            seite = SEITE.replace("<!--KNOPF-->", KNOPF if not_aus_knopf else "")
+            seite = SEITE.replace("<!--KNOPF-->", KNOPF if not_halt_knopf else "")
             inhalt, typ = seite.encode(), "text/html; charset=utf-8"
         self.send_response(200)
         self.send_header("Content-Type", typ)
@@ -174,9 +174,9 @@ class Ansicht(BaseHTTPRequestHandler):
 
 
     def do_POST(self):
-        if self.path.startswith("/notaus") and not_aus_knopf:
-            not_aus.set()
-            print("\n!!! NOT-AUS über das Livebild ausgelöst")
+        if self.path.startswith("/nothalt") and not_halt_knopf:
+            not_halt.set()
+            print("\n!!! NOT-HALT über das Livebild ausgelöst")
         self.send_response(200)
         self.send_header("Access-Control-Allow-Origin", "*")
         self.end_headers()

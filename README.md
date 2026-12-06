@@ -209,7 +209,7 @@ cd kamera && python kalibrierung_aufnehmen.py
 Das Skript zeigt zuerst die erwartete Grundpose beider Arme – mit Cerebra vergleichen, dann Enter. Danach
 fährt pib erst den rechten, dann den linken Arm durch je 15 Haltungen und zum Schluss 4 Haltungen mit
 beiden Händen vor der Kamera – automatisch, mit 0,5 s Pause zwischen den Haltungen (rund 3–4 Minuten).
-**Not-Aus:** Enter im Terminal oder der rote Knopf im Livebild – pib bleibt sofort stehen. Den
+**Not-Halt:** Enter im Terminal oder der rote Knopf im Livebild – pib bleibt sofort stehen. Den
 Kamera-Container hält es selbst an und startet ihn am Ende wieder, die Augen schauen dabei auf die Hand,
 das Livebild gibt es unter `http://pib.local:8080`. Auswertung auf dem PC:
 
