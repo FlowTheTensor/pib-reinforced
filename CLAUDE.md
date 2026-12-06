@@ -315,6 +315,10 @@ Bewegungen werden in Webots per RL gelernt und dann auf den echten pib übertrag
   1 Punkt mit allen Positionen, time 0; cerebra `fromMotorPositions`). v0.7.19 lehnt Legacy-Zip (N Namen/N Punkte) ab,
   Einzelmotor-Nachrichten gehen. kalibrierung_aufnehmen `Arm.senden` schickt bei rad jetzt so (eine Anfrage je Haltung),
   centi weiter je Motor. Ablehnungen werden je Motor (results: error_code/detail) gemeldet. fahren_gestaffelt bleibt.
+- Viewer liest jetzt `/joint_states` (sensor_msgs/JointState, rad, throttle 100 ms) wie Cerebras 3D-Ansicht
+  (cerebra robot-3d: jointStatesReceiver$ + Telemetrie, Modell aus /api/robot-model = pib 5). Übernimmt nur Änderungen
+  > 0,2°, nicht während Senden/Ziehen; /joint_trajectory weiter mit. Getestet mit Playwright + Fake-rosbridge (Port 9093).
+  Nutzer fragte „MQTT?“ → nein, ROS-2-Topic (DDS), im Browser über rosbridge-WebSocket.
 - Tempo der Servos regelt die Tinkerforge-Platine (velocity/acceleration/deceleration je Motor in Cerebra,
   set_motion_configuration); 10-Hz-Zwischenziele starteten die Rampe jedes Mal neu → Ruckeln.
 

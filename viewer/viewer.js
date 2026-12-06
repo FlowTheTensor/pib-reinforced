@@ -774,7 +774,8 @@ function gesichtAktualisieren() {
 }
 
 // ------------------------------------------------------------------ 4. rosbridge
-let ros = null, dienst = null, thema = null, sendetGerade = false;
+let ros = null, dienst = null, thema = null, zustandsThema = null, sendetGerade = false;
+const letzterStand = {};   // zuletzt aus /joint_states übernommene Winkel (Cerebra-Grad) je Motor
 
 function protokoll(richtung, text) {
   const p = $("protokoll");
@@ -877,6 +878,27 @@ function empfangen(msg) {
   });
 }
 
+// /joint_states (pib-backend ab v0.7): das Backend meldet laufend die Stellung ALLER Gelenke, in Radiant –
+// egal ob Cerebra, unsere Kalibrierung oder ein Programm sie befohlen hat. So macht es auch isentos
+// 3D-Ansicht in Cerebra. Achtung: Es sind die befohlenen Stellungen (die Tinkerforge-Servos melden ihre
+// echte Lage nicht zurück) – Durchhang sieht man hier also nicht.
+// Übernommen wird nur, was sich seit der letzten Meldung geändert hat: So bleiben eigene, noch nicht
+// gesendete Reglerstellungen stehen, bis sich pib wirklich bewegt.
+function zustandEmpfangen(msg) {
+  if (!$("mitlesen").checked || sendetGerade || zieh) return;
+  const namen = msg.name ?? [], werte = msg.position ?? [];
+  namen.forEach((motor, i) => {
+    if (!zuordnung.motoren[motor] || werte[i] === undefined || !Number.isFinite(werte[i])) return;
+    const grad = werte[i] / GRAD;                       // /joint_states ist immer Radiant
+    if (letzterStand[motor] !== undefined && Math.abs(letzterStand[motor] - grad) < 0.2) return;
+    const erstes = letzterStand[motor] === undefined;
+    letzterStand[motor] = grad;
+    gesendet[motor] = grad;
+    motorSetzen(motor, grad);
+    if (!erstes) protokoll("ein", `/joint_states ${motor} = ${grad.toFixed(1)}°`);
+  });
+}
+
 function verbinden() {
   const url = $("url").value.trim();
   if (HTTPS && !/^wss:|^ws:\/\/(localhost|127\.0\.0\.1)[:/]/.test(url)) {
@@ -890,6 +912,9 @@ function verbinden() {
     status(`verbunden mit ${url}`, true);
     thema = new ROSLIB.Topic({ ros, name: "/joint_trajectory", messageType: "trajectory_msgs/JointTrajectory" });
     thema.subscribe(empfangen);
+    zustandsThema = new ROSLIB.Topic({ ros, name: "/joint_states", messageType: "sensor_msgs/JointState",
+                                       throttle_rate: 100 });   // höchstens 10 Meldungen je Sekunde
+    zustandsThema.subscribe(zustandEmpfangen);
     dienst = new ROSLIB.Service({ ros, name: "/apply_joint_trajectory", serviceType: "datatypes/ApplyJointTrajectory" });
     protokoll("ein", `verbunden (${$("ziel").selectedOptions[0].text})`);
   });
@@ -899,6 +924,7 @@ function verbinden() {
 
 function trennen() {
   if (thema) thema.unsubscribe();
+  if (zustandsThema) zustandsThema.unsubscribe();
   const r = ros; ros = null; r?.close();
   status("nicht verbunden", false);
 }

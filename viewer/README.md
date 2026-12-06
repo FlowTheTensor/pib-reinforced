@@ -104,17 +104,21 @@ gleiche Pose am echten pib und im Zwilling.
 4. **Automatisch senden** schickt die Pose nach jedem Loslassen der Maus bzw. eines Reglers
    (Sicherheitsabfrage). Bequem, aber erst nutzen, wenn man dem Modell vertraut.
 
-Wichtig: Der Viewer weiß nicht, wo pib wirklich steht. Er nimmt beim Laden an, dass pib in der
-**Grundpose** steht, und merkt sich danach, was er gesendet hat. Mit **Mitlesen** übernimmt er
-außerdem, was Cerebra oder andere Programme schicken. Hat jemand pib anders bewegt, zuerst
-„Grundpose“ wählen und senden.
+Wo steht pib gerade? Mit **Mitlesen** (Standard: an) abonniert der Viewer das ROS-2-Topic
+`/joint_states` (pib-backend ab v0.7). Darauf meldet das Backend laufend die Stellung aller Gelenke in
+Radiant – egal ob Cerebra, unsere Kalibrierung oder ein Programm sie befohlen hat. Genauso macht es
+isentos 3D-Ansicht in Cerebra. Übernommen wird nur, was sich ändert; eigene, noch nicht gesendete
+Reglerstellungen bleiben so lange stehen. Grenze: Es sind die **befohlenen** Winkel – die Tinkerforge-
+Servos des pib 4 melden ihre echte Lage nicht zurück, Durchhang sieht man also nicht (dafür gibt es die
+Kamera-Kalibrierung). Ohne Mitlesen oder mit altem Backend nimmt der Viewer beim Laden die **Grundpose**
+an und merkt sich, was er selbst gesendet hat.
 
 Die Kollisionsprüfung ist eine Näherung: Rumpf und Kopf als Quader mit 1 cm Rand, nur Ellbogen,
 Unterarm und Hand werden geprüft (nicht Finger, nicht Arm gegen Arm). Der echte Arm weicht vom
 Modell um 1–3 cm ab (Kalibrierung, schwacher Schulter-Servo) – also Abstand lassen.
 
-**Mitlesen** zeigt Bewegungen, die andere auslösen (Cerebra, pib-sdk-Skripte), sobald das
-pib-backend sie auf `/joint_trajectory` meldet. Das Protokoll unten listet jede Nachricht.
+Zusätzlich liest der Viewer weiter `/joint_trajectory` mit (ältere Backends melden Befehle nur dort).
+Das Protokoll unten listet die Änderungen.
 
 ## Viewer auf dem pib laufen lassen
 
