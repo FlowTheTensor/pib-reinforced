@@ -129,6 +129,15 @@ def test_quelle():
 letztes_jpeg = b""
 letzte_funde = []
 blickziel = {"gesicht": None, "zeit": 0.0}     # für die Augen auf pibs Bildschirm (augen/?quelle=…/gesicht.json)
+# Stimmung der Augen (augen/lider.js), z. B. von kalibrierung_aufnehmen.py gesetzt; None = Augen-Seite entscheidet
+stimmung = {"name": None, "bis": 0.0}
+
+
+def stimmung_setzen(name, sekunden=None):
+    """Augen schauen `name` (erstaunt, skeptisch, angestrengt, …) – für `sekunden` oder bis zur nächsten Änderung."""
+    stimmung.update(name=name, bis=time.time() + sekunden if sekunden else float("inf"))
+
+
 not_halt = threading.Event()   # wird von /nothalt gesetzt; kalibrierung_aufnehmen.py hört darauf
 not_halt_knopf = False         # True: Livebild zeigt einen roten Not-Halt-Knopf (nur wenn sich etwas bewegt)
 KNOPF = """<button onclick="fetch('/nothalt',{method:'POST'}).then(()=>this.textContent='NOT-HALT AUSGELÖST')"
@@ -160,7 +169,8 @@ class Ansicht(BaseHTTPRequestHandler):
                 return
         if self.path.startswith("/gesicht.json"):        # Augen schauen auf die zuletzt gesehene Hand
             g = blickziel["gesicht"] if time.time() - blickziel["zeit"] < 2.0 else None
-            inhalt, typ = json.dumps({"gesicht": g}).encode(), "application/json"
+            st = stimmung["name"] if time.time() < stimmung["bis"] else None
+            inhalt, typ = json.dumps({"gesicht": g, "stimmung": st}).encode(), "application/json"
         elif self.path.startswith("/pose.json"):
             inhalt, typ = json.dumps(letzte_funde).encode(), "application/json"
         else:

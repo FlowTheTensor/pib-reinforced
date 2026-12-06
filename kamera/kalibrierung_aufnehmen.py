@@ -31,6 +31,7 @@ Benötigt zusätzlich: pip install roslibpy
 """
 import argparse
 import json
+import random
 import os
 import threading
 import time
@@ -526,6 +527,9 @@ def main():
         json.dump(ergebnis, open(os.path.join(ordner, "messung.json"), "w"), indent=1)
 
     sprecher = Sprecher(arm.ros, an=not args.stumm, stimme=args.stimme)
+    # Mimik auf pibs Bildschirm (augen/ holt sie über /gesicht.json): beim Fahren und Suchen manchmal
+    # angestrengt, Hand gefunden → erstaunt, Hand nicht gesehen → skeptisch
+    mimik = ml.stimmung_setzen
     try:
         sprecher.sagen("Ich beginne mit der Kalibrierung.")
         print("Kopf gerade …")
@@ -558,6 +562,7 @@ def main():
                 else:
                     not_halt_pruefen(args.pause)
                 sprecher.sagen(f"Haltung {nr}.")
+                mimik("angestrengt" if random.random() < 0.5 else None)   # nur manchmal, sonst wirkt es gespielt
                 t_start = time.time()
                 if abschnitt == "beide":
                     fahren_gestaffelt(arm, pose, kopf_ziel)   # Arme nacheinander, sonst bricht die Spannung ein
@@ -567,6 +572,7 @@ def main():
                 if abschnitt != "beide" and not args.ohne_kopfsuche and not kamera.sieht(erster, bilder=6):
                     # Marker nicht im Bild: nicht erst lange warten, sondern gleich mit dem Kopf suchen
                     sprecher.sagen("Ich suche meine Hand.")
+                    mimik("angestrengt")
                     gefunden = kopf_suchen(arm, kamera, erster, abschnitt)
                     if gefunden:                              # merken: nächste Haltung dieser Seite gleich so
                         alt = kopf_versatz[abschnitt] or (0, 0)
@@ -591,10 +597,12 @@ def main():
                     if m is None:
                         print(f"  Marker {seite} nicht gesehen")
                         sprecher.sagen(f"Ich sehe meine {hand} Hand nicht.")
+                        mimik("skeptisch", 3)
                         continue
                     gesehen += 1
                     if abschnitt != "beide":
                         sprecher.sagen("Hand gefunden.")
+                        mimik("erstaunt", 2.5)
                     print(f"  Marker {seite} bei {np.round(np.array(m['tvec_mm']) / 10, 1)} cm, "
                           f"Streuung {m['streuung_mm']} mm")
                     speichern(seite, pose, m, zugleich=nr if abschnitt == "beide" else None)
@@ -603,12 +611,14 @@ def main():
                     if gesehen == 2:
                         print("  beide Marker gleichzeitig im Bild ✓")
                         sprecher.sagen("Beide Hände gefunden.")
+                        mimik("erstaunt", 2.5)
                     fahren_gestaffelt(arm, grundpose, KOPF)   # jedes Mal über die Grundpose, Arme nacheinander
             if abschnitt != "beide":
                 print(f"  {dict(rechts='rechter', links='linker')[abschnitt].capitalize()} Arm zurück in die Grundpose")
                 arm.fahren({**SEITEN[abschnitt]["grundpose"], **KOPF})
     except NotHalt:
         sprecher.sagen("Not-Halt. Ich bleibe stehen.")
+        mimik("erstaunt", 4)
         print("NOT-HALT: pib bleibt so stehen. Arme in Cerebra (oder per Hand bei abgeschalteter Spannung) "
               "zurückstellen.")
     except KeyboardInterrupt:
@@ -622,6 +632,7 @@ def main():
                 print("NOT-HALT: pib bleibt so stehen.")
             time.sleep(1)
         sprecher.sagen(f"Fertig. Ich habe {len(ergebnis['messungen'])} Messungen.")
+        ml.stimmung_setzen("freundlich", 5)
         time.sleep(1)   # damit die letzte Ansage noch rausgeht, bevor die Verbindung schließt
         kamera.aufnahme_beenden()
         arm.ros.terminate()

@@ -52,6 +52,7 @@ export const STIMMUNGEN = {
   muede:      { oben: [0.02, 0.02], unten: [-0.72, -0.72], neigung: 0.05 },
   skeptisch:  { oben: [0.12, 0.45], unten: [-0.62, -0.70], neigung: 0.18 },
   erstaunt:   { oben: [0.66, 0.66], unten: [-0.86, -0.86], neigung: 0 },
+  angestrengt:{ oben: [0.16, 0.16], unten: [-0.42, -0.42], neigung: -0.22 }, // zusammengekniffen, innen tiefer
 };
 
 export const neuesLid = () => ({ oben: 0.42, unten: -0.78, neigung: 0 });

@@ -177,6 +177,10 @@ Bewegungen werden in Webots per RL gelernt und dann auf den echten pib übertrag
   Seit 06.12. abends dieselben Lider/Stimmungen wie augen/: gemeinsames Modul `augen/lider.js` (lidMaterial, STIMMUNGEN,
   blinzler, liderNachfuehren), im Viewer mit Tiefentest (Arm vor dem Gesicht verdeckt die Lider), Auswahl #augenStimmung,
   Iris läuft ins Weiß aus, dunkler Rand entfernt. Mit Playwright-Screenshots geprüft.
+- Mimik bei der Kalibrierung (Nutzerwunsch 06.12.): neue Stimmung „angestrengt“; marker_live `stimmung_setzen(name, sek)` →
+  `/gesicht.json` {"stimmung"}; augen.js übernimmt die Vorgabe einer erreichbaren Quelle (Vorrang vor Einstellung).
+  kalibrierung_aufnehmen: Haltung anfahren 50 % angestrengt, Kopfsuche angestrengt, gefunden erstaunt 2,5 s, nicht gesehen
+  skeptisch 3 s, Not-Halt erstaunt, Ende freundlich. Kette Server→Augen mit Playwright getestet, am echten pib nicht.
 
 ## Kamera (03.12.2026)
 

@@ -142,6 +142,7 @@ const einst = {
 };
 
 // Stimmungen (Lidhöhen je Stimmung): siehe lider.js
+let stimmungVorgabe = null;          // von einer Quelle vorgegeben (hat Vorrang)
 let stimmung = STIMMUNGEN[PARAM.get("stimmung")] ? PARAM.get("stimmung") : "neutral";
 function stimmungSetzen(name) {
   if (!STIMMUNGEN[name]) return;
@@ -178,7 +179,7 @@ function einstellungenUmschalten() {
 window.addEventListener("keydown", (e) => {
   if (e.key === "e" || e.key === "E") einstellungenUmschalten();
   if (e.key === "b" || e.key === "B") blinzeln();
-  const nr = "12345".indexOf(e.key);
+  const nr = "123456".indexOf(e.key);
   if (nr >= 0) stimmungSetzen(Object.keys(STIMMUNGEN)[nr]);
   if (e.key === "f" || e.key === "F") document.documentElement.requestFullscreen?.();
 });
@@ -210,8 +211,11 @@ window.addEventListener("pointermove", (e) => {
 const QUELLEN = (PARAM.get("quelle") || "").split(",").map((q) => q.trim()).filter(Boolean);
 async function abfragen(url) {
   const antwort = await fetch(url, { cache: "no-store", signal: AbortSignal.timeout(500) });
-  return (await antwort.json()).gesicht;
+  const daten = await antwort.json();
+  if (daten.stimmung !== undefined) quellenStimmung.set(url, daten.stimmung);   // z. B. während der Kalibrierung
+  return daten.gesicht;
 }
+const quellenStimmung = new Map();   // Stimmung je Quelle (null = keine Vorgabe)
 async function quelleAbfragen() {
   const ergebnisse = await Promise.allSettled(QUELLEN.map(abfragen));
   const i = ergebnisse.findIndex((e) => e.status === "fulfilled" && e.value);
@@ -220,6 +224,9 @@ async function quelleAbfragen() {
   $("status").textContent = g ? `Gesichtsquelle: ${QUELLEN[i]} – erkannt`
     : `Gesichtsquellen: ${erreichbar} von ${QUELLEN.length} erreichbar – niemand zu sehen`;
   quelleAktiv = !!g;
+  // Gibt eine erreichbare Quelle eine Stimmung vor, gilt sie; sonst die eingestellte
+  const vorgabe = QUELLEN.map((q, k) => ergebnisse[k].status === "fulfilled" && quellenStimmung.get(q)).find((v) => v && STIMMUNGEN[v]);
+  stimmungVorgabe = vorgabe || null;
   if (g) {
     const abstand = (g.abstand_m ?? 1.2) * PRO_METER;
     // Die Kamera schaut in dieselbe Richtung wie der Bildschirm: rechts im Kamerabild
@@ -283,7 +290,7 @@ function bild(jetzt) {
     a.pupille.scale.set(pupille / 0.42, pupille / 0.42, 1);   // nur in der Fläche verändern
 
     // Lider: Stimmung + Blickrichtung (Blick nach oben hebt die Lider, nach unten senkt sie) + Blinzeln
-    liderNachfuehren(a.lider.material, a.lid, stimmung, augen.indexOf(a), -e.x, offen, dt);   // -e.x > 0: Blick nach oben
+    liderNachfuehren(a.lider.material, a.lid, stimmungVorgabe ?? stimmung, augen.indexOf(a), -e.x, offen, dt);   // -e.x > 0: Blick nach oben
   }
   renderer.render(szene, kamera);
 }

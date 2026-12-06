@@ -130,6 +130,8 @@ prüfen – so passt die Suche zur Geschwindigkeit der Markererkennung), wie wei
    (Enter = anfahren, `s` = überspringen, `q` = abbrechen; Not-Halt dann nur über das Livebild).
 4. Livebild nebenbei: `http://pib.local:8080`. Pibs Augen schauen dabei auf die Hand, wenn sie mit
    `augen/kiosk_einrichten.sh` eingerichtet sind (starten dann beim Hochfahren von selbst).
+   Dazu Mimik: beim Fahren und Suchen manchmal angestrengt, Hand gefunden → erstaunt, nicht gesehen → skeptisch,
+   am Ende freundlich (Feld `stimmung` in `/gesicht.json`, gesetzt mit `marker_live.stimmung_setzen`).
    Tipp für SSH: In `tmux` starten (`tmux new -s kal`), dann läuft die Kalibrierung weiter, auch wenn die
    Verbindung abreißt; wieder verbinden mit `tmux attach -t kal`. Ohne tmux bricht das Skript beim
    Verbindungsabbruch ab, fährt in die Grundpose und startet den Kamera-Container wieder.
