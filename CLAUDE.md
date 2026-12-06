@@ -305,6 +305,12 @@ Bewegungen werden in Webots per RL gelernt und dann auf den echten pib übertrag
   Cerebras neue 3D-Ansicht nutzt pib-5-Modell (pib-3d v0.11.6) → zeigt falsche Haltung für pib 4, nur Anzeige.
 - Kamera-Container heißt seit v0.7 `pib-backend-ros-camera-1` → kamera_container.py sucht Standard "auto" (Name enthält
   ros-camera), sonst X_LINK_DEVICE_ALREADY_IN_USE.
+- Erster Lauf auf v0.7.19 (06.12. 16:52, rad, `kalibrierung/messungen/20261206_1652_beide.json`, 25 Lagen): Drehrichtungen
+  stimmen weiter – ohne die 2 verwackelten „zugleich“-Lagen Restfehler Median 12–13 mm (rechts 14, links 9 Haltungen).
+  Fehler: zentrieren() drehte ZENTRIER_RICHTUNG um, wenn der Marker nach einem Schritt kurz verloren war → Kopf neigte
+  nach oben / pendelte (links Haltung 3, 11). Jetzt: Verlust → zurück, abbrechen, nichts umdrehen; umdrehen nur bei
+  > 3° schlechter. Beide Hände zugleich: 12 Servos gleichzeitig → Spannungseinbruch, pib zuckt (OAK-Absturz am Ende
+  evtl. dadurch) → `fahren_gestaffelt` (erst rechts, dann links, dann Kopf), auch Rückfahrt in die Grundpose.
 - Tempo der Servos regelt die Tinkerforge-Platine (velocity/acceleration/deceleration je Motor in Cerebra,
   set_motion_configuration); 10-Hz-Zwischenziele starteten die Rampe jedes Mal neu → Ruckeln.
 

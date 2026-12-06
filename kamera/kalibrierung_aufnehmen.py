@@ -96,6 +96,18 @@ KOPF_BERUHIGEN = 0.4           # s: nach jedem Suchschritt warten, bis der Kopf 
 KOPF_NEIGEN = (-30, 40)        # nicht stärker nach unten: bei −40 passten die Messungen links schlecht zum Modell
 
 
+def fahren_gestaffelt(arm, pose, rest=None):
+    """Fährt erst den rechten, dann den linken Arm (danach `rest`, z. B. den Kopf). Zwölf Servos, die
+    gleichzeitig mit voller Kraft anlaufen, ziehen so viel Strom, dass die Spannung einbricht und pib
+    nur zuckt (am echten pib beobachtet, 06.12.2026)."""
+    for seite in SEITEN:
+        teil = {m: w for m, w in pose.items() if m in SEITEN[seite]["grundpose"]}
+        if teil:
+            arm.fahren(teil)
+    if rest:
+        arm.fahren(rest)
+
+
 class Arm:
     """Schickt Motorbefehle an pib – ein Motor pro Nachricht, wie der Viewer.
 
@@ -362,8 +374,16 @@ def zentrieren(arm, kamera, marker_id, versuche=4):
         not_halt_pruefen(KOPF_BERUHIGEN)
         f = kamera.fund(marker_id)
         nachher = dict(zip(KOPF, map(abs, blickwinkel(f)))) if f is not None else None
-        falsch = [m for m in KOPF if abs(bewegt[m]) >= 3 and (nachher is None or nachher[m] > vorher[m] + 1)]
-        if falsch:                                    # weiter weg oder verloren: Kopf dreht andersherum
+        if nachher is None:
+            # Marker kurz verloren (Unschärfe, Verzögerung) – das sagt nichts über die Richtung:
+            # zurück, wo er zu sehen war, und mit dem Zentrieren aufhören. Nichts umdrehen.
+            arm.fahren(zurueck)
+            not_halt_pruefen(KOPF_BERUHIGEN)
+            print("  Marker beim Zentrieren verloren – Kopf zurück")
+            break
+        # Deutlich weiter weg als vorher (> 3°) → Kopf dreht für dieses Gelenk andersherum
+        falsch = [m for m in KOPF if abs(bewegt[m]) >= 3 and nachher[m] > vorher[m] + 3]
+        if falsch:
             for m in falsch:
                 ZENTRIER_RICHTUNG[m] *= -1
                 print(f"  {m}: Richtung fürs Zentrieren umgedreht")
@@ -484,7 +504,10 @@ def main():
                 else:
                     not_halt_pruefen(args.pause)
                 t_start = time.time()
-                arm.fahren({**pose, **kopf_ziel})          # Arm(e) und Kopf gleichzeitig
+                if abschnitt == "beide":
+                    fahren_gestaffelt(arm, pose, kopf_ziel)   # Arme nacheinander, sonst bricht die Spannung ein
+                else:
+                    arm.fahren({**pose, **kopf_ziel})      # Arm und Kopf gleichzeitig
                 erster = SEITEN[seiten[0]]["marker_id"]
                 if abschnitt != "beide" and not args.ohne_kopfsuche and not kamera.sieht(erster, bilder=6):
                     # Marker nicht im Bild: nicht erst lange warten, sondern gleich mit dem Kopf suchen
@@ -519,7 +542,7 @@ def main():
                 if abschnitt == "beide":
                     if gesehen == 2:
                         print("  beide Marker gleichzeitig im Bild ✓")
-                    arm.fahren({**grundpose, **KOPF})      # Haltungen mit beiden Händen: jedes Mal über die Grundpose
+                    fahren_gestaffelt(arm, grundpose, KOPF)   # jedes Mal über die Grundpose, Arme nacheinander
             if abschnitt != "beide":
                 print(f"  {dict(rechts='rechter', links='linker')[abschnitt].capitalize()} Arm zurück in die Grundpose")
                 arm.fahren({**SEITEN[abschnitt]["grundpose"], **KOPF})
@@ -532,7 +555,7 @@ def main():
         if not ml.not_halt.is_set():
             print("Zurück in die Grundpose.")
             try:
-                arm.fahren({**grundpose, **KOPF})
+                fahren_gestaffelt(arm, grundpose, KOPF)
             except NotHalt:
                 print("NOT-HALT: pib bleibt so stehen.")
             time.sleep(1)
