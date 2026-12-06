@@ -296,6 +296,9 @@ Bewegungen werden in Webots per RL gelernt und dann auf den echten pib übertrag
   belegten Port 9090 (Projektname jetzt `pib-backend-*`); ~/.local/bin/hermes war root-eigener leerer Ordner (Docker-
   Bind seit Aug.), ~/.hermes root → Hermes/pib-sdk/MCP/Marimo „Permission denied“. Fix: multirepo-Container rm -f,
   rmdir hermes, chown -R pib ~/.local ~/.hermes, setup-pib.sh --pib4edu erneut. Nutzer war sehr frustriert (3 h).
+- Danach: Motor-Container startete vor flask-API → relay_control/motor_control tot (docker restart motors half);
+  rosbridge lief, gab aber Port 9090 nicht frei (aus dem gescheiterten Lauf) → Cerebra steuerte nichts.
+  Fix `docker compose up -d --force-recreate rosbridge-ws`. Danach fährt pib Posen aus Cerebra (06.12. 16:41).
 - Tempo der Servos regelt die Tinkerforge-Platine (velocity/acceleration/deceleration je Motor in Cerebra,
   set_motion_configuration); 10-Hz-Zwischenziele starteten die Rampe jedes Mal neu → Ruckeln.
 

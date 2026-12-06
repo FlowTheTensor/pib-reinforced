@@ -38,7 +38,8 @@ sudo chown -R pib:pib ~/.local ~/.hermes
 # 5. Einrichtung neu – UNBEDINGT mit der richtigen Variante (Standard wäre pib5edu!)
 bash ~/app/pib-backend/setup/setup-pib.sh --pib4edu
 
-# 6. Prüfen, dann neu starten
+# 6. Prüfen, dann neu starten (rosbridge muss Port 9090 freigeben, sonst steuert Cerebra nichts)
+docker port pib-backend-rosbridge-ws-1    # 9090/tcp -> 0.0.0.0:9090, sonst: docker compose up -d --force-recreate rosbridge-ws
 cat /etc/pib_hardware_variant             # pib4edu
 docker ps -a --format "{{.Names}}\t{{.Status}}"
 sudo reboot
@@ -103,7 +104,23 @@ in der alten Version so. Trotzdem in der Nähe des Schalters für die Servo-Span
   RELAY_CONTROL“. Die Meldung „0 adapters, 0 servo names mapped“ betrifft nur die Feetech-Motoren des
   pib 5 und ist beim pib 4 normal.
 
-### 6. Was sich für eigene Programme ändert (v0.6.0 → v0.7.19)
+### 6. Cerebra kann pib nicht steuern: Port 9090 (rosbridge) nicht erreichbar
+
+- Beobachtung: Schalter „motor current“ wird grau und springt nach dem Neuladen zurück; Posen fahren
+  nicht. Das Relais per Befehl direkt im Container zu schalten klappt aber:
+  `docker exec pib-backend-ros-motors-1 bash -lc "source /opt/ros/jazzy/setup.bash && source
+  /app/ros2_ws/install/setup.bash && ros2 service call /set_solid_state_relay_state
+  datatypes/srv/SetSolidStateRelay '{solid_state_relay_state: {turned_on: true}}'"`
+- Ursache: Cerebra verbindet sich aus dem Browser mit `ws://<Adresse>:9090` (rosbridge). Der
+  rosbridge-Container lief („Up“), aber Docker hatte seinen Port nicht freigegeben – er war beim ersten
+  Lauf angelegt worden, als die alte rosbridge Port 9090 noch belegte, und später ohne Portfreigabe
+  gestartet. `sudo ss -ltnp | grep 9090` zeigte nichts, vom PC: `Test-NetConnection pib.local -Port 9090`
+  → `TcpTestSucceeded : False`. Im rosbridge-Protokoll nur die Gesundheitsprüfung alle 30 s, nie ein Browser.
+- Lösung: `cd ~/app/pib-backend && docker compose up -d --force-recreate rosbridge-ws`, prüfen mit
+  `docker port pib-backend-rosbridge-ws-1` (→ `9090/tcp -> 0.0.0.0:9090`). Klemmt noch mehr: alle neu
+  anlegen mit `docker compose --profile all up -d --force-recreate`.
+
+### 7. Was sich für eigene Programme ändert (v0.6.0 → v0.7.19)
 
 - `/apply_joint_trajectory` erwartet **Radiant** statt Hundertstel Grad.
 - Eine Nachricht kann alle Gelenke enthalten (Standard-`JointTrajectory`); die Antwort meldet jeden
