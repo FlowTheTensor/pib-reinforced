@@ -49,7 +49,7 @@ cat > ~/.config/autostart/pib-augen.desktop <<EOT
 Type=Application
 Name=pib Augen
 Comment=pibs Augen im Vollbild (pib-reinforced/augen)
-Exec=sh -c 'until curl -s -o /dev/null http://localhost:8000/augen/; do sleep 2; done; exec $BROWSER --kiosk --noerrdialogs --disable-infobars --incognito --password-store=basic --check-for-update-interval=31536000 "$ADRESSE"'
+Exec=sh -c 'until curl -s -o /dev/null http://localhost:8000/augen/; do sleep 2; done; exec $BROWSER --kiosk --noerrdialogs --disable-infobars --disable-features=Translate --lang=de --incognito --password-store=basic --check-for-update-interval=31536000 "$ADRESSE"'
 X-GNOME-Autostart-enabled=true
 EOT
 echo "Autostart eingerichtet: ~/.config/autostart/pib-augen.desktop"
