@@ -176,9 +176,19 @@ cd kamera && python personen_folgen.py
   der Bildmitte ist (`kopf_folgen.py`: Regelkreis mit Totzone 6°/5°, alle 0,4 s, Kopf ±45° drehen, −20…+30°
   neigen, nach 5 s ohne Person zurück geradeaus). Braucht rosbridge (läuft auf pib) und den Motorstrom.
 
+### Mona-Lisa-Effekt
+
+Gemalte Augen auf einem flachen Bildschirm, die geradeaus schauen, wirken für **jeden** Betrachter so, als
+würden sie ihn ansehen – egal, wo er steht (wie bei der Mona Lisa). Drehen die Augen sich wirklich zur Person
+hin, z. B. 10° nach oben, weil ihr Kopf höher ist als die Kamera, sieht sie die Augen 10° über sich
+hinwegschauen. Am echten pib: Kopf 30–45 cm über der Kameraachse gemessen (stimmt), Augen schauten genau
+dorthin – und wirkten trotzdem, als schauten sie über den Kopf. Deshalb folgen die Augen der angeschauten
+Person nur zu einem Viertel (`--blick-anteil 0.25`; 0 = immer geradeaus, 1 = voll). Den Rest übernimmt der
+Kopf (`--kopf`). Bei der Hand während der Kalibrierung gibt es keinen Betrachter – dort schauen die Augen voll hin.
+
 ### Blick kalibrieren
 
-Schauen die Augen über den Kopf hinweg (oder darunter), stimmt die Höhe des Blickziels nicht. Zwei Ursachen
+Schauen die Augen dann noch über den Kopf hinweg (oder darunter), stimmt die Höhe des Blickziels nicht. Zwei Ursachen
 überlagern sich: Kamera und Augen sitzen nicht auf gleicher Höhe (feste Höhe **a**), und die Kamera sitzt
 etwas schräg im Kopf (Fehler wächst mit dem Abstand, Anteil **b**). Die Korrektur ist deshalb eine Gerade:
 `korrektur = a + b · abstand` – mit zwei Abständen lassen sich beide Teile trennen (lineare Regression!).
@@ -188,7 +198,7 @@ python personen_folgen.py --blick-kalibrieren      # gern zusammen mit --kopf
 ```
 
 1. In ca. **1 m** vor pib stellen und ihm in die Augen schauen.
-2. Im Terminal mit **Pfeil hoch/runter** (oder `w`/`s`) den Blick in 2-cm-Schritten verschieben, bis pib dir
+2. Im Terminal mit **Pfeil hoch/runter** (oder `w`/`s`) den Blick in 1-cm-Schritten verschieben, bis pib dir
    in die Augen schaut, dann **Enter**.
 3. Dasselbe in ca. **2,5 m** (gern noch ein dritter Abstand), dann **`f`** = fertig.
 

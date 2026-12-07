@@ -232,7 +232,9 @@ async function quelleAbfragen() {
     // Die Kamera schaut in dieselbe Richtung wie der Bildschirm: rechts im Kamerabild
     // ist vom Betrachter aus links → x spiegeln.
     // Bildwinkel der OAK-D Lite (Farbkamera, 16:9): waagerecht ±34,5° (tan = 0,69), senkrecht ±21° (tan = 0,39)
-    wunsch.set(-g.u * abstand * 0.69, g.v * abstand * 0.39 + KAMERA_UEBER_AUGEN, abstand);
+    // betrachter: die Quelle (personen_folgen.py) hat das Ziel schon für die angeschaute Person aufbereitet
+    // (Mona-Lisa-Effekt, Blick-Kalibrierung) – dann keinen eigenen Höhenausgleich mehr dazurechnen
+    wunsch.set(-g.u * abstand * 0.69, g.v * abstand * 0.39 + (g.betrachter ? 0 : KAMERA_UEBER_AUGEN), abstand);
     letzteEingabe = performance.now();
   }
   setTimeout(quelleAbfragen, 66);

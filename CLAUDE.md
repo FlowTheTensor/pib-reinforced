@@ -183,6 +183,10 @@ Bewegungen werden in Webots per RL gelernt und dann auf den echten pib übertrag
   gitignored; Korrektur verschiebt v in /gesicht.json, augen.js unverändert). Nutzerwunsch Kopf nachführen: `--kopf` →
   `kamera/kopf_folgen.py` (KopfFolger, P-Regler 0,6, Totzone 6/5°, Takt 0,4 s, ±45 / −20…+30, RICHTUNG turn −1 tilt +1 wie
   zentrieren). Mit Attrappen getestet, am echten pib nicht.
+  Test 07.12. 12:29: bei 0,8 m brauchte es −80 cm Korrektur (≈45°!), zwischendurch Blick nach unten. Messung selbst stimmt
+  (Kopf 30–45 cm über Kameraachse bei 1,4–3,2 m) → Ursache **Mona-Lisa-Effekt** (flacher Bildschirm: geradeaus = schaut jeden
+  an; Augen zur Person gedreht = schauen für sie daneben). Jetzt: gesicht.json mit u, v × BLICK_ANTEIL (0,25, `--blick-anteil`)
+  und "betrachter": true → augen.js ohne KAMERA_UEBER_AUGEN. Kalibrierschritte 1 cm. Alte blick_kalibrierung.json löschen.
 - Mimik bei der Kalibrierung (Nutzerwunsch 06.12.): neue Stimmung „angestrengt“; marker_live `stimmung_setzen(name, sek)` →
   `/gesicht.json` {"stimmung"}; augen.js übernimmt die Vorgabe einer erreichbaren Quelle (Vorrang vor Einstellung).
   kalibrierung_aufnehmen: Haltung anfahren 50 % angestrengt, Kopfsuche angestrengt, gefunden erstaunt 2,5 s, nicht gesehen

@@ -56,6 +56,11 @@ BLEIBEN = 1.0                                       # Vorzug für die bisherige 
 HALTEN_S = 0.5                                      # so lange kurze Aussetzer überbrücken
 
 TAN_V = 0.39                                        # wie in augen.js: halber senkrechter Bildwinkel (tan)
+# Mona-Lisa-Effekt: Gemalte Augen auf einem flachen Bildschirm, die geradeaus schauen, wirken für JEDEN
+# Betrachter so, als würden sie ihn ansehen – egal, wo er steht. Drehen sie sich wirklich zu ihm hin (z. B.
+# 10° nach oben), sieht er sie 10° über sich hinwegschauen. Für die angeschaute Person bewegen sich die Augen
+# deshalb nur zu einem kleinen Teil mit (Augen-Seite: Blickziel × BLICK_ANTEIL).
+BLICK_ANTEIL = 0.25
 KALIBRIER_DATEI = os.path.join(os.path.dirname(os.path.abspath(__file__)), "blick_kalibrierung.json")
 
 stand = {"personen": [], "gesicht": None, "zeit": 0.0}
@@ -78,12 +83,16 @@ class BlickKorrektur:
     def hoehe(self, abstand):
         return self.live if self.live is not None else self.a + self.b * abstand
 
-    def anwenden(self, g):
-        """Kopfpunkt für die Augen: v so verschieben, dass das Blickziel um hoehe() höher/tiefer liegt."""
+    def anwenden(self, g, anteil=None):
+        """Kopfpunkt für die Augen: Richtung mit BLICK_ANTEIL abschwächen (Mona-Lisa-Effekt), dann v so
+        verschieben, dass das Blickziel um hoehe() höher/tiefer liegt. betrachter = True sagt der Augen-Seite,
+        dass sie keinen eigenen Höhenausgleich (Kamera über den Augen) mehr rechnen soll."""
         if not g:
             return g
+        k = BLICK_ANTEIL if anteil is None else anteil
         d = g["abstand_m"] or 1.2                       # augen.js nimmt ohne Tiefe ebenfalls 1,2 m
-        return {**g, "v": round(g["v"] + self.hoehe(d) / (d * TAN_V), 3)}
+        return {**g, "u": round(k * g["u"], 3), "v": round(k * g["v"] + self.hoehe(d) / (d * TAN_V), 3),
+                "betrachter": True}
 
     def ausgleichen(self):
         """Gerade durch die gespeicherten Punkte (Methode der kleinsten Quadrate)."""
@@ -117,7 +126,7 @@ def blick_kalibrieren():
     korrektur.live = korrektur.hoehe(1.0)
     print("\n=== Blick-Kalibrierung ===\n"
           "Stell dich ca. 1 m vor pib und schau ihm in die Augen. Pfeil hoch/runter (w/s) verschiebt seinen\n"
-          "Blick um 2 cm, Enter speichert den Punkt. Dann in ca. 2,5 m wiederholen. f = fertig.\n")
+          "Blick um 1 cm, Enter speichert den Punkt. Dann in ca. 2,5 m wiederholen. f = fertig.\n")
     try:
         tty.setcbreak(sys.stdin)
         while True:
@@ -125,7 +134,7 @@ def blick_kalibrieren():
             with sperre:
                 g = stand["gesicht"] if time.time() - stand["zeit"] < 1 else None
             if t in ("hoch", "runter"):
-                korrektur.live += 0.02 if t == "hoch" else -0.02
+                korrektur.live += 0.01 if t == "hoch" else -0.01
                 print(f"  Korrektur {korrektur.live * 100:+.0f} cm")
             elif t == "enter":
                 if not g or not g["abstand_m"]:
@@ -298,6 +307,8 @@ def main():
     a.add_argument("--port", type=int, default=8081)
     a.add_argument("--kopf", action="store_true", help="pibs Kopf zur Person drehen (über rosbridge)")
     a.add_argument("--host", default="localhost", help="rosbridge für --kopf")
+    a.add_argument("--blick-anteil", type=float, default=BLICK_ANTEIL,
+                   help="wie weit die Augen der Person folgen (0 = immer geradeaus, 1 = voll; Mona-Lisa-Effekt)")
     a.add_argument("--blick-kalibrieren", action="store_true",
                    help="Höhe des Blicks im Terminal einstellen (zwei Abstände) und speichern")
     a.add_argument("--container", default=kamera_container.STANDARD,
@@ -305,7 +316,8 @@ def main():
     args = a.parse_args()
     if not args.test:
         kamera_container.kamera_freigeben(args.container)
-    global korrektur
+    global korrektur, BLICK_ANTEIL
+    BLICK_ANTEIL = args.blick_anteil
     korrektur = BlickKorrektur()
     threading.Thread(target=ThreadingHTTPServer(("", args.port), Ansicht).serve_forever, daemon=True).start()
     folger = None
