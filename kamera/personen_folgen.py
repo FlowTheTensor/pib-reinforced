@@ -110,6 +110,11 @@ class BlickKorrektur:
 korrektur = None
 
 
+def blick_anteil_setzen(wert):
+    global BLICK_ANTEIL
+    BLICK_ANTEIL = wert
+
+
 def taste_lesen():
     """Eine Taste ohne Enter lesen (Pfeiltasten kommen als Escape-Folge)."""
     z = sys.stdin.read(1)
@@ -316,8 +321,8 @@ def main():
     args = a.parse_args()
     if not args.test:
         kamera_container.kamera_freigeben(args.container)
-    global korrektur, BLICK_ANTEIL
-    BLICK_ANTEIL = args.blick_anteil
+    blick_anteil_setzen(args.blick_anteil)
+    global korrektur
     korrektur = BlickKorrektur()
     threading.Thread(target=ThreadingHTTPServer(("", args.port), Ansicht).serve_forever, daemon=True).start()
     folger = None
