@@ -10,11 +10,11 @@
    "lower_arm_right_rotation": -57,
    "wrist_right": 0,
    "kopf": {
-    "turn_head_motor": -35.0,
+    "turn_head_motor": -40.0,
     "tilt_forward_motor": -20.0
    },
    "abstand_cm": 42.5,
-   "schraeg_grad": 39.5
+   "schraeg_grad": 39.6
   },
   {
    "shoulder_vertical_right": -60,
@@ -24,11 +24,11 @@
    "lower_arm_right_rotation": -43,
    "wrist_right": 0,
    "kopf": {
-    "turn_head_motor": -35.0,
+    "turn_head_motor": -50.0,
     "tilt_forward_motor": -10.0
    },
-   "abstand_cm": 54.7,
-   "schraeg_grad": 53.5
+   "abstand_cm": 53.7,
+   "schraeg_grad": 53.8
   },
   {
    "shoulder_vertical_right": -87,
@@ -38,11 +38,11 @@
    "lower_arm_right_rotation": -63,
    "wrist_right": 0,
    "kopf": {
-    "turn_head_motor": -35.0,
-    "tilt_forward_motor": -25.0
+    "turn_head_motor": -50.0,
+    "tilt_forward_motor": -30.0
    },
-   "abstand_cm": 58.8,
-   "schraeg_grad": 48.0
+   "abstand_cm": 58.1,
+   "schraeg_grad": 50.2
   },
   {
    "shoulder_vertical_right": -78,
@@ -52,11 +52,11 @@
    "lower_arm_right_rotation": -27,
    "wrist_right": 0,
    "kopf": {
-    "turn_head_motor": -35.0,
-    "tilt_forward_motor": -25.0
+    "turn_head_motor": -50.0,
+    "tilt_forward_motor": -30.0
    },
-   "abstand_cm": 46.0,
-   "schraeg_grad": 51.0
+   "abstand_cm": 45.6,
+   "schraeg_grad": 52.8
   },
   {
    "shoulder_vertical_right": -33,
@@ -66,11 +66,11 @@
    "lower_arm_right_rotation": -24,
    "wrist_right": 0,
    "kopf": {
-    "turn_head_motor": -35.0,
+    "turn_head_motor": -45.0,
     "tilt_forward_motor": -25.0
    },
-   "abstand_cm": 40.5,
-   "schraeg_grad": 51.9
+   "abstand_cm": 40.4,
+   "schraeg_grad": 52.4
   },
   {
    "shoulder_vertical_right": -15,
@@ -94,11 +94,11 @@
    "lower_arm_right_rotation": -62,
    "wrist_right": 0,
    "kopf": {
-    "turn_head_motor": 0.0,
-    "tilt_forward_motor": 0.0
+    "turn_head_motor": -5.0,
+    "tilt_forward_motor": -15.0
    },
-   "abstand_cm": 30.3,
-   "schraeg_grad": 43.3
+   "abstand_cm": 30.1,
+   "schraeg_grad": 45.0
   },
   {
    "shoulder_vertical_right": -11,
@@ -108,11 +108,11 @@
    "lower_arm_right_rotation": -70,
    "wrist_right": 0,
    "kopf": {
-    "turn_head_motor": -35.0,
+    "turn_head_motor": -50.0,
     "tilt_forward_motor": 5.0
    },
-   "abstand_cm": 45.5,
-   "schraeg_grad": 52.4
+   "abstand_cm": 45.2,
+   "schraeg_grad": 51.5
   },
   {
    "shoulder_vertical_right": -41,
@@ -122,11 +122,11 @@
    "lower_arm_right_rotation": -65,
    "wrist_right": 0,
    "kopf": {
-    "turn_head_motor": -35.0,
+    "turn_head_motor": -50.0,
     "tilt_forward_motor": 0.0
    },
-   "abstand_cm": 40.5,
-   "schraeg_grad": 47.8
+   "abstand_cm": 39.7,
+   "schraeg_grad": 45.5
   },
   {
    "shoulder_vertical_right": -83,
@@ -136,11 +136,11 @@
    "lower_arm_right_rotation": -69,
    "wrist_right": 0,
    "kopf": {
-    "turn_head_motor": -35.0,
-    "tilt_forward_motor": -15.0
+    "turn_head_motor": -50.0,
+    "tilt_forward_motor": -10.0
    },
-   "abstand_cm": 50.3,
-   "schraeg_grad": 51.7
+   "abstand_cm": 49.7,
+   "schraeg_grad": 49.8
   },
   {
    "shoulder_vertical_right": -81,
@@ -164,10 +164,10 @@
    "lower_arm_right_rotation": -55,
    "wrist_right": 0,
    "kopf": {
-    "turn_head_motor": -20.0,
-    "tilt_forward_motor": -25.0
+    "turn_head_motor": -25.0,
+    "tilt_forward_motor": -30.0
    },
-   "abstand_cm": 39.5,
+   "abstand_cm": 39.3,
    "schraeg_grad": 53.5
   },
   {
@@ -178,11 +178,11 @@
    "lower_arm_right_rotation": -62,
    "wrist_right": 0,
    "kopf": {
-    "turn_head_motor": -35.0,
+    "turn_head_motor": -50.0,
     "tilt_forward_motor": -5.0
    },
-   "abstand_cm": 42.5,
-   "schraeg_grad": 26.6
+   "abstand_cm": 41.8,
+   "schraeg_grad": 27.9
   },
   {
    "shoulder_vertical_right": -10,
@@ -192,11 +192,11 @@
    "lower_arm_right_rotation": -69,
    "wrist_right": 0,
    "kopf": {
-    "turn_head_motor": -35.0,
+    "turn_head_motor": -50.0,
     "tilt_forward_motor": -15.0
    },
-   "abstand_cm": 52.5,
-   "schraeg_grad": 46.0
+   "abstand_cm": 52.2,
+   "schraeg_grad": 48.3
   },
   {
    "shoulder_vertical_right": -4,

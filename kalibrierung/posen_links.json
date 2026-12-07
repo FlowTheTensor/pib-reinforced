@@ -10,11 +10,11 @@
    "lower_arm_left_rotation": 54,
    "wrist_left": 0,
    "kopf": {
-    "turn_head_motor": 35.0,
+    "turn_head_motor": 40.0,
     "tilt_forward_motor": -20.0
    },
    "abstand_cm": 45.9,
-   "schraeg_grad": 42.9
+   "schraeg_grad": 43.0
   },
   {
    "shoulder_vertical_left": -79,
@@ -24,11 +24,11 @@
    "lower_arm_left_rotation": 58,
    "wrist_left": 0,
    "kopf": {
-    "turn_head_motor": 35.0,
-    "tilt_forward_motor": -25.0
+    "turn_head_motor": 50.0,
+    "tilt_forward_motor": -30.0
    },
-   "abstand_cm": 61.3,
-   "schraeg_grad": 52.6
+   "abstand_cm": 60.5,
+   "schraeg_grad": 54.7
   },
   {
    "shoulder_vertical_left": -55,
@@ -38,11 +38,11 @@
    "lower_arm_left_rotation": 68,
    "wrist_left": 0,
    "kopf": {
-    "turn_head_motor": 35.0,
-    "tilt_forward_motor": -5.0
+    "turn_head_motor": 50.0,
+    "tilt_forward_motor": -15.0
    },
-   "abstand_cm": 49.4,
-   "schraeg_grad": 37.7
+   "abstand_cm": 48.4,
+   "schraeg_grad": 40.2
   },
   {
    "shoulder_vertical_left": -72,
@@ -52,11 +52,11 @@
    "lower_arm_left_rotation": 26,
    "wrist_left": 0,
    "kopf": {
-    "turn_head_motor": 35.0,
-    "tilt_forward_motor": -15.0
+    "turn_head_motor": 50.0,
+    "tilt_forward_motor": -20.0
    },
-   "abstand_cm": 51.3,
-   "schraeg_grad": 52.9
+   "abstand_cm": 50.5,
+   "schraeg_grad": 54.9
   },
   {
    "shoulder_vertical_left": -86,
@@ -66,11 +66,11 @@
    "lower_arm_left_rotation": 70,
    "wrist_left": 0,
    "kopf": {
-    "turn_head_motor": 35.0,
-    "tilt_forward_motor": -15.0
+    "turn_head_motor": 50.0,
+    "tilt_forward_motor": -20.0
    },
-   "abstand_cm": 45.7,
-   "schraeg_grad": 35.0
+   "abstand_cm": 45.2,
+   "schraeg_grad": 37.8
   },
   {
    "shoulder_vertical_left": -90,
@@ -80,11 +80,11 @@
    "lower_arm_left_rotation": 63,
    "wrist_left": 0,
    "kopf": {
-    "turn_head_motor": 35.0,
+    "turn_head_motor": 50.0,
     "tilt_forward_motor": 0.0
    },
-   "abstand_cm": 39.7,
-   "schraeg_grad": 24.4
+   "abstand_cm": 38.9,
+   "schraeg_grad": 25.4
   },
   {
    "shoulder_vertical_left": -77,
@@ -94,11 +94,11 @@
    "lower_arm_left_rotation": 60,
    "wrist_left": 0,
    "kopf": {
-    "turn_head_motor": 35.0,
-    "tilt_forward_motor": -10.0
+    "turn_head_motor": 50.0,
+    "tilt_forward_motor": -15.0
    },
-   "abstand_cm": 60.7,
-   "schraeg_grad": 51.9
+   "abstand_cm": 59.7,
+   "schraeg_grad": 53.4
   },
   {
    "shoulder_vertical_left": -87,
@@ -108,11 +108,11 @@
    "lower_arm_left_rotation": 43,
    "wrist_left": 0,
    "kopf": {
-    "turn_head_motor": 35.0,
-    "tilt_forward_motor": -25.0
+    "turn_head_motor": 40.0,
+    "tilt_forward_motor": -30.0
    },
-   "abstand_cm": 47.0,
-   "schraeg_grad": 52.2
+   "abstand_cm": 46.8,
+   "schraeg_grad": 52.8
   },
   {
    "shoulder_vertical_left": -73,
@@ -122,11 +122,11 @@
    "lower_arm_left_rotation": 68,
    "wrist_left": 0,
    "kopf": {
-    "turn_head_motor": 35.0,
+    "turn_head_motor": 50.0,
     "tilt_forward_motor": -25.0
    },
-   "abstand_cm": 44.8,
-   "schraeg_grad": 51.7
+   "abstand_cm": 44.6,
+   "schraeg_grad": 50.1
   },
   {
    "shoulder_vertical_left": -58,
@@ -137,10 +137,10 @@
    "wrist_left": 0,
    "kopf": {
     "turn_head_motor": 25.0,
-    "tilt_forward_motor": -25.0
+    "tilt_forward_motor": -30.0
    },
-   "abstand_cm": 49.9,
-   "schraeg_grad": 52.2
+   "abstand_cm": 49.8,
+   "schraeg_grad": 52.7
   },
   {
    "shoulder_vertical_left": -8,
@@ -192,11 +192,11 @@
    "lower_arm_left_rotation": 43,
    "wrist_left": 0,
    "kopf": {
-    "turn_head_motor": 35.0,
+    "turn_head_motor": 50.0,
     "tilt_forward_motor": -5.0
    },
-   "abstand_cm": 44.2,
-   "schraeg_grad": 39.1
+   "abstand_cm": 43.3,
+   "schraeg_grad": 39.8
   },
   {
    "shoulder_vertical_left": -19,
@@ -206,11 +206,11 @@
    "lower_arm_left_rotation": 42,
    "wrist_left": 0,
    "kopf": {
-    "turn_head_motor": 0.0,
-    "tilt_forward_motor": 0.0
+    "turn_head_motor": -5.0,
+    "tilt_forward_motor": -20.0
    },
-   "abstand_cm": 22.7,
-   "schraeg_grad": 40.0
+   "abstand_cm": 22.4,
+   "schraeg_grad": 44.5
   }
  ]
 }

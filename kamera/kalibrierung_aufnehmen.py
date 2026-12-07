@@ -97,10 +97,14 @@ KOPF_BERUHIGEN = 0.4           # s: nach jedem Suchschritt warten, bis der Kopf 
 KOPF_NEIGEN = (-30, 40)        # nicht stärker nach unten: bei −40 passten die Messungen links schlecht zum Modell
 
 
-def fahren_gestaffelt(arm, pose, rest=None):
-    """Fährt erst den rechten, dann den linken Arm (danach `rest`, z. B. den Kopf). Zwölf Servos, die
-    gleichzeitig mit voller Kraft anlaufen, ziehen so viel Strom, dass die Spannung einbricht und pib
-    nur zuckt (am echten pib beobachtet, 06.12.2026)."""
+def fahren_beide(arm, pose, rest=None, gestaffelt=False):
+    """Fährt beide Arme (und `rest`, z. B. den Kopf). Standard: alles in EINER Nachricht wie Cerebra – so
+    laufen die Servos gemeinsam an und zucken nicht (am echten pib 07.12.2026). Mit gestaffelt=True erst der
+    rechte, dann der linke Arm, dann der Rest (so war es, als jeder Motor noch einzeln geschickt wurde und
+    zwölf gleichzeitig anlaufende Servos die Spannung einbrechen ließen, 06.12.2026)."""
+    if not gestaffelt:
+        arm.fahren({**pose, **(rest or {})})
+        return
     for seite in SEITEN:
         teil = {m: w for m, w in pose.items() if m in SEITEN[seite]["grundpose"]}
         if teil:
@@ -366,13 +370,21 @@ def messen(kamera, anzahl, marker_id=0, max_bilder=150):
             "streuung_mm": t.std(axis=0).round(2).tolist(), "bilder": len(tvecs)}, bild
 
 
-def kopf_suchen(arm, kamera, marker_id, seite):
+def kopf_suchen(arm, kamera, marker_id, seite, plan=None):
     """Bewegt den Kopf, bis der Marker im Bild ist. Gibt den Versatz (dreh, neig) zur Startstellung
-    zurück oder None. Probiert zuerst kleine Schritte zur Seite des Arms."""
+    zurück oder None. Reihenfolge: zuerst der geplante Kopfwinkel ohne gelernten Versatz (`plan`), dann
+    Stellungen rund um den Start – die nächstgelegenen zuerst, nach beiden Seiten gleich (früher zuerst
+    zur Seite des Arms: Lag die Hand vor der Körpermitte, schaute der Kopf weit daneben, 07.12.2026)."""
     start = {m: arm.jetzt[m] for m in KOPF}
     # Seite des Arms in Cerebra-Drehrichtung: rechts = negativ (siehe posen_rechts.json), links = positiv
     zur_seite = -1 if seite == "rechts" else 1
-    kandidaten = [(zur_seite * d, n) for d, n in KOPF_SUCHE]
+    ring = sorted({(zur_seite * d, n) for d, n in KOPF_SUCHE} | {(-zur_seite * d, n) for d, n in KOPF_SUCHE},
+                  key=lambda dn: (np.hypot(*dn), -zur_seite * dn[0], dn[1] > 0))   # nah zuerst, bei Gleichstand Arm-Seite, unten
+    kandidaten = []
+    if plan:
+        kandidaten.append((plan["turn_head_motor"] - start["turn_head_motor"],
+                           plan["tilt_forward_motor"] - start["tilt_forward_motor"]))
+    kandidaten += [dn for dn in ring if dn != (0, 0)]
     # War der Marker während der Armbewegung kurz zu sehen? Dann zuerst in diese Richtung schauen.
     zeit, f = kamera.zuletzt.get(marker_id, (0, None))
     if f is not None and time.time() - zeit < 4:
@@ -390,6 +402,13 @@ def kopf_suchen(arm, kamera, marker_id, seite):
             return (dreh, neig)
     arm.fahren(start)
     return None
+
+
+VERSATZ_MAX = 10   # Grad: so viel darf der gelernte Kopf-Versatz höchstens ausmachen (der Plan zielt schon auf die Mitte)
+
+
+def versatz_begrenzen(dreh, neig):
+    return float(np.clip(dreh, -VERSATZ_MAX, VERSATZ_MAX)), float(np.clip(neig, -VERSATZ_MAX, VERSATZ_MAX))
 
 
 def blickwinkel(fund):
@@ -478,7 +497,11 @@ def main():
     a.add_argument("--fokus", type=int, default=None)
     a.add_argument("--ausfuehrlich", action="store_true", help="jeden Befehl mit Antwort anzeigen")
     a.add_argument("--ohne-kopfsuche", action="store_true", help="Kopf nicht suchen, wenn der Marker fehlt")
-    a.add_argument("--stumm", action="store_true", help="pib sagt nicht an, was er tut")
+    a.add_argument("--gestaffelt", action="store_true",
+                   help="bei beiden Händen erst den rechten, dann den linken Arm fahren (statt alles in einem Befehl)")
+    a.add_argument("--sprechen", action="store_true",
+                   help="pib sagt an, was er tut (isentos Sprachausgabe; kommt am echten pib stark verzögert, daher aus)")
+    a.add_argument("--stumm", action="store_true", help=argparse.SUPPRESS)   # alt, jetzt Standard
     a.add_argument("--stimme", default="Female", choices=["Female", "Male"], help="Stimme der Ansagen")
     a.add_argument("--video", action="store_true", help="Kamerabild aus pibs Sicht als kamera.mp4 mitschreiben (Promo-Video)")
     a.add_argument("--container", default=kamera_container.STANDARD,
@@ -526,7 +549,7 @@ def main():
         ergebnis["messungen"].append(eintrag)
         json.dump(ergebnis, open(os.path.join(ordner, "messung.json"), "w"), indent=1)
 
-    sprecher = Sprecher(arm.ros, an=not args.stumm, stimme=args.stimme)
+    sprecher = Sprecher(arm.ros, an=args.sprechen and not args.stumm, stimme=args.stimme)
     # Mimik auf pibs Bildschirm (augen/ holt sie über /gesicht.json): beim Fahren und Suchen manchmal
     # angestrengt, Hand gefunden → erstaunt, Hand nicht gesehen → skeptisch
     mimik = ml.stimmung_setzen
@@ -547,6 +570,7 @@ def main():
             for nr, p in enumerate(posen, 1):
                 pose = {mo: p[mo] for mo in motoren}
                 kopf_ziel = {k: p.get("kopf", KOPF)[k] for k in KOPF}
+                kopf_plan = dict(kopf_ziel)
                 v = kopf_versatz.get(abschnitt)
                 if v:                                         # Kopf gleich so hinstellen, wie es zuletzt geklappt hat
                     kopf_ziel = {"turn_head_motor": float(np.clip(kopf_ziel["turn_head_motor"] + v[0], -KOPF_GRENZE, KOPF_GRENZE)),
@@ -565,7 +589,9 @@ def main():
                 mimik("angestrengt" if random.random() < 0.5 else None)   # nur manchmal, sonst wirkt es gespielt
                 t_start = time.time()
                 if abschnitt == "beide":
-                    fahren_gestaffelt(arm, pose, kopf_ziel)   # Arme nacheinander, sonst bricht die Spannung ein
+                    if not p.get("direkt") and nr > 1:       # nicht direkt erreichbar: erst über die Grundpose
+                        fahren_beide(arm, grundpose, KOPF, args.gestaffelt)
+                    fahren_beide(arm, pose, kopf_ziel, args.gestaffelt)
                 else:
                     arm.fahren({**pose, **kopf_ziel})      # Arm und Kopf gleichzeitig
                 erster = SEITEN[seiten[0]]["marker_id"]
@@ -573,17 +599,17 @@ def main():
                     # Marker nicht im Bild: nicht erst lange warten, sondern gleich mit dem Kopf suchen
                     sprecher.sagen("Ich suche meine Hand.")
                     mimik("angestrengt")
-                    gefunden = kopf_suchen(arm, kamera, erster, abschnitt)
+                    gefunden = kopf_suchen(arm, kamera, erster, abschnitt, plan=kopf_plan)
                     if gefunden:                              # merken: nächste Haltung dieser Seite gleich so
                         alt = kopf_versatz[abschnitt] or (0, 0)
-                        kopf_versatz[abschnitt] = (alt[0] + gefunden[0], alt[1] + gefunden[1])
+                        kopf_versatz[abschnitt] = versatz_begrenzen(alt[0] + gefunden[0], alt[1] + gefunden[1])
                 if abschnitt != "beide" and not args.ohne_kopfsuche:
                     # Marker in die Bildmitte holen – am Rand wäre er bei kleinen Bewegungen gleich wieder weg
                     korr = zentrieren(arm, kamera, erster)
                     if any(korr):
                         alt = kopf_versatz[abschnitt] or (0, 0)
                         # nur halb übernehmen: jede Haltung braucht etwas anderes, der Mittelwert zählt
-                        kopf_versatz[abschnitt] = (alt[0] + 0.5 * korr[0], alt[1] + 0.5 * korr[1])
+                        kopf_versatz[abschnitt] = versatz_begrenzen(alt[0] + 0.5 * korr[0], alt[1] + 0.5 * korr[1])
                 if kopf_versatz.get(abschnitt):
                     print(f"  Kopf-Versatz {abschnitt}: {np.round(kopf_versatz[abschnitt], 0)}")
                 ruhe = ruhig_warten(kamera, erster, args.warten)
@@ -612,8 +638,10 @@ def main():
                         print("  beide Marker gleichzeitig im Bild ✓")
                         sprecher.sagen("Beide Hände gefunden.")
                         mimik("erstaunt", 2.5)
-                    fahren_gestaffelt(arm, grundpose, KOPF)   # jedes Mal über die Grundpose, Arme nacheinander
-            if abschnitt != "beide":
+            if abschnitt == "beide":
+                print("  Beide Arme zurück in die Grundpose")
+                fahren_beide(arm, grundpose, KOPF, args.gestaffelt)
+            else:
                 print(f"  {dict(rechts='rechter', links='linker')[abschnitt].capitalize()} Arm zurück in die Grundpose")
                 arm.fahren({**SEITEN[abschnitt]["grundpose"], **KOPF})
     except NotHalt:
@@ -627,7 +655,7 @@ def main():
         if not ml.not_halt.is_set():
             print("Zurück in die Grundpose.")
             try:
-                fahren_gestaffelt(arm, grundpose, KOPF)
+                fahren_beide(arm, grundpose, KOPF, args.gestaffelt)
             except NotHalt:
                 print("NOT-HALT: pib bleibt so stehen.")
             time.sleep(1)
@@ -635,6 +663,8 @@ def main():
         ml.stimmung_setzen("freundlich", 5)
         time.sleep(1)   # damit die letzte Ansage noch rausgeht, bevor die Verbindung schließt
         kamera.aufnahme_beenden()
+        ml.kamera_beenden()          # Kamera freigeben, bevor der Kamera-Container wieder startet
+        time.sleep(0.5)
         arm.ros.terminate()
     print(f"\n{len(ergebnis['messungen'])} Markerlagen gemessen -> {ordner}/messung.json")
 

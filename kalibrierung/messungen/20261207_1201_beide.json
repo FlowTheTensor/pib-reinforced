@@ -1,0 +1,1079 @@
+{
+ "datum": "20261207_1201",
+ "seite": "beide",
+ "einheit": "rad",
+ "kopf": {
+  "turn_head_motor": 0,
+  "tilt_forward_motor": 0
+ },
+ "marker_id": {
+  "rechts": 0,
+  "links": 1
+ },
+ "K": [
+  [
+   926.8523559570312,
+   0.0,
+   655.4366455078125
+  ],
+  [
+   0.0,
+   926.4369506835938,
+   484.02215576171875
+  ],
+  [
+   0.0,
+   0.0,
+   1.0
+  ]
+ ],
+ "D": [
+  -1.3460503816604614,
+  -6.786805629730225,
+  -0.0006916935089975595,
+  1.6445081200799905e-05,
+  30.5953426361084,
+  -1.4824002981185913,
+  -6.225820541381836,
+  29.714570999145508,
+  0.0,
+  0.0,
+  0.0,
+  0.0,
+  0.00746448989957571,
+  -0.001861581695266068
+ ],
+ "marker_mm": 40.0,
+ "messungen": [
+  {
+   "seite": "rechts",
+   "cerebra_grad": {
+    "shoulder_vertical_right": -42,
+    "shoulder_horizontal_right": -40,
+    "upper_arm_right_rotation": -34,
+    "elbow_right": -38,
+    "lower_arm_right_rotation": -57,
+    "wrist_right": 0
+   },
+   "kopf_grad": {
+    "turn_head_motor": -45.0,
+    "tilt_forward_motor": -15.2
+   },
+   "tvec_mm": [
+    -27.18,
+    61.61,
+    449.11
+   ],
+   "rvec": [
+    1.75412,
+    -1.17751,
+    0.27259
+   ],
+   "streuung_mm": [
+    0.02,
+    0.02,
+    0.13
+   ],
+   "bilder": 15
+  },
+  {
+   "seite": "rechts",
+   "cerebra_grad": {
+    "shoulder_vertical_right": -60,
+    "shoulder_horizontal_right": -12,
+    "upper_arm_right_rotation": -11,
+    "elbow_right": -20,
+    "lower_arm_right_rotation": -43,
+    "wrist_right": 0
+   },
+   "kopf_grad": {
+    "turn_head_motor": -45.0,
+    "tilt_forward_motor": -12.6
+   },
+   "tvec_mm": [
+    186.01,
+    19.03,
+    547.88
+   ],
+   "rvec": [
+    1.69245,
+    -0.59453,
+    -0.08764
+   ],
+   "streuung_mm": [
+    0.88,
+    0.08,
+    4.72
+   ],
+   "bilder": 15
+  },
+  {
+   "seite": "rechts",
+   "cerebra_grad": {
+    "shoulder_vertical_right": -87,
+    "shoulder_horizontal_right": -18,
+    "upper_arm_right_rotation": -44,
+    "elbow_right": -28,
+    "lower_arm_right_rotation": -63,
+    "wrist_right": 0
+   },
+   "kopf_grad": {
+    "turn_head_motor": -50.0,
+    "tilt_forward_motor": -30.0
+   },
+   "tvec_mm": [
+    130.36,
+    159.14,
+    553.91
+   ],
+   "rvec": [
+    1.1372,
+    -1.39842,
+    -0.53252
+   ],
+   "streuung_mm": [
+    0.09,
+    0.09,
+    0.36
+   ],
+   "bilder": 15
+  },
+  {
+   "seite": "rechts",
+   "cerebra_grad": {
+    "shoulder_vertical_right": -78,
+    "shoulder_horizontal_right": -4,
+    "upper_arm_right_rotation": -39,
+    "elbow_right": -59,
+    "lower_arm_right_rotation": -27,
+    "wrist_right": 0
+   },
+   "kopf_grad": {
+    "turn_head_motor": -50.0,
+    "tilt_forward_motor": -30.0
+   },
+   "tvec_mm": [
+    43.61,
+    80.92,
+    467.41
+   ],
+   "rvec": [
+    1.23027,
+    -1.38318,
+    0.14152
+   ],
+   "streuung_mm": [
+    0.01,
+    0.03,
+    0.11
+   ],
+   "bilder": 15
+  },
+  {
+   "seite": "rechts",
+   "cerebra_grad": {
+    "shoulder_vertical_right": -33,
+    "shoulder_horizontal_right": -13,
+    "upper_arm_right_rotation": -66,
+    "elbow_right": -59,
+    "lower_arm_right_rotation": -24,
+    "wrist_right": 0
+   },
+   "kopf_grad": {
+    "turn_head_motor": -48.8,
+    "tilt_forward_motor": -29.4
+   },
+   "tvec_mm": [
+    -9.82,
+    17.28,
+    431.77
+   ],
+   "rvec": [
+    1.39423,
+    -1.51733,
+    0.19983
+   ],
+   "streuung_mm": [
+    0.03,
+    0.05,
+    0.17
+   ],
+   "bilder": 15
+  },
+  {
+   "seite": "rechts",
+   "cerebra_grad": {
+    "shoulder_vertical_right": -15,
+    "shoulder_horizontal_right": -68,
+    "upper_arm_right_rotation": -69,
+    "elbow_right": -50,
+    "lower_arm_right_rotation": -26,
+    "wrist_right": 0
+   },
+   "kopf_grad": {
+    "turn_head_motor": -18.8,
+    "tilt_forward_motor": -24.4
+   },
+   "tvec_mm": [
+    -47.43,
+    37.9,
+    286.29
+   ],
+   "rvec": [
+    1.53928,
+    -1.54924,
+    0.70976
+   ],
+   "streuung_mm": [
+    0.2,
+    0.17,
+    3.31
+   ],
+   "bilder": 15
+  },
+  {
+   "seite": "rechts",
+   "cerebra_grad": {
+    "shoulder_vertical_right": -24,
+    "shoulder_horizontal_right": -88,
+    "upper_arm_right_rotation": -42,
+    "elbow_right": -25,
+    "lower_arm_right_rotation": -62,
+    "wrist_right": 0
+   },
+   "kopf_grad": {
+    "turn_head_motor": -13.8,
+    "tilt_forward_motor": -30.0
+   },
+   "tvec_mm": [
+    -16.73,
+    -68.36,
+    332.41
+   ],
+   "rvec": [
+    2.12241,
+    -1.03989,
+    0.36636
+   ],
+   "streuung_mm": [
+    0.07,
+    0.17,
+    2.88
+   ],
+   "bilder": 15
+  },
+  {
+   "seite": "rechts",
+   "cerebra_grad": {
+    "shoulder_vertical_right": -11,
+    "shoulder_horizontal_right": -51,
+    "upper_arm_right_rotation": -15,
+    "elbow_right": -12,
+    "lower_arm_right_rotation": -70,
+    "wrist_right": 0
+   },
+   "kopf_grad": {
+    "turn_head_motor": -48.8,
+    "tilt_forward_motor": -12.2
+   },
+   "tvec_mm": [
+    -8.97,
+    -73.27,
+    477.54
+   ],
+   "rvec": [
+    2.0279,
+    -0.63214,
+    0.2408
+   ],
+   "streuung_mm": [
+    0.03,
+    0.04,
+    0.21
+   ],
+   "bilder": 15
+  },
+  {
+   "seite": "rechts",
+   "cerebra_grad": {
+    "shoulder_vertical_right": -41,
+    "shoulder_horizontal_right": -44,
+    "upper_arm_right_rotation": 11,
+    "elbow_right": -47,
+    "lower_arm_right_rotation": -65,
+    "wrist_right": 0
+   },
+   "kopf_grad": {
+    "turn_head_motor": -48.8,
+    "tilt_forward_motor": -17.2
+   },
+   "tvec_mm": [
+    72.82,
+    -136.87,
+    395.18
+   ],
+   "rvec": [
+    2.47272,
+    -0.60406,
+    0.36828
+   ],
+   "streuung_mm": [
+    0.02,
+    0.04,
+    0.11
+   ],
+   "bilder": 15
+  },
+  {
+   "seite": "rechts",
+   "cerebra_grad": {
+    "shoulder_vertical_right": -83,
+    "shoulder_horizontal_right": -72,
+    "upper_arm_right_rotation": 32,
+    "elbow_right": -48,
+    "lower_arm_right_rotation": -69,
+    "wrist_right": 0
+   },
+   "kopf_grad": {
+    "turn_head_motor": -48.8,
+    "tilt_forward_motor": -30.0
+   },
+   "tvec_mm": [
+    102.63,
+    -7.55,
+    521.18
+   ],
+   "rvec": [
+    1.99728,
+    -0.34148,
+    0.39588
+   ],
+   "streuung_mm": [
+    0.71,
+    0.15,
+    4.74
+   ],
+   "bilder": 15
+  },
+  {
+   "seite": "rechts",
+   "cerebra_grad": {
+    "shoulder_vertical_right": -81,
+    "shoulder_horizontal_right": -49,
+    "upper_arm_right_rotation": -8,
+    "elbow_right": -11,
+    "lower_arm_right_rotation": -69,
+    "wrist_right": 0
+   },
+   "kopf_grad": {
+    "turn_head_motor": -50.0,
+    "tilt_forward_motor": -30.0
+   },
+   "tvec_mm": [
+    79.43,
+    134.72,
+    604.33
+   ],
+   "rvec": [
+    1.42195,
+    -0.82859,
+    -0.21779
+   ],
+   "streuung_mm": [
+    0.03,
+    0.05,
+    0.2
+   ],
+   "bilder": 15
+  },
+  {
+   "seite": "rechts",
+   "cerebra_grad": {
+    "shoulder_vertical_right": -75,
+    "shoulder_horizontal_right": -78,
+    "upper_arm_right_rotation": -27,
+    "elbow_right": -47,
+    "lower_arm_right_rotation": -55,
+    "wrist_right": 0
+   },
+   "kopf_grad": {
+    "turn_head_motor": -34.4,
+    "tilt_forward_motor": -30.0
+   },
+   "tvec_mm": [
+    -44.44,
+    134.97,
+    407.91
+   ],
+   "rvec": [
+    1.5128,
+    -0.99875,
+    0.75745
+   ],
+   "streuung_mm": [
+    0.02,
+    0.04,
+    0.09
+   ],
+   "bilder": 15
+  },
+  {
+   "seite": "rechts",
+   "cerebra_grad": {
+    "shoulder_vertical_right": -85,
+    "shoulder_horizontal_right": -7,
+    "upper_arm_right_rotation": 17,
+    "elbow_right": -49,
+    "lower_arm_right_rotation": -62,
+    "wrist_right": 0
+   },
+   "kopf_grad": {
+    "turn_head_motor": -49.4,
+    "tilt_forward_motor": -22.2
+   },
+   "tvec_mm": [
+    99.76,
+    -88.28,
+    452.68
+   ],
+   "rvec": [
+    2.08137,
+    -1.01315,
+    -0.3471
+   ],
+   "streuung_mm": [
+    0.27,
+    5.01,
+    3.38
+   ],
+   "bilder": 15
+  },
+  {
+   "seite": "rechts",
+   "cerebra_grad": {
+    "shoulder_vertical_right": -10,
+    "shoulder_horizontal_right": -29,
+    "upper_arm_right_rotation": -69,
+    "elbow_right": -7,
+    "lower_arm_right_rotation": -69,
+    "wrist_right": 0
+   },
+   "kopf_grad": {
+    "turn_head_motor": -50.0,
+    "tilt_forward_motor": -4.1
+   },
+   "tvec_mm": [
+    10.49,
+    135.83,
+    542.27
+   ],
+   "rvec": [
+    1.50328,
+    -1.25371,
+    -0.52304
+   ],
+   "streuung_mm": [
+    0.01,
+    0.06,
+    0.18
+   ],
+   "bilder": 15
+  },
+  {
+   "seite": "rechts",
+   "cerebra_grad": {
+    "shoulder_vertical_right": -4,
+    "shoulder_horizontal_right": -79,
+    "upper_arm_right_rotation": -68,
+    "elbow_right": 12,
+    "lower_arm_right_rotation": -43,
+    "wrist_right": 0
+   },
+   "kopf_grad": {
+    "turn_head_motor": -14.7,
+    "tilt_forward_motor": -4.2
+   },
+   "tvec_mm": [
+    49.36,
+    166.2,
+    456.7
+   ],
+   "rvec": [
+    1.37912,
+    -0.78442,
+    0.03369
+   ],
+   "streuung_mm": [
+    0.04,
+    0.09,
+    0.26
+   ],
+   "bilder": 15
+  },
+  {
+   "seite": "links",
+   "cerebra_grad": {
+    "shoulder_vertical_left": -41,
+    "shoulder_horizontal_left": -36,
+    "upper_arm_left_rotation": 42,
+    "elbow_left": -38,
+    "lower_arm_left_rotation": 54,
+    "wrist_left": 0
+   },
+   "kopf_grad": {
+    "turn_head_motor": 45.0,
+    "tilt_forward_motor": -30.0
+   },
+   "tvec_mm": [
+    68.49,
+    77.98,
+    480.94
+   ],
+   "rvec": [
+    1.88135,
+    1.27931,
+    -0.32592
+   ],
+   "streuung_mm": [
+    0.03,
+    0.04,
+    0.12
+   ],
+   "bilder": 15
+  },
+  {
+   "seite": "links",
+   "cerebra_grad": {
+    "shoulder_vertical_left": -55,
+    "shoulder_horizontal_left": 19,
+    "upper_arm_left_rotation": 66,
+    "elbow_left": -56,
+    "lower_arm_left_rotation": 68,
+    "wrist_left": 0
+   },
+   "kopf_grad": {
+    "turn_head_motor": 50.0,
+    "tilt_forward_motor": -30.0
+   },
+   "tvec_mm": [
+    -84.3,
+    126.13,
+    502.58
+   ],
+   "rvec": [
+    1.40661,
+    1.92758,
+    0.51857
+   ],
+   "streuung_mm": [
+    0.05,
+    0.07,
+    0.35
+   ],
+   "bilder": 15
+  },
+  {
+   "seite": "links",
+   "cerebra_grad": {
+    "shoulder_vertical_left": -72,
+    "shoulder_horizontal_left": 15,
+    "upper_arm_left_rotation": 43,
+    "elbow_left": -53,
+    "lower_arm_left_rotation": 26,
+    "wrist_left": 0
+   },
+   "kopf_grad": {
+    "turn_head_motor": 50.0,
+    "tilt_forward_motor": -30.0
+   },
+   "tvec_mm": [
+    -77.77,
+    72.52,
+    515.16
+   ],
+   "rvec": [
+    1.48548,
+    1.33751,
+    0.08058
+   ],
+   "streuung_mm": [
+    0.04,
+    0.03,
+    0.21
+   ],
+   "bilder": 15
+  },
+  {
+   "seite": "links",
+   "cerebra_grad": {
+    "shoulder_vertical_left": -86,
+    "shoulder_horizontal_left": 16,
+    "upper_arm_left_rotation": 23,
+    "elbow_left": -52,
+    "lower_arm_left_rotation": 70,
+    "wrist_left": 0
+   },
+   "kopf_grad": {
+    "turn_head_motor": 50.0,
+    "tilt_forward_motor": -30.0
+   },
+   "tvec_mm": [
+    -62.12,
+    62.46,
+    504.31
+   ],
+   "rvec": [
+    1.6473,
+    1.90701,
+    0.65191
+   ],
+   "streuung_mm": [
+    0.02,
+    0.02,
+    0.13
+   ],
+   "bilder": 15
+  },
+  {
+   "seite": "links",
+   "cerebra_grad": {
+    "shoulder_vertical_left": -90,
+    "shoulder_horizontal_left": -3,
+    "upper_arm_left_rotation": -23,
+    "elbow_left": -56,
+    "lower_arm_left_rotation": 63,
+    "wrist_left": 0
+   },
+   "kopf_grad": {
+    "turn_head_motor": 49.4,
+    "tilt_forward_motor": -5.2
+   },
+   "tvec_mm": [
+    -37.86,
+    17.67,
+    450.01
+   ],
+   "rvec": [
+    2.27557,
+    1.27439,
+    0.16269
+   ],
+   "streuung_mm": [
+    0.17,
+    0.59,
+    0.34
+   ],
+   "bilder": 15
+  },
+  {
+   "seite": "links",
+   "cerebra_grad": {
+    "shoulder_vertical_left": -77,
+    "shoulder_horizontal_left": -25,
+    "upper_arm_left_rotation": 10,
+    "elbow_left": -15,
+    "lower_arm_left_rotation": 60,
+    "wrist_left": 0
+   },
+   "kopf_grad": {
+    "turn_head_motor": 49.4,
+    "tilt_forward_motor": -23.8
+   },
+   "tvec_mm": [
+    -97.96,
+    150.51,
+    599.01
+   ],
+   "rvec": [
+    1.6539,
+    0.9598,
+    0.30739
+   ],
+   "streuung_mm": [
+    0.07,
+    0.09,
+    0.46
+   ],
+   "bilder": 15
+  },
+  {
+   "seite": "links",
+   "cerebra_grad": {
+    "shoulder_vertical_left": -73,
+    "shoulder_horizontal_left": -71,
+    "upper_arm_left_rotation": -6,
+    "elbow_left": -54,
+    "lower_arm_left_rotation": 68,
+    "wrist_left": 0
+   },
+   "kopf_grad": {
+    "turn_head_motor": 42.9,
+    "tilt_forward_motor": -30.0
+   },
+   "tvec_mm": [
+    12.99,
+    101.72,
+    470.3
+   ],
+   "rvec": [
+    2.03461,
+    0.58992,
+    -0.62522
+   ],
+   "streuung_mm": [
+    0.01,
+    0.04,
+    0.15
+   ],
+   "bilder": 15
+  },
+  {
+   "seite": "links",
+   "cerebra_grad": {
+    "shoulder_vertical_left": -8,
+    "shoulder_horizontal_left": -85,
+    "upper_arm_left_rotation": 52,
+    "elbow_left": 24,
+    "lower_arm_left_rotation": 69,
+    "wrist_left": 0
+   },
+   "kopf_grad": {
+    "turn_head_motor": 11.2,
+    "tilt_forward_motor": -23.8
+   },
+   "tvec_mm": [
+    -55.79,
+    17.65,
+    511.74
+   ],
+   "rvec": [
+    1.86565,
+    0.74606,
+    0.30581
+   ],
+   "streuung_mm": [
+    0.34,
+    0.19,
+    4.97
+   ],
+   "bilder": 15
+  },
+  {
+   "seite": "links",
+   "cerebra_grad": {
+    "shoulder_vertical_left": -2,
+    "shoulder_horizontal_left": -30,
+    "upper_arm_left_rotation": 66,
+    "elbow_left": 2,
+    "lower_arm_left_rotation": 55,
+    "wrist_left": 0
+   },
+   "kopf_grad": {
+    "turn_head_motor": 46.2,
+    "tilt_forward_motor": -28.8
+   },
+   "tvec_mm": [
+    -24.41,
+    -68.9,
+    571.99
+   ],
+   "rvec": [
+    1.9997,
+    0.93628,
+    0.42881
+   ],
+   "streuung_mm": [
+    0.01,
+    0.02,
+    0.17
+   ],
+   "bilder": 15
+  },
+  {
+   "seite": "links",
+   "cerebra_grad": {
+    "shoulder_vertical_left": 0,
+    "shoulder_horizontal_left": -39,
+    "upper_arm_left_rotation": 68,
+    "elbow_left": -57,
+    "lower_arm_left_rotation": 54,
+    "wrist_left": 0
+   },
+   "kopf_grad": {
+    "turn_head_motor": 41.2,
+    "tilt_forward_motor": -23.8
+   },
+   "tvec_mm": [
+    122.19,
+    -28.28,
+    316.71
+   ],
+   "rvec": [
+    2.28626,
+    1.80848,
+    -0.4421
+   ],
+   "streuung_mm": [
+    0.02,
+    0.02,
+    0.05
+   ],
+   "bilder": 15
+  },
+  {
+   "seite": "links",
+   "cerebra_grad": {
+    "shoulder_vertical_left": -8,
+    "shoulder_horizontal_left": 8,
+    "upper_arm_left_rotation": 70,
+    "elbow_left": -56,
+    "lower_arm_left_rotation": 43,
+    "wrist_left": 0
+   },
+   "kopf_grad": {
+    "turn_head_motor": 46.2,
+    "tilt_forward_motor": -28.8
+   },
+   "tvec_mm": [
+    -64.53,
+    -75.25,
+    446.31
+   ],
+   "rvec": [
+    2.1623,
+    1.31341,
+    0.18734
+   ],
+   "streuung_mm": [
+    0.01,
+    0.02,
+    0.08
+   ],
+   "bilder": 15
+  },
+  {
+   "seite": "rechts",
+   "cerebra_grad": {
+    "shoulder_vertical_right": -29,
+    "shoulder_horizontal_right": -46,
+    "upper_arm_right_rotation": -59,
+    "elbow_right": -49,
+    "lower_arm_right_rotation": -62,
+    "wrist_right": 0
+   },
+   "kopf_grad": {
+    "turn_head_motor": -5.0,
+    "tilt_forward_motor": -20.0
+   },
+   "tvec_mm": [
+    154.29,
+    96.51,
+    339.99
+   ],
+   "rvec": [
+    1.82943,
+    -1.04187,
+    -0.12194
+   ],
+   "streuung_mm": [
+    0.39,
+    0.26,
+    2.03
+   ],
+   "bilder": 15,
+   "zugleich": 1
+  },
+  {
+   "seite": "links",
+   "cerebra_grad": {
+    "shoulder_vertical_left": -26,
+    "shoulder_horizontal_left": -80,
+    "upper_arm_left_rotation": 48,
+    "elbow_left": -35,
+    "lower_arm_left_rotation": 67,
+    "wrist_left": 0
+   },
+   "kopf_grad": {
+    "turn_head_motor": -5.0,
+    "tilt_forward_motor": -20.0
+   },
+   "tvec_mm": [
+    -81.77,
+    54.13,
+    366.64
+   ],
+   "rvec": [
+    2.20102,
+    0.78479,
+    -0.17536
+   ],
+   "streuung_mm": [
+    0.03,
+    0.02,
+    0.11
+   ],
+   "bilder": 15,
+   "zugleich": 1
+  },
+  {
+   "seite": "rechts",
+   "cerebra_grad": {
+    "shoulder_vertical_right": -48,
+    "shoulder_horizontal_right": -78,
+    "upper_arm_right_rotation": -47,
+    "elbow_right": -10,
+    "lower_arm_right_rotation": -57,
+    "wrist_right": 0
+   },
+   "kopf_grad": {
+    "turn_head_motor": 0.0,
+    "tilt_forward_motor": -25.0
+   },
+   "tvec_mm": [
+    144.62,
+    204.65,
+    449.96
+   ],
+   "rvec": [
+    1.50664,
+    -0.47371,
+    0.21674
+   ],
+   "streuung_mm": [
+    0.62,
+    0.92,
+    4.24
+   ],
+   "bilder": 15,
+   "zugleich": 2
+  },
+  {
+   "seite": "rechts",
+   "cerebra_grad": {
+    "shoulder_vertical_right": -41,
+    "shoulder_horizontal_right": -71,
+    "upper_arm_right_rotation": -15,
+    "elbow_right": -55,
+    "lower_arm_right_rotation": -70,
+    "wrist_right": 0
+   },
+   "kopf_grad": {
+    "turn_head_motor": -15.0,
+    "tilt_forward_motor": -15.0
+   },
+   "tvec_mm": [
+    127.27,
+    13.56,
+    316.07
+   ],
+   "rvec": [
+    2.24126,
+    -0.59301,
+    0.3725
+   ],
+   "streuung_mm": [
+    0.29,
+    0.05,
+    0.73
+   ],
+   "bilder": 15,
+   "zugleich": 3
+  },
+  {
+   "seite": "links",
+   "cerebra_grad": {
+    "shoulder_vertical_left": -14,
+    "shoulder_horizontal_left": -82,
+    "upper_arm_left_rotation": 67,
+    "elbow_left": -28,
+    "lower_arm_left_rotation": 36,
+    "wrist_left": 0
+   },
+   "kopf_grad": {
+    "turn_head_motor": -15.0,
+    "tilt_forward_motor": -15.0
+   },
+   "tvec_mm": [
+    -105.62,
+    100.58,
+    351.64
+   ],
+   "rvec": [
+    1.87895,
+    0.63883,
+    -0.43158
+   ],
+   "streuung_mm": [
+    0.2,
+    0.37,
+    0.06
+   ],
+   "bilder": 15,
+   "zugleich": 3
+  },
+  {
+   "seite": "rechts",
+   "cerebra_grad": {
+    "shoulder_vertical_right": -6,
+    "shoulder_horizontal_right": -78,
+    "upper_arm_right_rotation": -69,
+    "elbow_right": -36,
+    "lower_arm_right_rotation": -35,
+    "wrist_right": 0
+   },
+   "kopf_grad": {
+    "turn_head_motor": 20.0,
+    "tilt_forward_motor": -20.0
+   },
+   "tvec_mm": [
+    136.6,
+    65.29,
+    274.29
+   ],
+   "rvec": [
+    1.78096,
+    -0.80839,
+    0.28487
+   ],
+   "streuung_mm": [
+    0.23,
+    0.15,
+    1.31
+   ],
+   "bilder": 15,
+   "zugleich": 4
+  },
+  {
+   "seite": "links",
+   "cerebra_grad": {
+    "shoulder_vertical_left": -36,
+    "shoulder_horizontal_left": -38,
+    "upper_arm_left_rotation": 59,
+    "elbow_left": -52,
+    "lower_arm_left_rotation": 50,
+    "wrist_left": 0
+   },
+   "kopf_grad": {
+    "turn_head_motor": 20.0,
+    "tilt_forward_motor": -20.0
+   },
+   "tvec_mm": [
+    -64.29,
+    131.12,
+    414.74
+   ],
+   "rvec": [
+    1.815,
+    1.18765,
+    -0.29186
+   ],
+   "streuung_mm": [
+    0.01,
+    0.03,
+    0.1
+   ],
+   "bilder": 15,
+   "zugleich": 4
+  }
+ ]
+}

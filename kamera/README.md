@@ -79,8 +79,10 @@ Marker in 50 cm Entfernung.
 Ein Durchgang kalibriert **beide Arme**: erst 15 Haltungen rechts (`posen_rechts.json`, Marker-ID 0),
 dann 15 links (`posen_links.json`, Marker-ID 1) – der jeweils andere Arm hängt dabei in der Grundpose –
 und zum Schluss 4 Haltungen, bei denen **beide Hände gleichzeitig vor der Kamera** sind (`posen_beide.json`,
-beide Marker in einem Bild; jede wird aus der Grundpose angefahren, die Arme bleiben im Zwilling mindestens
-5 cm auseinander, auch auf dem Weg). Erzeugt mit `kalibrierung/posen_erzeugen.py --seite rechts|links|beide`.
+beide Marker in einem Bild; die erste kommt aus der Grundpose, die übrigen direkt nacheinander – beide Arme
+und der Kopf in **einem** Befehl wie in Cerebra, die Arme bleiben im Zwilling mindestens 5 cm auseinander, auch
+auf dem Weg). Der Kopf ist je Haltung so geplant, dass der Marker in der Bildmitte liegt; nur die Kopfwinkel
+neu berechnen (Armhaltungen bleiben): `posen_erzeugen.py --seite rechts|links|beide --kopf-neu`. Erzeugt mit `kalibrierung/posen_erzeugen.py --seite rechts|links|beide`.
 Geprüft wurde im Zwilling: Marker im Blickfeld und höchstens 55° schräg zur Kamera, kein Kontakt mit Rumpf oder Kopf – auch nicht
 auf dem Weg von einer Haltung zur nächsten.
 
@@ -119,9 +121,9 @@ prüfen – so passt die Suche zur Geschwindigkeit der Markererkennung), wie wei
    eingezeichneten Markern, 640×480, in Echtzeit (für ein Promo-Video/GIF; sonst aus). Vom Pi holen:
    `scp pib@<pi-adresse>:~/pib-reinforced/kamera/messung_*/kamera.mp4 .`
    Die tatsächliche Kopfstellung wird je Haltung mitgespeichert und eingerechnet.
-   **pib sagt an, was er tut** („Haltung 3.“, „Hand gefunden.“, „Ich suche meine Hand.“, „Fertig.“) – über
-   isentos Sprachausgabe (Dienst `/play_audio_from_speech`, lokale Stimme Supertone, pib-backend ab v0.7).
-   Abschalten mit `--stumm`, Männerstimme mit `--stimme Male`. Ohne Sprach-Container läuft es still weiter.
+   Mit `--sprechen` sagt pib an, was er tut („Haltung 3.“, „Hand gefunden.“) – über isentos Sprachausgabe
+   (Dienst `/play_audio_from_speech`, lokale Stimme Supertone). Standardmäßig aus: am echten pib kamen die
+   Ansagen stark verzögert (07.12.2026). Männerstimme mit `--stimme Male`.
 3. Die Haltungen laufen automatisch nacheinander, 0,5 s Pause dazwischen (`--pause`). Danebenstehen!
    **Not-Halt:** Enter im Terminal oder der rote Knopf im Livebild → kein einziger Befehl mehr, pib bleibt
    stehen, wo er ist (eine gerade laufende Servobewegung endet noch, unter 1 s). Danach in Cerebra

@@ -341,6 +341,16 @@ Bewegungen werden in Webots per RL gelernt und dann auf den echten pib übertrag
   lokal, voice_id/turn_id leer). Ansagen: Start, Abschnitt, „Haltung n.“, „Ich suche meine Hand.“, „Hand gefunden.“ /
   „Ich sehe meine … Hand nicht.“, „Beide Hände gefunden.“, Not-Halt, „Fertig …“. `--stumm`, `--stimme`. Fehler → einmal
   warnen, still weiter. Whisper = Spracherkennung (nicht Ausgabe). Mit Attrappe getestet, am echten pib nicht.
+- Lauf 07.12. 12:01 (`kalibrierung/messungen/20261207_1201_beide.json`, 33 Lagen, rechts 15/15, links 11/15): Sprache kam stark
+  verzögert → Standard aus (`--sprechen`). Beide Hände zugleich ohne Zucken; aber Rückfahrt in die Grundpose zwischen den
+  Haltungen unnötig. Kopf musste immer 10–15° weiter zur Arm-Seite/tiefer als geplant: Planer ließ Kopf gerade, solange Hand
+  irgendwo im Bild, und begrenzte auf ±35 → zentrieren() korrigierte, kopf_versatz summierte das → nahe Hand mittig (links 15)
+  verfehlt, Suche zuerst zur Arm-Seite. Jetzt: Planer zielt immer auf Bildmitte, Kopf ±50/−30…+40 (`--kopf-neu` rechnet nur Köpfe
+  neu, Arme bleiben); posen_beide neu als Kette mit direkten Wegen (`direkt`), Wegprüfung linear + gleich schnell; Aufnahme
+  schickt beide Arme + Kopf in einem Befehl (`fahren_beide`, `--gestaffelt` = alt), Suche: erst geplanter Kopf ohne Versatz,
+  dann symmetrisch nah→fern; Versatz ±10°. OAK-Absturz am Ende: Pipeline lief noch, als atexit den Kamera-Container startete →
+  `ml.kamera_beenden()` vorher. Auswertung dieses Laufs: rechts Median 18 mm, links 26 mm (schlechter als 06.12., Kopf oft am
+  Anschlag ±50 – Kopfkette dort ungenau?).
 - Tempo der Servos regelt die Tinkerforge-Platine (velocity/acceleration/deceleration je Motor in Cerebra,
   set_motion_configuration); 10-Hz-Zwischenziele starteten die Rampe jedes Mal neu → Ruckeln.
 

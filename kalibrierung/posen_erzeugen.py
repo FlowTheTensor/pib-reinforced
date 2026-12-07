@@ -70,7 +70,7 @@ MARKER_NORMALE = np.array([-1.0, 0, 0])
 BLICK = np.array([0, -1.0, 0])                       # Kamera schaut nach vorn
 HALB_FOV_H, HALB_FOV_V = np.radians(31), np.radians(24)   # etwas enger als die OAK (69° x 55°)
 GRUNDPOSE = [GRUNDPOSEN[SEITE][m] for m in MOTOREN]  # Arm hängt (wie Cerebra-Grundpose)
-KOPF_GRENZEN = {"turn_head_motor": (-35, 35), "tilt_forward_motor": (-25, 35)}   # nicht bis zum Anschlag
+KOPF_GRENZEN = {"turn_head_motor": (-50, 50), "tilt_forward_motor": (-30, 40)}   # wie KOPF_GRENZE/KOPF_NEIGEN in kalibrierung_aufnehmen.py
 ABSTAND = 0.01                                       # Sicherheitsabstand zu Rumpf und Kopf (m), wie im Viewer (der hängende Arm der Grundpose ist nur 1–1,5 cm vom Rumpf entfernt)
 HAND_UEBER_SCHULTER = 0.15                           # m: Hand höchstens so weit über der Schulter (nicht über den Kopf)
 
@@ -194,15 +194,13 @@ def bewerten(grad):
     H = L[SEITEN[SEITE]["hand"]]
     m = H[:3, :3] @ MARKER_IN_HAND + H[:3, 3]
     n = H[:3, :3] @ MARKER_NORMALE
-    kopf = {"turn_head_motor": 0.0, "tilt_forward_motor": 0.0}
+    # Kopf immer so, dass der Marker in der Bildmitte liegt – genau das macht beim echten Lauf auch
+    # zentrieren(). Früher blieb der Kopf gerade, solange die Hand irgendwo im Bild war (auch am Rand);
+    # dann musste der echte Kopf jedes Mal 10–15° nachdrehen (Messung 07.12.2026).
+    kopf = kopf_ausrichten(m)
     wh, wv, abstand, vor, c = bildwinkel(m, kopf)
-    if not 0.22 < abstand < 0.70:
+    if vor <= 0 or abs(wh) > HALB_FOV_H or abs(wv) > HALB_FOV_V or not 0.22 < abstand < 0.70:
         return False, None
-    if vor <= 0 or abs(wh) > HALB_FOV_H or abs(wv) > HALB_FOV_V:     # nicht im Bild: Kopf zur Hand drehen
-        kopf = kopf_ausrichten(m)
-        wh, wv, abstand, vor, c = bildwinkel(m, kopf)
-        if vor <= 0 or abs(wh) > HALB_FOV_H or abs(wv) > HALB_FOV_V or not 0.22 < abstand < 0.70:
-            return False, None
     schraeg = np.degrees(np.arccos(np.clip(n @ (c - m) / abstand, -1, 1)))
     if schraeg > 55:
         return False, None
@@ -275,7 +273,7 @@ def zugleich_erzeugen(anzahl=4):
     """Haltungen, bei denen BEIDE Hände gleichzeitig vor der Kamera sind (beide Marker im Bild).
     Geprüft: Kopf auf die Mitte zwischen den Markern, beide im Bild und höchstens 55° schräg, kein Arm
     berührt Rumpf oder Kopf, die Arme bleiben mindestens 5 cm voneinander entfernt – auch auf dem Weg
-    aus der Grundpose (beide Arme fahren gleichzeitig) und zurück."""
+    aus der Grundpose (beide Arme fahren gleichzeitig) und zurück sowie direkt von Haltung zu Haltung."""
     rng = np.random.default_rng(2)
     R, L_ = zugleich_kandidaten("rechts", rng), zugleich_kandidaten("links", rng)
     print(f"Kandidaten: {len(R)} rechts, {len(L_)} links")
@@ -314,10 +312,20 @@ def zugleich_erzeugen(anzahl=4):
     if len(gut) < anzahl:
         raise SystemExit(f"Nur {len(gut)} Haltungen mit beiden Händen gefunden")
     X = np.array([np.concatenate([r["g"], l["g"]]) for r, l, _, _ in gut]) / 90.0
+    # Kette: jede Haltung direkt aus der vorigen erreichbar (beide Arme fahren gleichzeitig, ohne Umweg über
+    # die Grundpose – sonst laufen alle Servos jedes Mal neu an). Unter den erreichbaren die verschiedenste.
     wahl = [0]
-    while len(wahl) < anzahl:                      # möglichst verschieden
+    while len(wahl) < anzahl:
         d = np.min(np.linalg.norm(X[:, None] - X[wahl][None], axis=2), axis=1)
-        wahl.append(int(np.argmax(d)))
+        akt = gut[wahl[-1]]
+        for i in np.argsort(-d):
+            if i in wahl or d[i] < 0.3:
+                continue
+            if zugleich_weg_frei(gut[i][0]["g"], gut[i][1]["g"], 16, von=(akt[0]["g"], akt[1]["g"])):
+                wahl.append(int(i))
+                break
+        else:
+            raise SystemExit(f"Keine direkt erreichbare {len(wahl) + 1}. Haltung gefunden")
     posen = []
     for i in wahl:
         r, l, kopf, info = gut[i]
@@ -325,12 +333,14 @@ def zugleich_erzeugen(anzahl=4):
         for seite, a in (("rechts", r), ("links", l)):
             p.update({mo: int(v) for mo, v in zip(SEITEN[seite]["motoren"], a["g"])})
             p[SEITEN[seite]["handgelenk"]] = 0
-        p.update({"kopf": kopf, "abstand_cm": [info[0][0], info[1][0]], "schraeg_grad": [info[0][1], info[1][1]]})
+        p.update({"kopf": kopf, "abstand_cm": [info[0][0], info[1][0]], "schraeg_grad": [info[0][1], info[1][1]],
+                  "direkt": bool(posen)})       # erste aus der Grundpose, die übrigen direkt nacheinander
         posen.append(p)
     ziel = os.path.join(HIER, "posen_beide.json")
-    json.dump({"seite": "beide", "hinweis": "Cerebra-Grad, beide Arme gleichzeitig, Kopf unter 'kopf'. Jede Haltung "
-                                            "wird aus der Grundpose angefahren und danach wieder verlassen "
-                                            "(Wege im Zwilling geprüft, Arme mind. 5 cm auseinander).",
+    json.dump({"seite": "beide", "hinweis": "Cerebra-Grad, beide Arme gleichzeitig, Kopf unter 'kopf'. 'direkt': von "
+                                            "der vorigen Haltung aus ohne Umweg über die Grundpose; die erste kommt aus "
+                                            "der Grundpose, nach der letzten geht es dorthin zurück (Wege im Zwilling "
+                                            "geprüft, Arme mind. 5 cm auseinander).",
                "posen": posen}, open(ziel, "w", encoding="utf-8"), indent=1, ensure_ascii=False)
     for p in posen:
         print({k: v for k, v in p.items() if k not in ("kopf", "abstand_cm", "schraeg_grad")}, "Kopf", p["kopf"],
@@ -338,13 +348,31 @@ def zugleich_erzeugen(anzahl=4):
     print(f"{len(posen)} Haltungen mit beiden Händen gespeichert: {ziel}")
 
 
-def zugleich_weg_frei(gr, gl, schritte=12):
-    """Beide Arme fahren gleichzeitig aus der Grundpose zur Haltung (und zurück): frei?"""
+def zugleich_weg_frei(gr, gl, schritte=12, von=None):
+    """Beide Arme fahren gleichzeitig von `von` = (rechts, links) – Standard: Grundpose – zur Haltung
+    (und zurück): frei? Geprüft werden zwei Verläufe, weil die echten Servos nicht genau linear fahren:
+    alle Gelenke kommen gleichzeitig an (linear) oder alle fahren gleich schnell (kurze Wege sind früher fertig)."""
+    if von is None:
+        von = (np.array([GRUNDPOSEN["rechts"][m] for m in SEITEN["rechts"]["motoren"]], float),
+               np.array([GRUNDPOSEN["links"][m] for m in SEITEN["links"]["motoren"]], float))
+    weg_max = max(np.max(np.abs(np.asarray(gr) - von[0])), np.max(np.abs(np.asarray(gl) - von[1])), 1e-6)
+    for verlauf in ("linear", "gleich_schnell"):
+        if not _weg_frei_verlauf(von, (gr, gl), schritte, verlauf, weg_max):
+            return False
+    return True
+
+
+def _weg_frei_verlauf(von, nach, schritte, verlauf, weg_max):
     for s in np.linspace(0, 1, schritte)[1:]:
         punkte = []
-        for seite, g in (("rechts", gr), ("links", gl)):
+        for seite, a, g in (("rechts", von[0], nach[0]), ("links", von[1], nach[1])):
             seite_setzen(seite)
-            L = kin.lagen(cerebra_zu_zwilling(dict(zip(MOTOREN, (1 - s) * np.asarray(GRUNDPOSE) + s * g))))
+            a, g = np.asarray(a, float), np.asarray(g, float)
+            if verlauf == "linear":
+                q = (1 - s) * a + s * g
+            else:                                    # gleiche Winkelgeschwindigkeit für alle Gelenke
+                q = a + np.clip(g - a, -s * weg_max, s * weg_max)
+            L = kin.lagen(cerebra_zu_zwilling(dict(zip(MOTOREN, q))))
             if kollision(L):
                 return False
             punkte.append(armpunkte(L))
@@ -353,11 +381,48 @@ def zugleich_weg_frei(gr, gl, schritte=12):
     return True
 
 
+def kopf_neu(seite):
+    """Behält die Armhaltungen einer vorhandenen Datei, berechnet nur die Kopfwinkel neu."""
+    ziel = os.path.join(HIER, f"posen_{seite}.json")
+    daten = json.load(open(ziel, encoding="utf-8"))
+    posen = daten["posen"]
+    if seite == "beide":
+        vorher = None
+        for nr, p in enumerate(posen, 1):
+            g = {}
+            for s in SEITEN:
+                seite_setzen(s)
+                g[s] = np.array([p[m] for m in MOTOREN], float)
+            # direkt von der vorigen Haltung aus erreichbar? (sonst fährt die Aufnahme über die Grundpose)
+            p["direkt"] = bool(vorher is not None and zugleich_weg_frei(g["rechts"], g["links"], 16, von=vorher))
+            print(f"Haltung {nr}: direkt von der vorigen = {p['direkt']}, Kopf {p['kopf']}")
+            vorher = (g["rechts"], g["links"])
+        daten["hinweis"] = ("Cerebra-Grad, beide Arme gleichzeitig, Kopf unter 'kopf'. 'direkt': von der vorigen "
+                            "Haltung aus ohne Umweg über die Grundpose (Wege im Zwilling geprüft, Arme mind. 5 cm "
+                            "auseinander); die erste kommt aus der Grundpose, nach der letzten geht es dorthin zurück.")
+    else:
+        seite_setzen(seite)
+        for nr, p in enumerate(posen, 1):
+            alt = p["kopf"]
+            ok, info = bewerten(np.array([p[m] for m in MOTOREN], float))
+            if ok:
+                p.update(info)
+            print(f"Haltung {nr}: Kopf {alt} -> {p['kopf']}" + ("" if ok else "  (neu nicht gültig, alter Kopf bleibt)"))
+    json.dump(daten, open(ziel, "w", encoding="utf-8"), indent=1, ensure_ascii=False)
+    print(f"gespeichert: {ziel}")
+
+
 def main():
     a = argparse.ArgumentParser()
     a.add_argument("--seite", choices=[*SEITEN, "beide"], default="rechts",
                    help="beide = Haltungen, bei denen beide Hände gleichzeitig vor der Kamera sind")
-    seite = a.parse_args().seite
+    a.add_argument("--kopf-neu", action="store_true",
+                   help="vorhandene Haltungen behalten, nur die Kopfwinkel neu berechnen (Marker in die Bildmitte) "
+                        "und bei beide prüfen, welche Haltungen direkt nacheinander angefahren werden können")
+    args = a.parse_args()
+    seite = args.seite
+    if args.kopf_neu:
+        return kopf_neu(seite)
     if seite == "beide":
         return zugleich_erzeugen()
     seite_setzen(seite)

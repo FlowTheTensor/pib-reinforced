@@ -17,6 +17,7 @@ Aufruf:
 Benötigt: depthai (v3), opencv-python-headless, numpy
 """
 import argparse
+import atexit
 import json
 import threading
 import time
@@ -93,10 +94,33 @@ def kamera_quelle(fokus):
     if fokus is not None:
         steuerung.send(dai.CameraControl().setManualFocus(fokus))
 
+    global _pipeline
+    _pipeline = pipeline
+    atexit.register(kamera_beenden)   # läuft vor dem Neustart des Kamera-Containers (atexit: zuletzt angemeldet zuerst)
+
     def bilder():
-        while pipeline.isRunning():
-            yield ausgang.get().getCvFrame()
+        try:
+            while pipeline.isRunning():
+                yield ausgang.get().getCvFrame()
+        except Exception:          # Pipeline beendet (kamera_beenden() oder Programmende): still aufhören
+            return
     return bilder(), K, D
+
+
+_pipeline = None
+
+
+def kamera_beenden():
+    """OAK-Pipeline sauber anhalten – BEVOR der isento-Kamera-Container wieder startet. Sonst greift der
+    Container nach der Kamera, während sie hier noch offen ist: „MessageQueue was closed“ und
+    „Device … has crashed“ am Ende der Kalibrierung (07.12.2026)."""
+    global _pipeline
+    if _pipeline is not None:
+        try:
+            _pipeline.stop()
+        except Exception:
+            pass
+        _pipeline = None
 
 
 def test_quelle():
