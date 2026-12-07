@@ -23,7 +23,7 @@ OHNE_ZIEL_S = 5.0               # so lange niemand da: Kopf zurück geradeaus
 
 
 class KopfFolger:
-    def __init__(self, host="localhost", port=9090):
+    def __init__(self, host="localhost", port=9090, ausfuehrlich=True):
         import roslibpy
         self.roslibpy = roslibpy
         self.ros = roslibpy.Ros(host=host, port=port)
@@ -32,7 +32,10 @@ class KopfFolger:
         self.kopf = {"turn_head_motor": 0.0, "tilt_forward_motor": 0.0}
         self.gesendet = None
         self.letztes_ziel = time.time()
-        self.gewarnt = False
+        self.ausfuehrlich = ausfuehrlich
+        if not self.ros.is_connected:
+            raise SystemExit(f"Keine Verbindung zu rosbridge ({host}:{port}) – läuft pib-backend?")
+        print(f"Kopf: verbunden mit rosbridge {host}:{port}")
         self._senden()
 
     def _senden(self):
@@ -45,11 +48,20 @@ class KopfFolger:
             "points": [{"positions": [math.radians(self.kopf[m]) for m in namen], "velocities": [],
                         "accelerations": [], "effort": [], "time_from_start": {"sec": 0, "nanosec": 0}}]}})
 
+        befehl = {m: round(self.kopf[m], 1) for m in namen}
+
+        def antwort(a):
+            if a.get("successful") is False:
+                gruende = [f"{r.get('motor_name')}: {r.get('error_code')} {r.get('detail', '')}".strip()
+                           for r in a.get("results", []) if not r.get("successful", True)]
+                print(f"  ! Kopf {befehl} abgelehnt: {'; '.join(gruende) or dict(a)}")
+            elif self.ausfuehrlich:
+                print(f"  Kopf {befehl} -> ok")
+
         def fehler(e):
-            if not self.gewarnt:
-                print(f"  ! Kopf: keine Antwort von /apply_joint_trajectory ({e})")
-                self.gewarnt = True
-        self.dienst.call(anfrage, lambda antwort: None, fehler, timeout=3)
+            print(f"  ! Kopf {befehl}: keine Antwort von /apply_joint_trajectory ({e})")
+        print(f"  Kopf -> drehen {befehl['turn_head_motor']:+.0f}°, neigen {befehl['tilt_forward_motor']:+.0f}°")
+        self.dienst.call(anfrage, antwort, fehler, timeout=3)
         self.gesendet = dict(self.kopf)
 
     def schritt(self, ziel):
@@ -73,7 +85,10 @@ class KopfFolger:
         """Läuft im Hintergrund: holt alle TAKT_S Sekunden das Ziel und führt den Kopf nach."""
         def schleife():
             while True:
-                self.schritt(ziel_holen())
+                try:
+                    self.schritt(ziel_holen())
+                except Exception as e:                  # nie still sterben: Fehler zeigen, weitermachen
+                    print(f"  ! Kopf: {type(e).__name__}: {e}")
                 time.sleep(TAKT_S)
         threading.Thread(target=schleife, daemon=True).start()
 

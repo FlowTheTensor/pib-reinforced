@@ -275,8 +275,11 @@ class Ansicht(BaseHTTPRequestHandler):
         self.send_header("Content-Type", typ)
         self.send_header("Cache-Control", "no-store")
         self.send_header("Access-Control-Allow-Origin", "*")    # die Augen-Seite kommt von Port 8000
-        self.end_headers()
-        self.wfile.write(daten)
+        try:
+            self.end_headers()
+            self.wfile.write(daten)
+        except (BrokenPipeError, ConnectionResetError):
+            pass        # Augen-Seite hat nach 500 ms aufgegeben (z. B. beim Start, solange das Netz lädt)
 
     def do_GET(self):
         if self.path.startswith("/gesicht.json"):
