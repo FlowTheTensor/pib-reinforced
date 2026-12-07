@@ -191,6 +191,10 @@ Bewegungen werden in Webots per RL gelernt und dann auf den echten pib übertrag
   Nutzer: schnelle Personen laufen aus dem Bild → Vorhersage in kopf_folgen: ziel = Befehl + Bildabweichung, w = geglättete
   Änderung (°/s, ≤ 90), soll = ziel + w·0,35 s, Verstärkung 0,8, Schritt ≤ 25°, Takt 0,25 s, bei Verlust 1 s weiterdrehen.
   Simulation (Servo 120°/s): bis 90°/s im Bild, vorher ab 40°/s verloren. Am echten pib nicht getestet.
+  Am echten pib: Kopf pendelte ständig ±45° (Annahme „Kopf steht beim Befehl“, keine Bildverzögerung, Sprünge der Erkennung
+  bei 2 Personen trieben w hoch). Jetzt: Servomodell SERVO_GRAD_S 60, Kopfstellung von vor BILD_VERZOEGERUNG_S 0,2 s, w stark
+  geglättet (0,3), Sprung > 15° → w = 0, Vorhersage erst ab 8°/s, Verstärkung 0,5, Schritt ≤ 15°, Weiterdrehen 0,5 s.
+  Simulation mit Rauschen/Fehlsprüngen, Servo 30–120°/s, Verzögerung 0,1–0,25 s: kein Pendeln. Am echten pib nicht getestet.
 - Mimik bei der Kalibrierung (Nutzerwunsch 06.12.): neue Stimmung „angestrengt“; marker_live `stimmung_setzen(name, sek)` →
   `/gesicht.json` {"stimmung"}; augen.js übernimmt die Vorgabe einer erreichbaren Quelle (Vorrang vor Einstellung).
   kalibrierung_aufnehmen: Haltung anfahren 50 % angestrengt, Kopfsuche angestrengt, gefunden erstaunt 2,5 s, nicht gesehen

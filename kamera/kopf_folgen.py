@@ -1,31 +1,33 @@
 """
 kopf_folgen.py – pibs Kopf dreht und neigt sich so, dass ein Ziel (z. B. der Kopf einer Person) in die
 Bildmitte der Kamera kommt. Die Kamera sitzt im Kopf: Dreht sich der Kopf, wandert das Ziel im Bild zur
-Mitte – ein Regelkreis wie zentrieren() in kalibrierung_aufnehmen.py, aber mit Vorhersage:
+Mitte – ein Regelkreis wie zentrieren() in kalibrierung_aufnehmen.py, mit Vorhersage:
 
-  ziel  = Kopfbefehl + Abweichung im Bild        (wo müsste der Kopf jetzt hin, damit das Ziel mittig ist?)
-  w     = wie schnell wandert `ziel`? (°/s, geglättet)
-  soll  = ziel + w · VORHALT                      (dorthin, wo die Person gleich sein wird)
+  kopf  = wo steht der Kopf wirklich? Servomodell: er fährt mit höchstens SERVO_GRAD_S zum Befehl hin
+  ziel  = kopf (zur Zeit des Kamerabilds, BILD_VERZOEGERUNG_S zurück) + Abweichung im Bild
+  w     = wie schnell wandert `ziel`? (°/s, stark geglättet; Sprünge > SPRUNG_GRAD = andere Person → w = 0)
+  soll  = ziel + w · VORHALT_S                    (dorthin, wo die Person gleich sein wird)
 
-Ohne Vorhersage hinkt der Kopf immer hinterher, und wer sich schnell bewegt, läuft aus dem Bild. Ist die
-Person kurz weg, dreht der Kopf noch 1 s in ihre Bewegungsrichtung weiter – dort taucht sie meist wieder auf.
-Simulation (Servo 120°/s): bis 90°/s bleibt die Person im Bild, ohne Vorhersage war sie ab 40°/s weg.
-
-Befehle gehen über rosbridge an /apply_joint_trajectory (pib-backend v0.7, Radiant), beide Kopfmotoren
-in EINER Nachricht. Benutzt von personen_folgen.py --kopf.
+Erste Fassung nahm an, der Kopf stehe schon beim letzten Befehl, und hatte keine Bildverzögerung: am echten
+pib pendelte der Kopf ständig zwischen ±45° (07.12.2026). Simulation dieser Fassung (Servo 30–120°/s,
+0,1–0,25 s Verzögerung, Rauschen, Fehlsprünge): stehende Person 0,5–2° neben der Mitte, kein Pendeln.
 """
 import math
 import threading
 import time
 
 TAN_H, TAN_V = 0.69, 0.39       # halber Bildwinkel der OAK-D Lite (16:9): waagerecht ±34,5°, senkrecht ±21°
-TOTZONE = (6.0, 5.0)            # Grad: so weit darf das Ziel seitlich/senkrecht von der Mitte weg sein
-VERSTAERKUNG = 0.8              # Anteil der Abweichung, der je Schritt ausgeglichen wird (< 1: kein Überschwingen)
-SCHRITT_MAX = 25.0              # Grad je Schritt höchstens
+TOTZONE = (5.0, 4.0)            # Grad: so weit darf das Ziel seitlich/senkrecht von der Mitte weg sein
+VERSTAERKUNG = 0.5              # Anteil der Abweichung, der je Schritt ausgeglichen wird (größer: Pendeln)
+SCHRITT_MAX = 15.0              # Grad je Schritt höchstens
 TAKT_S = 0.25                   # so oft wird nachgeführt (viel öfter: die Servo-Rampe startet ständig neu → Ruckeln)
-VORHALT_S = 0.35                # so weit in die Zukunft wird die Bewegung der Person vorausberechnet
-W_MAX = 90.0                    # °/s: schneller wird keine Bewegung angenommen (Ausreißer der Erkennung)
-WEITER_S = 1.0                  # Person verloren: so lange in ihre Bewegungsrichtung weiterdrehen
+VORHALT_S = 0.3                 # so weit in die Zukunft wird die Bewegung der Person vorausberechnet
+W_MAX = 60.0                    # °/s: schneller wird keine Bewegung angenommen
+W_AB = 8.0                      # °/s: langsamer = Person steht (Rauschen), dann keine Vorhersage
+SPRUNG_GRAD = 15.0              # springt das Ziel weiter: andere Person oder Fehlerkennung, Geschwindigkeit vergessen
+SERVO_GRAD_S = 60.0             # angenommene Kopfgeschwindigkeit (Cerebra: velocity der Kopfmotoren)
+BILD_VERZOEGERUNG_S = 0.2       # so alt ist das Kamerabild, wenn die Erkennung hier ankommt (ungefähr)
+WEITER_S = 0.5                  # Person verloren: so lange in ihre Bewegungsrichtung weiterdrehen
 GRENZEN = {"turn_head_motor": (-45.0, 45.0), "tilt_forward_motor": (-20.0, 30.0)}
 # Richtung wie in kalibrierung_aufnehmen.py (am echten pib geprüft): Ziel rechts im Bild → turn kleiner,
 # Ziel oben im Bild → tilt größer (oben = positiv)
@@ -46,6 +48,9 @@ class KopfFolger:
         self.ausfuehrlich = ausfuehrlich
         self.w = {m: 0.0 for m in self.kopf}            # geschätzte Geschwindigkeit des Ziels (°/s)
         self.ziel_vorher, self.zeit_vorher, self.weg_seit = None, None, None
+        self.schaetz = dict(self.kopf)                  # wo der Kopf laut Servomodell gerade steht
+        self.schaetz_zeit = time.time()
+        self.verlauf = []                               # (Zeit, geschätzte Kopfstellung) der letzten Sekunde
         if not self.ros.is_connected:
             raise SystemExit(f"Keine Verbindung zu rosbridge ({host}:{port}) – läuft pib-backend?")
         print(f"Kopf: verbunden mit rosbridge {host}:{port}")
@@ -81,9 +86,22 @@ class KopfFolger:
         for m, (lo, hi) in GRENZEN.items():
             self.kopf[m] = max(lo, min(hi, self.kopf[m]))
 
+    def _modell(self, jetzt):
+        """Servomodell weiterrechnen: Der Kopf fährt mit höchstens SERVO_GRAD_S zum letzten Befehl."""
+        d = SERVO_GRAD_S * (jetzt - self.schaetz_zeit)
+        for m in self.kopf:
+            self.schaetz[m] += max(-d, min(d, self.kopf[m] - self.schaetz[m]))
+        self.schaetz_zeit = jetzt
+        self.verlauf = [(t, k) for t, k in self.verlauf if jetzt - t < 1.0] + [(jetzt, dict(self.schaetz))]
+
+    def _kopf_damals(self, zeit):
+        frueher = [k for t, k in self.verlauf if t <= zeit]
+        return frueher[-1] if frueher else self.verlauf[0][1]
+
     def schritt(self, ziel):
         """ziel = {"u": …, "v": …} (−1 … 1, u nach rechts, v nach oben) oder None."""
         jetzt = time.time()
+        self._modell(jetzt)
         if ziel is None:
             self.ziel_vorher = None
             self.weg_seit = self.weg_seit or jetzt
@@ -92,24 +110,28 @@ class KopfFolger:
                     self.kopf[m] += self.w[m] * TAKT_S
                 self._begrenzen()
                 self._senden()
-            elif jetzt - self.letztes_ziel > OHNE_ZIEL_S:
-                self.kopf = {m: 0.0 for m in self.kopf}
+            else:
                 self.w = {m: 0.0 for m in self.kopf}
-                self._senden()
+                if jetzt - self.letztes_ziel > OHNE_ZIEL_S:
+                    self.kopf = {m: 0.0 for m in self.kopf}
+                    self._senden()
             return
         self.letztes_ziel, self.weg_seit = jetzt, None
         bild = {"turn_head_motor": math.degrees(math.atan(ziel["u"] * TAN_H)),
                 "tilt_forward_motor": math.degrees(math.atan(ziel["v"] * TAN_V))}
-        # Wo müsste der Kopf stehen, damit das Ziel mittig ist? (Annahme: er steht ungefähr beim letzten Befehl)
-        z = {m: self.kopf[m] + RICHTUNG[m] * bild[m] for m in self.kopf}
+        damals = self._kopf_damals(jetzt - BILD_VERZOEGERUNG_S)   # so stand der Kopf, als das Bild entstand
+        z = {m: damals[m] + RICHTUNG[m] * bild[m] for m in self.kopf}
         if self.ziel_vorher is not None:
             dt = max(0.05, jetzt - self.zeit_vorher)
             for m in self.kopf:
-                neu = max(-W_MAX, min(W_MAX, (z[m] - self.ziel_vorher[m]) / dt))
-                self.w[m] = 0.5 * self.w[m] + 0.5 * neu      # glätten
+                if abs(z[m] - self.ziel_vorher[m]) > SPRUNG_GRAD:
+                    self.w[m] = 0.0                         # Sprung: andere Person oder Fehlerkennung
+                else:
+                    neu = max(-W_MAX, min(W_MAX, (z[m] - self.ziel_vorher[m]) / dt))
+                    self.w[m] = 0.7 * self.w[m] + 0.3 * neu  # stark glätten
         self.ziel_vorher, self.zeit_vorher = z, jetzt
         for m, tot in zip(self.kopf, TOTZONE):
-            soll = z[m] + self.w[m] * VORHALT_S
+            soll = z[m] + (self.w[m] * VORHALT_S if abs(self.w[m]) > W_AB else 0.0)
             if abs(soll - self.kopf[m]) > tot:
                 self.kopf[m] += max(-SCHRITT_MAX, min(SCHRITT_MAX, VERSTAERKUNG * (soll - self.kopf[m])))
         self._begrenzen()
