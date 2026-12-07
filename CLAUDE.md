@@ -317,6 +317,9 @@ Bewegungen werden in Webots per RL gelernt und dann auf den echten pib übertrag
   kalibrierung_aufnehmen.py und Viewer (Speicher-Schlüssel `einheit_v07`, alte Browser-Einstellung wird ignoriert).
   Cerebra-Motoreinstellung sh_left: „Vorne −90 / Hinten 90“ = upper_endpoint min = altes invert → Richtungen übernommen.
   Cerebras neue 3D-Ansicht nutzt pib-5-Modell (pib-3d v0.11.6) → zeigt falsche Haltung für pib 4, nur Anzeige.
+- Nach jedem Booten (07.12. wieder): Motor-Container vor API → Cerebra „Error! SSR could not be set“. Dienst `pib-motoren`
+  (`pi/motoren_dienst_einrichten.sh` → systemd oneshot → `pi/motoren_nach_start.sh`: wartet auf ros-motors + flask-app + API
+  :5000, prüft Log auf „Now Running RELAY_CONTROL“/„failed to load bricklets“, restart nur bei Bedarf). Mit Attrappe getestet.
 - Kamera-Container heißt seit v0.7 `pib-backend-ros-camera-1` → kamera_container.py sucht Standard "auto" (Name enthält
   ros-camera), sonst X_LINK_DEVICE_ALREADY_IN_USE.
 - Erster Lauf auf v0.7.19 (06.12. 16:52, rad, `kalibrierung/messungen/20261206_1652_beide.json`, 25 Lagen): Drehrichtungen

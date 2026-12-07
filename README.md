@@ -191,8 +191,17 @@ ssh pib@pib.local
    startet die Augen nach jedem Hochfahren im Vollbild auf pibs Bildschirm:
    ```bash
    bash ~/pib-reinforced/augen/kiosk_einrichten.sh
+   ```
+7. **Motorstrom nach dem Hochfahren** – bei pib-backend v0.7.x startet der Motor-Container beim Booten
+   oft vor der pib-API; dann meldet Cerebra beim Schalter „motor current“ **„Error! SSR could not be
+   set“**. Der Dienst `pib-motoren` prüft nach jedem Hochfahren das Protokoll und startet den
+   Motor-Container nur dann neu, wenn das passiert ist:
+   ```bash
+   bash ~/pib-reinforced/pi/motoren_dienst_einrichten.sh
    sudo reboot
    ```
+   Was er getan hat: `journalctl -u pib-motoren -b`. Von Hand geht es auch:
+   `docker restart pib-backend-ros-motors-1`.
 
 Nach dem Neustart zeigt pibs Bildschirm die Augen, und vom PC aus ist der Viewer unter
 `http://pib.local:8000/viewer/` erreichbar.
@@ -250,6 +259,7 @@ pib-reinforced/
 ├── protos/                    pib-Modell aus pib-backend, einfache Kollisionsquader
 ├── viewer/                    3D-Viewer im Browser (Hand ziehen, Würfel übergeben, ROS 2)
 ├── augen/, kamera/            Augen für pibs Bildschirm, eigene OAK-D-Pipelines (laufen auf dem Pi)
+├── pi/                       Dienste für den Pi am pib (Motor-Container nach dem Booten reparieren)
 ├── kalibrierung/              Marker-Kalibrierung Kamera ↔ Arm
 ├── werkzeuge/                 Kollisionsquader, Netz-Export für den Viewer, Video aufnehmen/schneiden
 ├── ros/pib_bewegen.py         Erste eigene Bewegungen über ROS 2

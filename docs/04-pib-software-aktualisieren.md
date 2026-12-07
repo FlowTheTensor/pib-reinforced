@@ -101,7 +101,10 @@ in der alten Version so. Trotzdem in der Nähe des Schalters für die Servo-Span
   stürzten ab („failed to load bricklets from pib-api“). Neu gestartet wurde nur `motor_current`.
 - Prüfen: `docker logs --since 3m pib-backend-ros-motors-1 2>&1 | grep -iE "error|died|RELAY_CONTROL"`
 - Lösung: `docker restart pib-backend-ros-motors-1` (wenn die API läuft). Danach „Now Running
-  RELAY_CONTROL“. Die Meldung „0 adapters, 0 servo names mapped“ betrifft nur die Feetech-Motoren des
+  RELAY_CONTROL“. Das passiert nicht nur einmal, sondern **nach fast jedem Hochfahren** (auch am
+  07.12., in Cerebra: „Error! SSR could not be set“). Dauerhafte Abhilfe: der Dienst `pib-motoren`
+  (`bash ~/pib-reinforced/pi/motoren_dienst_einrichten.sh`), der das nach dem Booten prüft und den
+  Motor-Container nur bei Bedarf neu startet. Die Meldung „0 adapters, 0 servo names mapped“ betrifft nur die Feetech-Motoren des
   pib 5 und ist beim pib 4 normal.
 
 ### 6. Cerebra kann pib nicht steuern: Port 9090 (rosbridge) nicht erreichbar
