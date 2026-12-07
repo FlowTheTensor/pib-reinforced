@@ -173,8 +173,11 @@ cd kamera && python personen_folgen.py
 - Ohne Kamera ausprobieren: `python personen_folgen.py --test` (künstliche Person läuft hin und her)
 - Beim ersten Start lädt depthai das Netz aus dem Internet und speichert es zwischen.
 - **Kopf mitdrehen:** `python personen_folgen.py --kopf` – pibs Kopf dreht und neigt sich, bis die Person in
-  der Bildmitte ist (`kopf_folgen.py`: Regelkreis mit Totzone 6°/5°, alle 0,4 s, Kopf ±45° drehen, −20…+30°
-  neigen, nach 5 s ohne Person zurück geradeaus). Braucht rosbridge (läuft auf pib) und den Motorstrom.
+  der Bildmitte ist (`kopf_folgen.py`: Regelkreis mit Vorhersage – schätzt, wie schnell die Person sich
+  bewegt, und zielt 0,35 s voraus; ist sie kurz weg, dreht er 1 s in ihre Richtung weiter; alle 0,25 s,
+  Kopf ±45° drehen, −20…+30° neigen, nach 5 s ohne Person zurück geradeaus). Braucht rosbridge (läuft auf
+  pib) und den **Motorstrom** („motor current“ in Cerebra – sonst nimmt pib die Befehle an, bewegt sich aber
+  nicht). Wie schnell der Kopf höchstens dreht, stellt man in Cerebra bei den Kopfmotoren ein (velocity).
 
 ### Mona-Lisa-Effekt
 

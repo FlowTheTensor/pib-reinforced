@@ -187,6 +187,10 @@ Bewegungen werden in Webots per RL gelernt und dann auf den echten pib übertrag
   (Kopf 30–45 cm über Kameraachse bei 1,4–3,2 m) → Ursache **Mona-Lisa-Effekt** (flacher Bildschirm: geradeaus = schaut jeden
   an; Augen zur Person gedreht = schauen für sie daneben). Jetzt: gesicht.json mit u, v × BLICK_ANTEIL (0,25, `--blick-anteil`)
   und "betrachter": true → augen.js ohne KAMERA_UEBER_AUGEN. Kalibrierschritte 1 cm. Alte blick_kalibrierung.json löschen.
+  Kopf bewegte sich nicht: Befehle „ok“, aber Motorstrom war aus (Backend nimmt Befehle trotzdem an!). Danach lief es.
+  Nutzer: schnelle Personen laufen aus dem Bild → Vorhersage in kopf_folgen: ziel = Befehl + Bildabweichung, w = geglättete
+  Änderung (°/s, ≤ 90), soll = ziel + w·0,35 s, Verstärkung 0,8, Schritt ≤ 25°, Takt 0,25 s, bei Verlust 1 s weiterdrehen.
+  Simulation (Servo 120°/s): bis 90°/s im Bild, vorher ab 40°/s verloren. Am echten pib nicht getestet.
 - Mimik bei der Kalibrierung (Nutzerwunsch 06.12.): neue Stimmung „angestrengt“; marker_live `stimmung_setzen(name, sek)` →
   `/gesicht.json` {"stimmung"}; augen.js übernimmt die Vorgabe einer erreichbaren Quelle (Vorrang vor Einstellung).
   kalibrierung_aufnehmen: Haltung anfahren 50 % angestrengt, Kopfsuche angestrengt, gefunden erstaunt 2,5 s, nicht gesehen
