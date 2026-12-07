@@ -19,14 +19,28 @@ Den isento-Kamera-Container hält das Skript selbst an und startet ihn am Ende w
 nur von einem Programm gleichzeitig benutzt werden. Beim ersten Start lädt depthai das Netz aus dem
 Internet (Luxonis HubAI) und legt es im Zwischenspeicher ab.
 
+Blick-Kalibrierung: Schauen die Augen über oder unter den Kopf, gleicht das eine Korrektur aus
+(Höhe in Metern, abhängig vom Abstand: korrektur = a + b · abstand – eine Gerade, siehe unten).
+  python personen_folgen.py --blick-kalibrieren
+Im Terminal: in ca. 1 m vor pib stellen, ihm in die Augen schauen, mit Pfeil hoch/runter (oder w/s) den
+Blick verschieben, bis er passt, Enter. Dasselbe in ca. 2,5 m, dann f = fertig. Gespeichert in
+kamera/blick_kalibrierung.json und bei jedem Start geladen. Warum eine Gerade? Eine feste Höhe (a) kommt
+daher, dass Kamera und Augen nicht auf gleicher Höhe sitzen; ein Anteil, der mit dem Abstand wächst (b),
+entspricht einem Winkel – z. B. weil die Kamera etwas schräg im Kopf sitzt. Zwei Abstände trennen beides.
+
+Kopf nachführen: mit --kopf dreht und neigt sich pibs Kopf zur Person (kopf_folgen.py, über rosbridge).
+
 Aufruf:
   python personen_folgen.py              # mit Kamera
+  python personen_folgen.py --kopf       # dazu den Kopf mitdrehen
   python personen_folgen.py --test       # ohne Kamera: eine künstliche Person läuft hin und her
 Benötigt: depthai (v3), opencv-python-headless, numpy (wie marker_live.py)
 """
 import argparse
 import json
 import math
+import os
+import sys
 import threading
 import time
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
@@ -41,9 +55,91 @@ KOPF_ANTEIL = 0.1                                   # Kopf ≈ oberste 10 % des 
 BLEIBEN = 1.0                                       # Vorzug für die bisherige Person (in „Metern“)
 HALTEN_S = 0.5                                      # so lange kurze Aussetzer überbrücken
 
+TAN_V = 0.39                                        # wie in augen.js: halber senkrechter Bildwinkel (tan)
+KALIBRIER_DATEI = os.path.join(os.path.dirname(os.path.abspath(__file__)), "blick_kalibrierung.json")
+
 stand = {"personen": [], "gesicht": None, "zeit": 0.0}
 letztes_jpeg = None
 sperre = threading.Lock()
+
+
+# ------------------------------------------------------------------ Blick-Kalibrierung
+class BlickKorrektur:
+    """Höhenkorrektur des Blickziels in Metern: a + b · abstand. Während der Kalibrierung gilt der Wert,
+    den man gerade mit den Pfeiltasten einstellt (`live`)."""
+
+    def __init__(self):
+        self.a, self.b, self.punkte, self.live = 0.0, 0.0, [], None
+        if os.path.exists(KALIBRIER_DATEI):
+            d = json.load(open(KALIBRIER_DATEI))
+            self.a, self.b, self.punkte = d["a_m"], d["b"], d.get("punkte", [])
+            print(f"Blick-Korrektur geladen: {self.a:+.3f} m {self.b:+.3f}·Abstand")
+
+    def hoehe(self, abstand):
+        return self.live if self.live is not None else self.a + self.b * abstand
+
+    def anwenden(self, g):
+        """Kopfpunkt für die Augen: v so verschieben, dass das Blickziel um hoehe() höher/tiefer liegt."""
+        if not g:
+            return g
+        d = g["abstand_m"] or 1.2                       # augen.js nimmt ohne Tiefe ebenfalls 1,2 m
+        return {**g, "v": round(g["v"] + self.hoehe(d) / (d * TAN_V), 3)}
+
+    def ausgleichen(self):
+        """Gerade durch die gespeicherten Punkte (Methode der kleinsten Quadrate)."""
+        d = np.array([p[0] for p in self.punkte]); k = np.array([p[1] for p in self.punkte])
+        if len(self.punkte) >= 2 and np.ptp(d) > 0.4:
+            self.b, self.a = (float(x) for x in np.polyfit(d, k, 1))
+        else:                                           # ein Abstand: nur feste Höhe
+            self.a, self.b = float(np.mean(k)), 0.0
+        json.dump({"a_m": round(self.a, 4), "b": round(self.b, 4), "punkte": self.punkte,
+                   "erklaerung": "Höhenkorrektur des Blickziels in m = a_m + b * Abstand in m"},
+                  open(KALIBRIER_DATEI, "w"), indent=1)
+        print(f"\nGespeichert: Korrektur = {self.a:+.3f} m {self.b:+.3f}·Abstand  ->  {KALIBRIER_DATEI}")
+
+
+korrektur = None
+
+
+def taste_lesen():
+    """Eine Taste ohne Enter lesen (Pfeiltasten kommen als Escape-Folge)."""
+    z = sys.stdin.read(1)
+    if z == "\x1b":
+        z += sys.stdin.read(2)
+    return {"\x1b[A": "hoch", "\x1b[B": "runter", "w": "hoch", "s": "runter", "\n": "enter", "\r": "enter",
+            "f": "fertig", "q": "fertig"}.get(z)
+
+
+def blick_kalibrieren():
+    import termios
+    import tty
+    alt = termios.tcgetattr(sys.stdin)
+    korrektur.live = korrektur.hoehe(1.0)
+    print("\n=== Blick-Kalibrierung ===\n"
+          "Stell dich ca. 1 m vor pib und schau ihm in die Augen. Pfeil hoch/runter (w/s) verschiebt seinen\n"
+          "Blick um 2 cm, Enter speichert den Punkt. Dann in ca. 2,5 m wiederholen. f = fertig.\n")
+    try:
+        tty.setcbreak(sys.stdin)
+        while True:
+            t = taste_lesen()
+            with sperre:
+                g = stand["gesicht"] if time.time() - stand["zeit"] < 1 else None
+            if t in ("hoch", "runter"):
+                korrektur.live += 0.02 if t == "hoch" else -0.02
+                print(f"  Korrektur {korrektur.live * 100:+.0f} cm")
+            elif t == "enter":
+                if not g or not g["abstand_m"]:
+                    print("  Keine Person mit Entfernung erkannt – näher an die Kamera?")
+                    continue
+                korrektur.punkte.append([g["abstand_m"], round(korrektur.live, 3)])
+                print(f"  Punkt {len(korrektur.punkte)}: {g['abstand_m']:.2f} m -> {korrektur.live * 100:+.0f} cm")
+            elif t == "fertig":
+                if korrektur.punkte:
+                    korrektur.ausgleichen()
+                korrektur.live = None
+                return
+    finally:
+        termios.tcsetattr(sys.stdin, termios.TCSADRAIN, alt)
 
 
 def kopf_der_naechsten(personen, vorher):
@@ -171,7 +267,7 @@ class Ansicht(BaseHTTPRequestHandler):
     def do_GET(self):
         if self.path.startswith("/gesicht.json"):
             with sperre:
-                self.senden(200, "application/json", json.dumps({"gesicht": stand["gesicht"]}).encode())
+                self.senden(200, "application/json", json.dumps({"gesicht": korrektur.anwenden(stand["gesicht"])}).encode())
         elif self.path.startswith("/personen.json"):
             with sperre:
                 self.senden(200, "application/json", json.dumps(stand).encode())
@@ -200,16 +296,37 @@ def main():
     a = argparse.ArgumentParser()
     a.add_argument("--test", action="store_true", help="ohne Kamera, künstliche Person")
     a.add_argument("--port", type=int, default=8081)
+    a.add_argument("--kopf", action="store_true", help="pibs Kopf zur Person drehen (über rosbridge)")
+    a.add_argument("--host", default="localhost", help="rosbridge für --kopf")
+    a.add_argument("--blick-kalibrieren", action="store_true",
+                   help="Höhe des Blicks im Terminal einstellen (zwei Abstände) und speichern")
     a.add_argument("--container", default=kamera_container.STANDARD,
                    help="isento-Kamera-Container, der vorübergehend angehalten wird (\"\" = nicht anfassen)")
     args = a.parse_args()
     if not args.test:
         kamera_container.kamera_freigeben(args.container)
+    global korrektur
+    korrektur = BlickKorrektur()
     threading.Thread(target=ThreadingHTTPServer(("", args.port), Ansicht).serve_forever, daemon=True).start()
+    folger = None
+    if args.kopf:
+        from kopf_folgen import KopfFolger
+
+        def ziel():
+            with sperre:
+                return stand["gesicht"] if time.time() - stand["zeit"] < 0.6 else None
+        folger = KopfFolger(args.host)
+        folger.starten(ziel)
+        print("Kopf folgt der Person.")
+    if args.blick_kalibrieren:
+        threading.Thread(target=blick_kalibrieren, daemon=True).start()
     try:
         ohne_kamera() if args.test else mit_kamera()
     except KeyboardInterrupt:
         print("\nBeendet.")
+    finally:
+        if folger:
+            folger.beenden()
 
 
 if __name__ == "__main__":

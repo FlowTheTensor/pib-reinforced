@@ -172,6 +172,28 @@ cd kamera && python personen_folgen.py
 - Für die Augen: `http://pib.local:8081/gesicht.json`
 - Ohne Kamera ausprobieren: `python personen_folgen.py --test` (künstliche Person läuft hin und her)
 - Beim ersten Start lädt depthai das Netz aus dem Internet und speichert es zwischen.
+- **Kopf mitdrehen:** `python personen_folgen.py --kopf` – pibs Kopf dreht und neigt sich, bis die Person in
+  der Bildmitte ist (`kopf_folgen.py`: Regelkreis mit Totzone 6°/5°, alle 0,4 s, Kopf ±45° drehen, −20…+30°
+  neigen, nach 5 s ohne Person zurück geradeaus). Braucht rosbridge (läuft auf pib) und den Motorstrom.
+
+### Blick kalibrieren
+
+Schauen die Augen über den Kopf hinweg (oder darunter), stimmt die Höhe des Blickziels nicht. Zwei Ursachen
+überlagern sich: Kamera und Augen sitzen nicht auf gleicher Höhe (feste Höhe **a**), und die Kamera sitzt
+etwas schräg im Kopf (Fehler wächst mit dem Abstand, Anteil **b**). Die Korrektur ist deshalb eine Gerade:
+`korrektur = a + b · abstand` – mit zwei Abständen lassen sich beide Teile trennen (lineare Regression!).
+
+```bash
+python personen_folgen.py --blick-kalibrieren      # gern zusammen mit --kopf
+```
+
+1. In ca. **1 m** vor pib stellen und ihm in die Augen schauen.
+2. Im Terminal mit **Pfeil hoch/runter** (oder `w`/`s`) den Blick in 2-cm-Schritten verschieben, bis pib dir
+   in die Augen schaut, dann **Enter**.
+3. Dasselbe in ca. **2,5 m** (gern noch ein dritter Abstand), dann **`f`** = fertig.
+
+Gespeichert in `kamera/blick_kalibrierung.json` (nicht im Repo, gilt für diesen pib) und bei jedem Start
+geladen. Die Korrektur steckt schon in `gesicht.json`, die Augen-Seite braucht nichts Neues.
 
 Augen im Vollbild auf pibs Bildschirm, gesteuert von der Kamera:
 

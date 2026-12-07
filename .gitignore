@@ -13,3 +13,6 @@ messung.json
 
 # Kalibrier-Messungen auf dem Pi (fertige Messungen nach kalibrierung/messungen/ kopieren)
 kamera/messung_*/
+
+# Blick-Korrektur gilt nur für den eigenen pib (personen_folgen.py --blick-kalibrieren)
+kamera/blick_kalibrierung.json

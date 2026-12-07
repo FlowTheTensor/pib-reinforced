@@ -177,6 +177,12 @@ Bewegungen werden in Webots per RL gelernt und dann auf den echten pib übertrag
   Seit 06.12. abends dieselben Lider/Stimmungen wie augen/: gemeinsames Modul `augen/lider.js` (lidMaterial, STIMMUNGEN,
   blinzler, liderNachfuehren), im Viewer mit Tiefentest (Arm vor dem Gesicht verdeckt die Lider), Auswahl #augenStimmung,
   Iris läuft ins Weiß aus, dunkler Rand entfernt. Mit Playwright-Screenshots geprüft.
+- personen_folgen (07.12., erster Test am echten pib): Augen schauen ~30 cm über den Kopf. Ursache unklar (Kamera-/Augenhöhe,
+  Kameraneigung, Kopfpunkt 10 % des Kastens, FOV-Annahme 16:9) → empirische Blick-Kalibrierung `--blick-kalibrieren`
+  (Pfeiltasten im SSH-Terminal, Enter je Abstand, Gerade a + b·Abstand per polyfit, `kamera/blick_kalibrierung.json`,
+  gitignored; Korrektur verschiebt v in /gesicht.json, augen.js unverändert). Nutzerwunsch Kopf nachführen: `--kopf` →
+  `kamera/kopf_folgen.py` (KopfFolger, P-Regler 0,6, Totzone 6/5°, Takt 0,4 s, ±45 / −20…+30, RICHTUNG turn −1 tilt +1 wie
+  zentrieren). Mit Attrappen getestet, am echten pib nicht.
 - Mimik bei der Kalibrierung (Nutzerwunsch 06.12.): neue Stimmung „angestrengt“; marker_live `stimmung_setzen(name, sek)` →
   `/gesicht.json` {"stimmung"}; augen.js übernimmt die Vorgabe einer erreichbaren Quelle (Vorrang vor Einstellung).
   kalibrierung_aufnehmen: Haltung anfahren 50 % angestrengt, Kopfsuche angestrengt, gefunden erstaunt 2,5 s, nicht gesehen
